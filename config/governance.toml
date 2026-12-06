@@ -1,0 +1,21 @@
+# Design defaults; only the CLI parameters and paper basket checks are executable in V0.
+[research]
+seed = 42
+horizon_minutes = 60
+label_tolerance_minutes = 15
+weekly_retraining_proposed = true
+
+[execution]
+mode = "paper_only"
+live_execution_enabled = false
+require_human_approval = true
+
+[risk]
+example_budget_usd = 150
+example_max_tickets_per_event = 1
+example_resale_probability = 0.75
+
+[model_promotion]
+automatic = false
+independent_holdout_required = true
+human_review_required = true
