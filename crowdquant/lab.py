@@ -38,7 +38,10 @@ def run(n_events=36, seed=42, budget=150.0, exit_probability=0.75, n_sims=20000)
                          'inventory': {k: inv.metrics[k] for k in ('positions', 'sold', 'expired', 'net_pnl',
                                                                    'expiry_loss', 'sell_through', 'fees_paid',
                                                                    'simulated_fill_rate', 'pre_trade_rejections',
-                                                                   'peak_locked_proceeds')},
+                                                                   'distinct_pre_trade_rejections', 'unsettled',
+                                                                   'peak_capital_at_risk', 'peak_locked_proceeds',
+                                                                   'peak_committed_capital', 'final_cash',
+                                                                   'cash_identity_error')},
                          'consumer': {k: con.metrics[k] for k in ('acquisition_rate', 'mean_all_in_cost',
                                                                   'total_consumer_utility')}})
     # Correlated inventory book: one position per event at the first eligible ask, exit at an assumed
@@ -49,7 +52,7 @@ def run(n_events=36, seed=42, budget=150.0, exit_probability=0.75, n_sims=20000)
     for s in snaps:
         first.setdefault(s.key, s)
     for key, s in first.items():
-        eff = cutoffs.ex_post_cutoff(key[0])
+        eff = cutoffs.ex_post_cutoff(key[0], tier_id=key[1])
         exit_snap = next((x for x in snaps if x.key == key and x.best_bid is not None
                           and timedelta(0) < eff.earliest - x.time <= timedelta(hours=1)), None)
         if exit_snap is None or s.best_ask is None:

@@ -12,9 +12,23 @@ Execution model (documented assumption, not a platform rule):
     the market has not reached its settlement cutoff.
   * It then fills with probability `take_fill_probability`, seeded and
     reproducible, at the price of that later snapshot (slippage included).
-Settlement uses ex-post cutoff evidence (allowed for settlement, never for
-decisions). Unsold inventory at the cutoff recovers `recovery_rate` of cost.
-Seller proceeds are locked until doors (or cutoff) plus payout_delay_hours.
+  * Pending orders are not evaluated on 'unknown' snapshots (missing
+    observation); they wait for the next observed state. A 'closed' book
+    resolves them as 'market_closed'. Orders older than `max_order_age_minutes`
+    (if set) resolve as 'expired_unfilled'. Pending orders still open at the
+    tier's cutoff are logged as 'cancelled_at_cutoff'.
+  * The policy sees cash net of the limit notional of its own pending buys.
+Settlement uses ex-post cutoff evidence for the snapshot's own tier (allowed
+for settlement, never for decisions), at its earliest bound by default
+(`settlement_bound`). Unsold inventory at the cutoff recovers
+`recovery_rate` of cost, credited to cash. Inventory whose cutoff is never
+known is closed at the end as 'unsettled_unknown_cutoff' with zero recovery.
+Seller proceeds are locked until max(sale time, event end) plus
+payout_delay_hours; the event end is Event.ends_at, else doors plus
+`assumed_event_hours`, else the settlement cutoff. Without any anchor the
+proceeds stay locked.
+Revised after the PR-19 independent validation (findings B-2 to B-9, B-11 to
+B-13, C-8); EXP-0002 was produced by the earlier version.
 """
 from dataclasses import dataclass, field, asdict
 from datetime import timedelta
@@ -30,10 +44,13 @@ class ExecutionScenario:
     take_fill_probability: float
     latency_minutes: float
     recovery_rate: float = 0.0
+    max_order_age_minutes: float | None = None
 
     def __post_init__(self):
         if not 0 <= self.take_fill_probability <= 1 or not 0 <= self.recovery_rate <= 1 or self.latency_minutes < 0:
             raise ValueError('Invalid execution scenario')
+        if self.max_order_age_minutes is not None and self.max_order_age_minutes < self.latency_minutes:
+            raise ValueError('max_order_age_minutes must be at least latency_minutes')
 
 
 # Bracketing assumptions; none is estimated from data (no verified fills exist).
@@ -44,7 +61,8 @@ SCENARIOS = {
 }
 
 
-MARKET_STATUSES = ('simulated_fill', 'not_filled', 'no_quote_within_limit', 'missed_cutoff')
+MARKET_STATUSES = ('simulated_fill', 'not_filled', 'no_quote_within_limit', 'missed_cutoff', 'market_closed',
+                   'expired_unfilled', 'cancelled_at_cutoff')
 PRE_TRADE_STATUSES = ('insufficient_cash', 'inventory_limit', 'fee_unknown', 'nothing_to_sell')
 
 
@@ -62,7 +80,7 @@ class View:
     hours_to_cutoff: float | None      # point-in-time effective cutoff (buffered), None if unknown
     holding: int
     cost_basis: list
-    cash: float
+    cash: float                        # cash minus the limit notional of pending buys
     fee: object                        # fee(side, price) -> float | None
 
 
@@ -150,65 +168,110 @@ class ReplayResult:
         return asdict(self)
 
 
+def _input_classes(cutoffs, cost):
+    cut = sorted({r.evidence_class for r in getattr(cutoffs, 'records', {}).values()})
+    fees = (['assumption:' + cost.label] if isinstance(cost, CostScenario)
+            else sorted({r.evidence_class for r in getattr(cost, 'records', [])}))
+    return {'cutoff_evidence': cut, 'fees': fees}
+
+
 def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150.0, max_inventory_per_tier=1,
-           decision_buffer_minutes=15, seed=7, consumer_missed_event_loss=0.0, wtp=None):
+           decision_buffer_minutes=15, seed=7, consumer_missed_event_loss=0.0, wtp=None,
+           settlement_bound='earliest', assumed_event_hours=6.0):
     classes = {s.evidence_class for s in snapshots}
     if len(classes) != 1:
         raise ValueError('Replay requires exactly one evidence class')
+    if settlement_bound not in ('earliest', 'latest'):
+        raise ValueError("settlement_bound must be 'earliest' or 'latest'")
+    snapshot_class = next(iter(classes))
+    inputs = _input_classes(cutoffs, cost)
+    if snapshot_class != 'synthetic' and ('synthetic' in inputs['cutoff_evidence'] or 'synthetic' in inputs['fees']):
+        raise ValueError(f'Synthetic cutoff or fee evidence cannot be combined with {snapshot_class} snapshots')
     snaps = sorted(snapshots, key=lambda s: (s.time, s.key))
     by_key = {}
     for s in snaps:
         by_key.setdefault(s.key, []).append(s)
     rng = Random(seed)
     payout_delay = getattr(cost, 'payout_delay_hours', 48.0)
+    settle_cache = {}
 
-    def settle_time(event_id):
-        eff = cutoffs.ex_post_cutoff(event_id)
-        return None if eff is None else eff.earliest
+    def settle_time(key):
+        if key not in settle_cache:
+            eff = cutoffs.ex_post_cutoff(key[0], tier_id=key[1])
+            settle_cache[key] = None if eff is None else (eff.earliest if settlement_bound == 'earliest'
+                                                          else eff.latest)
+        return settle_cache[key]
 
-    def payout_time(event_id):
-        ev = registry.events.get(event_id) if registry else None
-        anchor = parse_ts(ev.doors_at) if ev else settle_time(event_id)
-        return anchor + timedelta(hours=payout_delay)
+    def payout_time(key, sold_at):
+        ev = registry.events.get(key[0]) if registry else None
+        if ev is not None and getattr(ev, 'ends_at', None):
+            anchor = parse_ts(ev.ends_at)
+        elif ev is not None and ev.doors_at:
+            anchor = parse_ts(ev.doors_at) + timedelta(hours=assumed_event_hours)
+        else:
+            anchor = settle_time(key)
+        if anchor is None:
+            return None                                  # no anchor: proceeds stay locked
+        return max(anchor, sold_at) + timedelta(hours=payout_delay)
 
     def fee_fn(key, t):
         return lambda side, price: cost.fee(side, price, key[0], key[1], t.isoformat())
 
-    cash, locked = budget, []          # locked: (release_time, amount)
+    cash, locked = budget, []          # locked: (release_time or None, amount)
     holdings, pending, lots, orders = {}, [], [], []
-    expired_keys = set()
-    peak_at_risk = peak_locked = 0.0
+    expired_keys, acquired_events = set(), set()
+    peak = {'at_risk': 0.0, 'locked': 0.0, 'committed': 0.0}
+
+    def track():
+        at_risk = sum(lot['cost'] for h in holdings.values() for lot in h)
+        lock = sum(a for _, a in locked)
+        reserved = sum(p.order.limit for p in pending if p.order.side == 'buy')
+        peak['at_risk'] = max(peak['at_risk'], at_risk)
+        peak['locked'] = max(peak['locked'], lock)
+        peak['committed'] = max(peak['committed'], at_risk + lock + reserved)
 
     def release(t):
         nonlocal cash
-        for item in [x for x in locked if x[0] <= t]:
+        for item in [x for x in locked if x[0] is not None and x[0] <= t]:
             cash += item[1]
             locked.remove(item)
 
+    def log_pending(p, status, evaluated_at=''):
+        orders.append({'event_id': p.key[0], 'tier_id': p.key[1], 'side': p.order.side, 'limit': p.order.limit,
+                       'reason': p.order.reason, 'decided_at': p.decided_at.isoformat(),
+                       'evaluated_at': evaluated_at, 'status': status})
+
     def expire(t):
-        for key, held in holdings.items():
-            st = settle_time(key[0])
+        nonlocal cash
+        for key in list(by_key):
+            st = settle_time(key)
             if key in expired_keys or st is None or st > t:
                 continue
             expired_keys.add(key)
-            for lot in held:
+            for lot in holdings.get(key, []):
                 lot['closed_at'] = st.isoformat()
                 if policy.objective == 'consumer':
                     lot['outcome'] = 'attended'
                     lot['pnl'] = None
                 else:
+                    recovered = scenario.recovery_rate * lot['cost']
+                    cash += recovered
                     lot['outcome'] = 'expired'
-                    lot['pnl'] = scenario.recovery_rate * lot['cost'] - lot['cost']
-            held.clear()
-            pending[:] = [p for p in pending if p.key != key]
+                    lot['pnl'] = recovered - lot['cost']
+            holdings.get(key, []).clear()
+            for p in [p for p in pending if p.key == key]:
+                pending.remove(p)
+                log_pending(p, 'cancelled_at_cutoff', st.isoformat())
 
     def execute(p, s):
         nonlocal cash
-        st = settle_time(p.key[0])
+        st = settle_time(p.key)
         rec = {'event_id': p.key[0], 'tier_id': p.key[1], 'side': p.order.side, 'limit': p.order.limit,
                'reason': p.order.reason, 'decided_at': p.decided_at.isoformat(), 'evaluated_at': s.available_at}
         if st is not None and s.time >= st:
             rec['status'] = 'missed_cutoff'
+        elif s.state == 'closed':
+            rec['status'] = 'market_closed'
         elif p.order.side == 'buy':
             price = s.best_ask
             fee = None if price is None else cost.fee('buyer', price, p.key[0], p.key[1], s.available_at)
@@ -228,6 +291,7 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
                        'fee': fee, 'cost': price + fee, 'outcome': 'open', 'pnl': None}
                 holdings.setdefault(p.key, []).append(lot)
                 lots.append(lot)
+                acquired_events.add(p.key[0])
                 rec.update(status='simulated_fill', price=price, fee=fee)
         else:
             held = holdings.get(p.key, [])
@@ -244,21 +308,30 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
             else:
                 lot = held.pop(0)
                 proceeds = price - fee
-                locked.append((payout_time(p.key[0]), proceeds))
+                locked.append((payout_time(p.key, s.time), proceeds))
                 lot.update(outcome='sold', closed_at=s.available_at, sale_price=price, sale_fee=fee,
                            pnl=proceeds - lot['cost'])
                 rec.update(status='simulated_fill', price=price, fee=fee)
         orders.append(rec)
+        track()
 
     for s in snaps:
         t = s.time
         release(t)
         expire(t)
+        track()
+        age = scenario.max_order_age_minutes
         for p in [p for p in pending if p.key == s.key and s.time >= p.due_at]:
-            pending.remove(p)
-            execute(p, s)
-        if s.key in expired_keys:
+            if age is not None and s.time > p.decided_at + timedelta(minutes=age):
+                pending.remove(p)
+                log_pending(p, 'expired_unfilled', s.available_at)
+            elif s.state != 'unknown':
+                pending.remove(p)
+                execute(p, s)
+        if s.key in expired_keys or s.state == 'unknown':
             continue
+        if policy.objective == 'consumer' and s.event_id in acquired_events:
+            continue       # one ticket per event for personal use
         eff = cutoffs.effective_cutoff(s.event_id, t, buffer_minutes=decision_buffer_minutes, tier_id=s.tier_id)
         hours = None if eff is None else (eff.effective - t).total_seconds() / 3600
         if hours is not None and hours <= 0:
@@ -266,7 +339,11 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
         held = holdings.get(s.key, [])
         if any(p.key == s.key for p in pending):
             continue       # one working order per tier
-        order = policy.decide(View(s, hours, len(held), [lot['cost'] for lot in held], cash, fee_fn(s.key, t)))
+        if policy.objective == 'consumer' and any(p.key[0] == s.event_id for p in pending):
+            continue
+        reserved = sum(p.order.limit for p in pending if p.order.side == 'buy')
+        order = policy.decide(View(s, hours, len(held), [lot['cost'] for lot in held], cash - reserved,
+                                   fee_fn(s.key, t)))
         if order is None:
             continue
         p = _Pending(order, s.key, t, t + timedelta(minutes=scenario.latency_minutes))
@@ -274,18 +351,23 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
             execute(p, s)
         else:
             pending.append(p)
-        at_risk = sum(lot['cost'] for h in holdings.values() for lot in h)
-        peak_at_risk = max(peak_at_risk, at_risk)
-        peak_locked = max(peak_locked, sum(a for _, a in locked))
+            track()
 
+    unsettled = []
     if snaps:
-        end = max(filter(None, (settle_time(k[0]) for k in by_key)), default=snaps[-1].time)
+        end = max(filter(None, (settle_time(k) for k in by_key)), default=snaps[-1].time)
         expire(end)
-        for p in pending:
-            orders.append({'event_id': p.key[0], 'tier_id': p.key[1], 'side': p.order.side,
-                           'status': 'unevaluated_no_later_snapshot', 'decided_at': p.decided_at.isoformat()})
+        for p in list(pending):
+            log_pending(p, 'unevaluated_no_later_snapshot')
+        pending.clear()
+        for key, held in holdings.items():
+            for lot in held:
+                lot.update(outcome='unsettled_unknown_cutoff', closed_at=None,
+                           pnl=None if policy.objective == 'consumer' else -lot['cost'])
+                unsettled.append(lot)
+            held.clear()
 
-    result = ReplayResult(asdict(scenario), getattr(cost, 'label', type(cost).__name__), classes.pop(),
+    result = ReplayResult(asdict(scenario), getattr(cost, 'label', type(cost).__name__), snapshot_class,
                           policy.objective, orders, lots)
     status = {}
     for o in orders:
@@ -294,26 +376,34 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
     # Fill rate counts only orders that reached the simulated market; pre-trade rejections
     # (cash, inventory limit, unknown fee) are reported separately.
     reached = [o for o in orders if o['status'] in MARKET_STATUSES]
-    m = {'tiers': len(by_key), 'orders': len(orders), 'order_status': status,
-         'pre_trade_rejections': sum(o['status'] in PRE_TRADE_STATUSES for o in orders),
+    distinct_rejections = {(o['event_id'], o['tier_id'], o['status']) for o in orders
+                           if o['status'] in PRE_TRADE_STATUSES}
+    m = {'tiers': len(by_key), 'events': len({k[0] for k in by_key}), 'orders': len(orders),
+         'order_status': status, 'pre_trade_rejections': sum(o['status'] in PRE_TRADE_STATUSES for o in orders),
+         'distinct_pre_trade_rejections': len(distinct_rejections),
          'simulated_fill_rate': len(fills) / len(reached) if reached else None,
-         'fees_paid': sum(o.get('fee', 0) for o in fills), 'peak_capital_at_risk': peak_at_risk,
-         'peak_locked_proceeds': peak_locked}
+         'fees_paid': sum(o.get('fee', 0) for o in fills), 'peak_capital_at_risk': peak['at_risk'],
+         'peak_locked_proceeds': peak['locked'], 'peak_committed_capital': peak['committed'],
+         'unreleased_proceeds': sum(a for _, a in locked), 'final_cash': cash,
+         'settlement_bound': settlement_bound, 'input_evidence': inputs}
     if policy.objective == 'consumer':
         acquired = lots
-        n_events = len(by_key)
-        m.update(acquisition_rate=len(acquired) / n_events if n_events else None,
+        n_events = m['events']
+        got = {lot['event_id'] for lot in acquired}
+        m.update(acquisition_rate=len(got) / n_events if n_events else None,
                  mean_all_in_cost=mean(lot['cost'] for lot in acquired) if acquired else None)
         if wtp is not None:
-            utility = sum(wtp - lot['cost'] for lot in acquired) - consumer_missed_event_loss * (n_events - len(acquired))
+            utility = sum(wtp - lot['cost'] for lot in acquired) - consumer_missed_event_loss * (n_events - len(got))
             m['total_consumer_utility'] = utility
     else:
         closed = [lot for lot in lots if lot['pnl'] is not None]
         m.update(positions=len(lots), sold=sum(lot['outcome'] == 'sold' for lot in lots),
-                 expired=sum(lot['outcome'] == 'expired' for lot in lots),
+                 expired=sum(lot['outcome'] == 'expired' for lot in lots), unsettled=len(unsettled),
                  net_pnl=sum(lot['pnl'] for lot in closed),
-                 expiry_loss=sum(lot['pnl'] for lot in lots if lot['outcome'] == 'expired'),
+                 expiry_loss=sum(lot['pnl'] for lot in lots if lot['outcome'] in ('expired',
+                                                                                  'unsettled_unknown_cutoff')),
                  sell_through=(sum(lot['outcome'] == 'sold' for lot in lots) / len(lots)) if lots else None)
+        m['cash_identity_error'] = round(budget + m['net_pnl'] - cash - m['unreleased_proceeds'], 9)
     result.metrics = m
     return result
 
@@ -322,7 +412,7 @@ def correlated_inventory_risk(positions, rho_market=0.0, rho_group=0.0, n_sims=2
     """Monte Carlo P&L of a book of one-ticket positions with correlated exit outcomes.
 
     positions: dicts with cost, exit_proceeds (net of seller fee), p_exit and group
-    (e.g. night or weekend). One-factor Gaussian copula: each position exits if
+    (e.g. night or weekend). Two-factor Gaussian copula (market and group factors): each position exits if
     sqrt(rho_m) M + sqrt(rho_g) G_group + sqrt(1 - rho_m - rho_g) e < Phi^-1(p_exit).
     Marginal exit probabilities are unchanged; correlation only moves the tails.
     Unsold positions lose their full cost (zero recovery).

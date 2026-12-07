@@ -68,7 +68,7 @@ class ReplayTests(unittest.TestCase):
     def test_no_orders_after_buffered_cutoff(self):
         r = self.run_policy(Always(), ExecutionScenario('perfect', 1.0, 0.0), budget=10_000)
         for o in r.orders:
-            eff = self.cutoffs.ex_post_cutoff(o['event_id'])
+            eff = self.cutoffs.ex_post_cutoff(o['event_id'], tier_id=o['tier_id'])
             self.assertLess(o['decided_at'], (eff.earliest).isoformat())
 
     def test_proceeds_locked_until_payout(self):
