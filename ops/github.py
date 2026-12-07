@@ -30,8 +30,9 @@ class GitHubCLI:
 
     def tasks(self, label):
         out = self._gh('issue', 'list', '--repo', self.repo, '--label', label, '--state', 'open', '--limit', '200',
-                       '--json', 'number,title,body,labels')
+                       '--json', 'number,title,body,labels,author')
         return [{'number': i['number'], 'title': i['title'], 'body': i['body'] or '',
+                 'author': (i.get('author') or {}).get('login'),
                  'labels': [l['name'] for l in i['labels']]} for i in json.loads(out)]
 
     def comments(self, number):
@@ -59,8 +60,9 @@ class FakeGitHub:
     def __init__(self):
         self.issues, self.notes, self._id = {}, {}, 0
 
-    def add_issue(self, number, body, labels=('agent:task',), title='task'):
-        self.issues[number] = {'number': number, 'title': title, 'body': body, 'labels': list(labels)}
+    def add_issue(self, number, body, labels=('agent:task',), title='task', author='researcher-login'):
+        self.issues[number] = {'number': number, 'title': title, 'body': body, 'labels': list(labels),
+                               'author': author}
         self.notes.setdefault(number, [])
 
     def add_comment(self, number, author, body, created_at='2026-12-07T00:00:00Z'):
