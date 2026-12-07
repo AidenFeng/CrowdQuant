@@ -52,3 +52,35 @@ def synthetic_world(quotes):
                                        'synthetic fixture', 'synthetic', 'high', value_at=q.cutoff))
         reg.add_tier(TicketTier(q.event_id, q.tier, q.tier, q.face_value, 'held_qr'))
     return reg, cutoffs
+
+
+def generate_regime_switching(n_events=36, seed=7, switch_probability=0.03, noise_scale=0.5, spread_memory=0.9):
+    """Harder fictional generator (issue #20, validation A-1). ``generate`` is unchanged.
+
+    Each event's demand regime switches at random (it is not a function of the event
+    index), price deviations follow a random walk (no free mean reversion), and the
+    spread is autocorrelated. A forecasting edge over persistence is therefore not
+    built in. Fictional; not evidence of market behavior.
+    """
+    rng = Random(seed)
+    anchor = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    quotes = []
+    for i in range(n_events):
+        cutoff = anchor + timedelta(days=2*i+2, hours=rng.randrange(3))
+        known = cutoff - timedelta(days=14)
+        face = 60 + 10*rng.randrange(5)
+        regime, level, spread = rng.choice((-1, 0, 1)), 0.0, 7.5
+        for minutes in range(720, 0, -15):
+            if rng.random() < switch_probability:
+                regime = rng.choice((-1, 0, 1))
+            level += regime * 0.004 * face + rng.gauss(0, noise_scale * 2)
+            spread = 7.5 + spread_memory * (spread - 7.5) + rng.gauss(0, 0.6)
+            spread = min(14.0, max(2.0, spread))
+            mid = max(12, face + level)
+            bid = round(max(1, mid-spread/2), 2)
+            ask = round(mid+spread/2, 2)
+            quotes.append(Quote(f'RSW-{i:03}', f'Fictional Artist {i%9+1}', f'Fictional Venue {i%4+1}', 'GA',
+                (cutoff-timedelta(minutes=minutes)).isoformat(), cutoff.isoformat(), known.isoformat(),
+                'synthetic fixture', 'synthetic', bid, ask, max(1, round(15+6*regime+rng.gauss(0, 3))),
+                max(1, round(15-6*regime+rng.gauss(0, 3))), face, 5.0, 5.0))
+    return quotes
