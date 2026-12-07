@@ -36,7 +36,8 @@ from . import artifacts, signing
 from .chain import ChainError, read_chained
 
 HEADS = Path('research/registry/HEADS.json')
-REGISTRIES = ('research/registry/experiments.jsonl', 'research/registry/models.jsonl')
+REGISTRIES = ('research/registry/experiments.jsonl', 'research/registry/models.jsonl',
+              'research/registry/holdout_openings.jsonl')
 SIGNERS = 'config/allowed_signers'
 
 
@@ -80,6 +81,7 @@ def check(heads_file=HEADS, since=None, paths=REGISTRIES):
             if old is not None and not is_prefix(old, Path(p).read_bytes()):
                 problems.append(f'{p}: not an append-only extension of {since}')
     problems += check_artifacts()
+    problems += check_holdouts(paths)
     models = [p for p in paths if Path(p).name == 'models.jsonl']
     if since:
         problems += check_signer_change(since)
@@ -94,6 +96,21 @@ def check(heads_file=HEADS, since=None, paths=REGISTRIES):
     else:
         for m in models:
             problems += verify_signed_lines(m, Path(SIGNERS))
+    return problems
+
+
+def check_holdouts(paths):
+    """One opening per experiment and per event, cross-checked against the experiment registry (#34 item 2)."""
+    from .governance import ExperimentRegistry, GovernanceError
+    from .holdout import HoldoutError, HoldoutLedger
+    ledgers = [p for p in paths if Path(p).name == 'holdout_openings.jsonl' and Path(p).exists()]
+    exps = [p for p in paths if Path(p).name == 'experiments.jsonl']
+    problems = []
+    for p in ledgers:
+        try:
+            HoldoutLedger(p, ExperimentRegistry(exps[0]) if exps else None).check()
+        except (HoldoutError, GovernanceError) as exc:
+            problems.append(f'{p}: {exc}')
     return problems
 
 
