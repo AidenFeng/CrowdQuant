@@ -538,7 +538,8 @@ class ModelRegistry:
             return ['recorded human approval missing']
         if self.require_signed_approval:
             try:
-                _signing.verify(payload, approval.signature, approval.principal, self.allowed_signers)
+                _signing.verify(payload, approval.signature, approval.principal, self.allowed_signers,
+                                at=approval.approved_at)
             except _signing.SignatureError as exc:
                 return [f'approval signature rejected: {exc}']
         try:
@@ -581,19 +582,25 @@ class ModelRegistry:
                                        promotion={'gate': json.loads(canonical_json(asdict(gate))),
                                                   'comparison': json.loads(canonical_json(comparison)),
                                                   'evidence': evidence, 'subject': subject,
-                                                  'approval': asdict(approval),
+                                                  'approval': asdict(approval), 'approval_action': 'promote',
+                                                  'approval_subject': subject,
                                                   'approval_authenticated': self.require_signed_approval}))
 
     def retire_champion(self, model_id, approval, reason, at=None):
         rec = self.get(model_id)
         if rec.status != 'champion':
             raise GovernanceError(f'{model_id} is not a champion')
-        blockers = self._approval_blockers(approval, '', self.approval_payload(
-            'retire', approval, model_id=model_id, target=rec.target, reason=reason))
+        subject = {'model_id': model_id, 'target': rec.target, 'reason': reason}
+        blockers = self._approval_blockers(approval, '', self.approval_payload('retire', approval, **subject))
         if blockers or not _nonempty(reason):
             raise GovernanceError('Retiring a champion needs a reason and recorded approval: ' + '; '.join(blockers))
         return self.log._write(replace(rec, status='retired', note=reason, updated_at=_stamp(at, rec.updated_at),
-                                       promotion={'approval': asdict(approval)}))
+                                       promotion=self._signed('retire', approval, subject)))
+
+    def _signed(self, action, approval, subject):
+        """What a registry line records so CI can re-verify the signature (integrity.verify_signed_lines)."""
+        return {'approval': asdict(approval), 'approval_action': action, 'approval_subject': subject,
+                'approval_authenticated': self.require_signed_approval}
 
     def rollback(self, target, to_model_id, approval, reason, at=None):
         """Restore a previously approved champion. Recorded as its own transition."""
@@ -601,26 +608,48 @@ class ModelRegistry:
         past = [r for r in self.log.history(to_model_id) if r.status == 'champion']
         if old.status != 'retired' or not past or old.target != target:
             raise GovernanceError(f'{to_model_id} was never a champion for {target} or is not retired')
-        blockers = self._approval_blockers(approval, '', self.approval_payload(
-            'rollback', approval, model_id=to_model_id, target=target, reason=reason))
+        subject = {'model_id': to_model_id, 'target': target, 'reason': reason}
+        blockers = self._approval_blockers(approval, '', self.approval_payload('rollback', approval, **subject))
         if blockers or not _nonempty(reason):
             raise GovernanceError('Rollback needs a reason and recorded approval: ' + '; '.join(blockers))
         stamp = _stamp(at, old.updated_at)
         current = self.champion(target)
         if current:
             self.log._write(replace(current, status='retired', note=f'rolled back to {to_model_id}: {reason}',
-                                    promotion={'approval': asdict(approval)}, updated_at=stamp))
+                                    promotion=self._signed('rollback', approval, subject), updated_at=stamp))
         return self.log._write(replace(old, status='champion', note=reason, updated_at=stamp,
                                        promotion={**past[-1].promotion, 'rollback_of': current.model_id
-                                                  if current else '', 'approval': asdict(approval)}))
+                                                  if current else '', **self._signed('rollback', approval, subject)}))
 
 
 # ------------------------------------------------------ champion vs challenger
-COMPARE_METHOD = 'cluster_bootstrap_t'
+COMPARE_METHOD = 'cluster_bootstrap_t+tail_rule/1'
+# Heavy-tail rule (issue #31, #34 item 3; research/validation/heavy_tail_study.json). Bootstrap-t under-covers
+# when per-cluster differences have a heavy tail on the side the sample has not yet seen: with log-normal
+# effects the false 'challenger_better' rate was ~3x its one-sided nominal level at 30-60 events. When the
+# sample skewness of any challenger's cluster-level differences exceeds TAIL_SKEWNESS, the family is tested at
+# alpha * TAIL_ALPHA_FACTOR and needs at least TAIL_MIN_EVENTS events.
+TAIL_SKEWNESS = 1.0
+TAIL_ALPHA_FACTOR = 0.2
+TAIL_MIN_EVENTS = 60
+
+
+def sample_skewness(values):
+    """Adjusted Fisher-Pearson skewness G1; 0.0 for fewer than three values or zero variance."""
+    v = list(values)
+    n = len(v)
+    if n < 3:
+        return 0.0
+    m = mean(v)
+    m2 = sum((x - m) ** 2 for x in v) / n
+    if m2 <= 0:
+        return 0.0
+    m3 = sum((x - m) ** 3 for x in v) / n
+    return m3 / m2 ** 1.5 * (n * (n - 1)) ** 0.5 / (n - 2)
 
 
 def compare_many(champion_errors, challengers, evidence_class, clusters=None, min_events=30, min_clusters=10,
-                 margin=0.0, n_boot=2000, seed=0, weighting='event', family_size=None, alpha=0.05):
+                 margin=0.0, n_boot=2000, seed=0, weighting='event', family_size=None, alpha=0.05, tail_rule=True):
     """Compare several challengers against one champion on identical labels (issue #22).
 
     challengers: {name: {event: [absolute errors]}}. clusters: {event: cluster id}
@@ -628,7 +657,8 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
     simultaneous over the family (max-t), so picking the best of several
     challengers does not inflate the false-verdict rate. ``family_size`` counts
     every challenger ever evaluated on this holdout, including earlier ones; it
-    must be at least the number compared now. Returns a recommendation only.
+    must be at least the number compared now. ``tail_rule`` (default on, required by the
+    promotion gate) applies the heavy-tail rule above. Returns a recommendation only.
     """
     check_evidence_class(evidence_class)
     if weighting not in ('event', 'label'):
@@ -651,6 +681,18 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
         raise ValueError(f'No cluster for events {missing[:5]}')
     weights = {e: (counts[e] if weighting == 'label' else 1) for e in events}
     alpha_eff = alpha * len(challengers) / family_size
+    ids = sorted({clusters[e] for e in events}, key=str)
+    skew = {}
+    for name in challengers:
+        d = pairs[name][0]
+        sums = {c: [0.0, 0.0] for c in ids}
+        for e in events:
+            sums[clusters[e]][0] += weights[e] * d[e]
+            sums[clusters[e]][1] += weights[e]
+        skew[name] = sample_skewness(a / w for a, w in sums.values())
+    heavy_tail = tail_rule and any(abs(g) > TAIL_SKEWNESS for g in skew.values())
+    if heavy_tail:
+        alpha_eff *= TAIL_ALPHA_FACTOR
     boot = cluster_bootstrap_t([pairs[n][0] for n in challengers], weights, clusters, n_boot, alpha_eff, seed)
     n_clusters = boot['clusters']
     eligible = evidence_class in EMPIRICAL_CLASSES
@@ -659,6 +701,8 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
         lo, hi = res['ci']
         if len(events) < min_events:
             verdict = 'insufficient_events'
+        elif heavy_tail and len(events) < TAIL_MIN_EVENTS:
+            verdict = 'insufficient_events_heavy_tail'
         elif n_clusters < min_clusters:
             verdict = 'insufficient_clusters'
         elif hi < -margin:
@@ -669,14 +713,16 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
             verdict = 'inconclusive'
         diffs = pairs[name][0]
         out[name] = {
-            'method': COMPARE_METHOD, 'events': len(events), 'clusters': n_clusters,
+            'method': COMPARE_METHOD if tail_rule else 'cluster_bootstrap_t', 'events': len(events),
+            'clusters': n_clusters,
             'labels': sum(counts.values()), 'weighting': weighting, 'mae_difference': res['estimate'],
             'mae_difference_event_mean': mean(diffs.values()),
             'mae_difference_label_pooled': sum(diffs[e] * counts[e] for e in events) / sum(counts.values()),
             'se': res['se'], 'ci95': [lo, hi], 'alpha': alpha, 'family_size': family_size,
             'challengers_in_family': len(challengers), 'n_boot': n_boot, 'seed': seed,
             'degenerate_resamples': boot['degenerate_resamples'], 'margin': margin, 'min_events': min_events,
-            'min_clusters': min_clusters, 'verdict': verdict, 'evidence_class': evidence_class,
+            'min_clusters': min_clusters, 'cluster_skewness': skew[name], 'heavy_tail_rule_applied': heavy_tail,
+            'alpha_used': alpha_eff, 'verdict': verdict, 'evidence_class': evidence_class,
             'promotion_eligible_evidence': eligible,
             'note': ('Recommendation only; promotion requires ModelRegistry.promote with a gate report and '
                      'human approval.' if eligible else
@@ -685,7 +731,7 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
 
 
 def compare(champion_errors, challenger_errors, evidence_class, min_events=30, margin=0.0, n_boot=2000, seed=0,
-            weighting='event', clusters=None, min_clusters=10, family_size=1):
+            weighting='event', clusters=None, min_clusters=10, family_size=1, tail_rule=True):
     """Single challenger versus champion; see ``compare_many``."""
     return compare_many(champion_errors, {'challenger': challenger_errors}, evidence_class, clusters, min_events,
-                        min_clusters, margin, n_boot, seed, weighting, family_size)['challenger']
+                        min_clusters, margin, n_boot, seed, weighting, family_size, tail_rule=tail_rule)['challenger']

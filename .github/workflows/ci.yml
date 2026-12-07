@@ -16,8 +16,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests -v
-      - name: Registry heads, append-only history and artifacts
-        run: python -m crowdquant.integrity check ${{ github.base_ref && format('--since origin/{0}', github.base_ref) || '' }}
+      - name: Registry heads, append-only history, artifacts and signed approvals (trusted signers from the base)
+        run: python -m crowdquant.integrity check --since ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+      - run: python -m crowdquant.holdout check
       - run: python docs/assets/diagrams/build.py --check
       - run: python -m ops status --check
       - run: python -m crowdquant demo

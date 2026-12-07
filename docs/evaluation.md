@@ -16,7 +16,7 @@ Two evaluation paths coexist.
 | Labels | Future all-in ask at `horizon_minutes` (within `tolerance_minutes`), kept only if it precedes the tier's ex-post cutoff. The quote's self-reported cutoff is never used to select labels |
 | Folds | Events ordered by first quote; `n_folds` equal test blocks after at least `min_train_events`; expanding window |
 | Purge and embargo | A training label must end before the fold's first test quote minus `embargo_minutes` |
-| Sealed holdout | The newest `holdout_events` events are excluded from every fold; evaluated only with `evaluate_holdout=True`, which should happen once, after registration |
+| Sealed holdout | The newest `holdout_events` events are excluded from every fold; evaluated only with `evaluate_holdout=True` and a `HoldoutAccess` from `crowdquant.holdout.HoldoutLedger.open` (see below) |
 | Models | `persistence`, `drift` (training mean return) and `ridge`; any ridge claim is made against both baselines |
 | Output | Configuration and its hash, dataset hash, dropped-row counts, per-fold blocks, per-event absolute errors for `governance.compare()` |
 
@@ -25,3 +25,20 @@ CLI: `python -m crowdquant evaluate --input data/synthetic.csv --holdout-events 
 ## Synthetic generators
 
 `generate()` is unchanged (EXP-0001). `generate_regime_switching()` draws regimes at random, uses random-walk deviations and an autocorrelated spread, so a forecasting edge over persistence is not built in (validation finding A-1). On it, ridge MAE is 1.81 vs persistence 1.87 (seed 7, 36 events), against 3.11 vs 4.76 on `generate()`. Neither is evidence.
+
+## Final-holdout access control (#34)
+
+Opening the sealed holdout is an audited, one-time event, recorded in `research/registry/holdout_openings.jsonl` (append-only, hash-chained) **before** any holdout prediction is scored:
+
+```python
+access = HoldoutLedger(experiments=ExperimentRegistry()).open('EXP-0003', quotes, config, 'Researcher', 'final test')
+result = evaluate(quotes, config=config, holdout_access=access)   # result['holdout']['opening_sha256']
+```
+
+- Only a `registered` experiment (protocol and dataset hash frozen) may open, with quotes matching its dataset hash and evidence class. Proposed, completed and rejected experiments cannot.
+- Each experiment opens at most one holdout, and no event may appear in two openings, by any experiment. The ledger stores a salted hash per event, not raw event ids.
+- An opening counts even if the run crashes or the result is unwanted; there is no "re-open".
+- `evaluate()` refuses `evaluate_holdout=True` without an access that matches a ledger line for exactly these quotes and this configuration.
+- CI runs `python -m crowdquant.holdout check`, which re-validates the chain, the one-opening rules and the experiment registry cross-references.
+
+Limitation: the in-process check can be bypassed by editing code, and the ledger cannot see an evaluation that was never recorded. The enforceable rule is review: a holdout result is reportable only with its `opening_sha256`, and the committed ledger is checked in CI.

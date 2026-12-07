@@ -49,8 +49,22 @@ def allowed_principals(allowed_signers):
             if line.strip() and not line.lstrip().startswith('#')]
 
 
-def verify(payload, signature, principal, allowed_signers=DEFAULT_ALLOWED_SIGNERS):
-    """Raise SignatureError unless ``signature`` is a valid signature of ``payload`` by ``principal``."""
+def _verify_time(when):
+    """ssh-keygen ``verify-time`` (UTC) for an ISO timestamp or datetime."""
+    from datetime import datetime, timezone
+    if isinstance(when, str):
+        when = datetime.fromisoformat(when.replace('Z', '+00:00'))
+    if when.tzinfo is None:
+        raise SignatureError('verify time must be timezone-aware')
+    return when.astimezone(timezone.utc).strftime('%Y%m%d%H%M%SZ')
+
+
+def verify(payload, signature, principal, allowed_signers=DEFAULT_ALLOWED_SIGNERS, at=None):
+    """Raise SignatureError unless ``signature`` is a valid signature of ``payload`` by ``principal``.
+
+    ``at`` (the signed ``approved_at``) checks key validity at signing time, so a retired key kept in
+    allowed_signers with ``valid-before`` still verifies the approvals it made while valid.
+    """
     if not signature or not principal:
         raise SignatureError('approval is not signed')
     if principal not in allowed_principals(allowed_signers):
@@ -59,7 +73,9 @@ def verify(payload, signature, principal, allowed_signers=DEFAULT_ALLOWED_SIGNER
         sig = Path(tmp) / 'approval.sig'
         sig.write_text(signature if signature.endswith('\n') else signature + '\n', encoding='utf-8')
         proc = subprocess.run([_ssh_keygen(), '-Y', 'verify', '-f', str(allowed_signers), '-I', principal,
-                               '-n', NAMESPACE, '-s', str(sig)], input=payload_bytes(payload),
+                               '-n', NAMESPACE, '-s', str(sig)]
+                              + ([f'-Overify-time={_verify_time(at)}'] if at is not None else []),
+                              input=payload_bytes(payload),
                               capture_output=True, timeout=30)
     if proc.returncode != 0:
         raise SignatureError('signature does not verify: ' + proc.stderr.decode(errors='replace').strip())
