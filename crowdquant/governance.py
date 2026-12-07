@@ -2,38 +2,74 @@
 
 Registries are append-only JSON Lines files committed under research/registry/.
 Each line is a new version of a record; the latest line per id is its state.
+
+Integrity (PR-19 validation, findings C-1, C-4):
+- Lines are hash-chained (crowdquant.chain), so editing, deleting or
+  reordering any earlier line, including lines written before chaining
+  existed, is detected on read. Truncation of the newest lines is only
+  detectable against Git history; the registries are committed.
+- On read, each record is validated and every id's history is replayed against
+  the allowed lifecycle; invalid histories raise ``GovernanceError``.
+
 Nothing here can promote a model automatically: promotion requires a passing
-gate report and a recorded human approval, and models trained on synthetic or
-unverified manual data are never eligible (docs/champion_challenger.md).
+gate that embeds the ``compare()`` output, a completed empirical experiment on
+the same dataset, and a recorded human approval. Models or experiments on
+synthetic or unverified manual data are never eligible
+(docs/champion_challenger.md). The approval is attested, not authenticated: the
+code records who the caller says approved; review of the committed registry
+line is the human control.
 """
 from dataclasses import dataclass, asdict, field, replace
+from datetime import datetime, timezone
 from pathlib import Path
 from random import Random
-from statistics import mean
+from statistics import NormalDist, mean, stdev
 import json
 import re
 from ._compat import utc_now
-from .evidence import EMPIRICAL_CLASSES, check_evidence_class, parse_ts, record_hash
+from .chain import ChainError, append_chained, read_chained
+from .evidence import EMPIRICAL_CLASSES, canonical_json, check_evidence_class, parse_ts, record_hash
 
 EXPERIMENT_STATUSES = ('proposed', 'registered', 'completed', 'rejected')
 MODEL_STATUSES = ('experimental', 'candidate', 'challenger', 'champion', 'retired')
 _PROTOCOL_FIELDS = ('hypothesis_ids', 'evidence_class', 'dataset_sha256', 'split_policy', 'baseline',
                     'primary_metric', 'thresholds', 'min_independent_events', 'seed')
+_HEX64 = re.compile(r'[0-9a-f]{64}')
+_EXPERIMENT_MOVES = {('proposed', 'registered'), ('proposed', 'rejected'), ('registered', 'completed'),
+                     ('registered', 'rejected')}
 
 
 class GovernanceError(ValueError):
     pass
 
 
+def _nonempty(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 class _Log:
-    def __init__(self, path, key, factory):
-        self.path, self.key, self.factory = Path(path), key, factory
+    """Append-only, hash-chained JSON Lines log (crowdquant.chain). Use the registry methods, not ``_write``."""
+
+    def __init__(self, path, key, factory, check_history=None):
+        self.path, self.key, self.factory, self.check_history = Path(path), key, factory, check_history
+
+    def _rows(self):
+        try:
+            raw, _ = read_chained(self.path)
+        except ChainError as exc:
+            raise GovernanceError(str(exc)) from None
+        rows = []
+        for n, d in raw:
+            try:
+                rows.append(self.factory(d).validate())
+            except (TypeError, KeyError, ValueError) as exc:
+                raise GovernanceError(f'{self.path}:{n}: invalid record ({exc})') from None
+        return rows
 
     def history(self, item_id=None):
-        if not self.path.exists():
-            return []
-        rows = [self.factory(json.loads(line)) for line in self.path.read_text(encoding='utf-8').splitlines()
-                if line.strip()]
+        rows = self._rows()
+        if self.check_history:
+            self.check_history(rows)
         return [r for r in rows if item_id is None or getattr(r, self.key) == item_id]
 
     def latest(self):
@@ -48,11 +84,22 @@ class _Log:
             raise GovernanceError(f'Unknown id {item_id}')
         return rec
 
-    def append(self, record):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open('a', encoding='utf-8') as f:
-            f.write(json.dumps(asdict(record), sort_keys=True) + '\n')
+    def _write(self, record):
+        rows = self._rows()
+        if self.check_history:
+            self.check_history(rows + [record.validate()])
+        try:
+            append_chained(self.path, [asdict(record)])
+        except ChainError as exc:
+            raise GovernanceError(str(exc)) from None
         return record
+
+
+def _stamp(at, previous=''):
+    when = at or utc_now()
+    if previous and when < parse_ts(previous, 'updated_at'):
+        raise GovernanceError('Timestamps must not go backwards within a record history')
+    return when.isoformat()
 
 
 # ---------------------------------------------------------------- experiments
@@ -94,18 +141,51 @@ class ExperimentRecord:
         if self.status not in EXPERIMENT_STATUSES:
             raise GovernanceError(f'status must be one of {EXPERIMENT_STATUSES}')
         for name in ('title', 'split_policy', 'baseline', 'primary_metric'):
-            if not getattr(self, name):
+            if not _nonempty(getattr(self, name)):
                 raise GovernanceError(f'{name} is required')
         if not isinstance(self.min_independent_events, int) or self.min_independent_events < 1:
             raise GovernanceError('min_independent_events must be a positive integer')
+        if not isinstance(self.thresholds, dict):
+            raise GovernanceError('thresholds must be a mapping')
+        if self.status in ('registered', 'completed'):
+            if not _HEX64.fullmatch(self.dataset_sha256 or ''):
+                raise GovernanceError('a registered experiment needs a 64-hex dataset_sha256')
+            if self.protocol_sha256 != record_hash(self.protocol()):
+                raise GovernanceError('protocol does not match its frozen protocol_sha256')
+        if self.status == 'completed':
+            if not isinstance(self.negative_result, bool):
+                raise GovernanceError('negative_result must be True or False')
+            if not _nonempty(self.git_revision) or not _nonempty(self.limitations):
+                raise GovernanceError('a completed experiment needs a git revision and limitations')
+        if self.updated_at:
+            parse_ts(self.updated_at, 'updated_at')
         return self
+
+
+def _check_experiment_history(rows):
+    by_id = {}
+    for r in rows:
+        by_id.setdefault(r.experiment_id, []).append(r)
+    for eid, hist in by_id.items():
+        if hist[0].status != 'proposed':
+            raise GovernanceError(f'{eid}: history must start with a proposal')
+        frozen = None
+        for prev, cur in zip(hist, hist[1:]):
+            if (prev.status, cur.status) not in _EXPERIMENT_MOVES:
+                raise GovernanceError(f'{eid}: transition {prev.status} -> {cur.status} not allowed')
+            if prev.updated_at and cur.updated_at and parse_ts(cur.updated_at) < parse_ts(prev.updated_at):
+                raise GovernanceError(f'{eid}: timestamps go backwards')
+            if cur.status == 'registered':
+                frozen = cur.protocol_sha256
+            elif cur.status == 'completed' and cur.protocol_sha256 != frozen:
+                raise GovernanceError(f'{eid}: protocol changed after registration')
 
 
 class ExperimentRegistry:
     """Lifecycle: proposed -> registered (protocol frozen) -> completed | rejected."""
 
     def __init__(self, path=Path('research/registry/experiments.jsonl')):
-        self.log = _Log(path, 'experiment_id', ExperimentRecord.from_json)
+        self.log = _Log(path, 'experiment_id', ExperimentRecord.from_json, _check_experiment_history)
 
     def get(self, experiment_id):
         return self.log.get(experiment_id)
@@ -117,18 +197,19 @@ class ExperimentRegistry:
         record.validate()
         if record.experiment_id in self.log.latest():
             raise GovernanceError(f'{record.experiment_id} exists')
-        return self.log.append(replace(record, status='proposed', updated_at=(at or utc_now()).isoformat()))
+        return self.log._write(replace(record, status='proposed', dataset_sha256='', protocol_sha256='',
+                                       updated_at=_stamp(at)))
 
     def register(self, experiment_id, dataset_sha256, at=None):
         """Freeze the protocol before any result is seen."""
         rec = self.get(experiment_id)
         if rec.status != 'proposed':
             raise GovernanceError(f'Only proposed experiments can be registered ({rec.status})')
-        if not dataset_sha256:
-            raise GovernanceError('A frozen dataset hash is required')
+        if not _HEX64.fullmatch(dataset_sha256 or ''):
+            raise GovernanceError('A frozen 64-hex dataset hash is required')
         rec = replace(rec, dataset_sha256=dataset_sha256, status='registered')
-        return self.log.append(replace(rec, protocol_sha256=record_hash(rec.protocol()),
-                                       updated_at=(at or utc_now()).isoformat()))
+        return self.log._write(replace(rec, protocol_sha256=record_hash(rec.protocol()),
+                                       updated_at=_stamp(at, rec.updated_at)))
 
     def complete(self, experiment_id, results, negative_result, git_revision, limitations, protocol=None, at=None):
         rec = self.get(experiment_id)
@@ -136,20 +217,50 @@ class ExperimentRegistry:
             raise GovernanceError('Results can only be recorded for registered experiments')
         if protocol is not None and record_hash(protocol.protocol()) != rec.protocol_sha256:
             raise GovernanceError('Protocol changed after registration; register a new experiment instead')
-        if negative_result is None or not limitations:
-            raise GovernanceError('State whether the result is negative and record limitations')
-        return self.log.append(replace(rec, status='completed', results=results, negative_result=negative_result,
+        if not isinstance(negative_result, bool) or not _nonempty(limitations):
+            raise GovernanceError('State whether the result is negative (True/False) and record limitations')
+        if not _nonempty(git_revision):
+            raise GovernanceError('Record the git revision the results were produced from')
+        return self.log._write(replace(rec, status='completed', results=results, negative_result=negative_result,
                                        git_revision=git_revision, limitations=limitations,
-                                       updated_at=(at or utc_now()).isoformat()))
+                                       updated_at=_stamp(at, rec.updated_at)))
 
     def reject(self, experiment_id, reason, at=None):
         rec = self.get(experiment_id)
         if rec.status in ('completed', 'rejected'):
             raise GovernanceError(f'{experiment_id} is already {rec.status}')
-        return self.log.append(replace(rec, status='rejected', note=reason, updated_at=(at or utc_now()).isoformat()))
+        if not _nonempty(reason):
+            raise GovernanceError('A rejection needs a reason')
+        return self.log._write(replace(rec, status='rejected', note=reason, updated_at=_stamp(at, rec.updated_at)))
 
 
 # --------------------------------------------------------------------- models
+@dataclass(frozen=True)
+class PromotionGate:
+    """Every check must pass and cite evidence.
+
+    ``comparison`` is the dict returned by ``compare()`` on the independent
+    temporal holdout; the registry checks it against the experiment's
+    registered thresholds rather than trusting a verdict string.
+    """
+    experiment_id: str
+    comparison: dict
+    independent_temporal_holdout: bool
+    calibration_checked: bool
+    risk_review: bool
+    compliance_review: bool
+    evidence_refs: tuple = ()
+
+
+@dataclass(frozen=True)
+class HumanApproval:
+    """Attested approval. The registry records it; it cannot verify who typed it."""
+    approver: str
+    approved_at: str
+    statement: str
+    reference: str
+
+
 @dataclass(frozen=True)
 class ModelRecord:
     model_id: str
@@ -163,49 +274,63 @@ class ModelRecord:
     status: str = 'experimental'
     updated_at: str = ''
     note: str = ''
+    promotion: dict = field(default_factory=dict)
 
     @classmethod
     def from_json(cls, d):
         return cls(**{**d, 'experiment_ids': tuple(d['experiment_ids'])})
 
     def validate(self):
-        for name in ('model_id', 'family', 'target', 'dataset_sha256', 'model_card'):
-            if not getattr(self, name):
+        for name in ('model_id', 'family', 'target', 'dataset_sha256', 'model_card', 'git_revision'):
+            if not _nonempty(getattr(self, name)):
                 raise GovernanceError(f'{name} is required')
         check_evidence_class(self.evidence_class)
         if self.status not in MODEL_STATUSES:
             raise GovernanceError(f'status must be one of {MODEL_STATUSES}')
+        if self.status == 'champion' and not ({'gate', 'approval'} <= set(self.promotion or {})):
+            raise GovernanceError('a champion line must embed its gate and approval')
+        if self.updated_at:
+            parse_ts(self.updated_at, 'updated_at')
         return self
 
 
-@dataclass(frozen=True)
-class PromotionGate:
-    """Every check must pass and cite evidence. Thresholds are fixed in the registered experiment."""
-    experiment_id: str
-    independent_temporal_holdout: bool
-    holdout_events: int
-    comparison_verdict: str
-    calibration_checked: bool
-    risk_review: bool
-    compliance_review: bool
-    evidence_refs: tuple = ()
+_MODEL_MOVES = {('experimental', 'candidate'), ('candidate', 'challenger'), ('challenger', 'retired'),
+                ('candidate', 'retired'), ('experimental', 'retired'), ('champion', 'retired'),
+                ('challenger', 'champion'), ('retired', 'champion')}
 
 
-@dataclass(frozen=True)
-class HumanApproval:
-    approver: str
-    approved_at: str
-    statement: str
-    reference: str
+def _check_model_history(rows):
+    hist, champions = {}, {}
+    for r in rows:
+        prev = hist.get(r.model_id)
+        if prev is None:
+            if r.status != 'experimental':
+                raise GovernanceError(f'{r.model_id}: history must start as experimental')
+        else:
+            if (prev.status, r.status) not in _MODEL_MOVES:
+                raise GovernanceError(f'{r.model_id}: transition {prev.status} -> {r.status} not allowed')
+            if r.status == 'champion' and prev.status == 'retired' and 'rollback_of' not in r.promotion:
+                raise GovernanceError(f'{r.model_id}: a retired model returns only through rollback()')
+        hist[r.model_id] = r
+        if r.status == 'champion':
+            other = champions.get(r.target)
+            if other and other != r.model_id and hist[other].status == 'champion':
+                raise GovernanceError(f'two champions for {r.target}: {other} and {r.model_id}')
+            champions[r.target] = r.model_id
 
 
 class ModelRegistry:
-    """experimental -> candidate -> challenger -> champion (gate + human approval) -> retired."""
-    _ALLOWED = {('experimental', 'candidate'), ('candidate', 'challenger'), ('challenger', 'retired'),
-                ('candidate', 'retired'), ('experimental', 'retired'), ('champion', 'retired')}
+    """experimental -> candidate -> challenger -> champion (gate + human approval) -> retired.
 
-    def __init__(self, path=Path('research/registry/models.jsonl'), experiments=None):
-        self.log = _Log(path, 'model_id', ModelRecord.from_json)
+    ``experiments`` is required: promotion checks cannot run without it.
+    """
+    _ALLOWED = {('experimental', 'candidate'), ('candidate', 'challenger'), ('challenger', 'retired'),
+                ('candidate', 'retired'), ('experimental', 'retired')}
+
+    def __init__(self, path, experiments):
+        if not isinstance(experiments, ExperimentRegistry):
+            raise GovernanceError('ModelRegistry requires an ExperimentRegistry')
+        self.log = _Log(path, 'model_id', ModelRecord.from_json, _check_model_history)
         self.experiments = experiments
 
     def get(self, model_id):
@@ -213,26 +338,38 @@ class ModelRegistry:
 
     def champion(self, target):
         found = [m for m in self.log.latest().values() if m.status == 'champion' and m.target == target]
+        if len(found) > 1:
+            raise GovernanceError(f'more than one champion for {target}')
         return found[0] if found else None
 
     def add(self, record, at=None):
         record.validate()
         if record.model_id in self.log.latest():
             raise GovernanceError(f'{record.model_id} exists; register a new version id')
-        return self.log.append(replace(record, status='experimental', updated_at=(at or utc_now()).isoformat()))
+        return self.log._write(replace(record, status='experimental', promotion={}, updated_at=_stamp(at)))
 
     def transition(self, model_id, new_status, note='', at=None):
         rec = self.get(model_id)
         if new_status == 'champion':
             raise GovernanceError('Use promote(); champions require a gate report and human approval')
+        if rec.status == 'champion':
+            raise GovernanceError('Use retire_champion() or promote() a replacement; a champion needs approval '
+                                  'to leave')
         if (rec.status, new_status) not in self._ALLOWED:
             raise GovernanceError(f'Transition {rec.status} -> {new_status} not allowed')
         if new_status == 'candidate':
-            completed = [e for e in rec.experiment_ids
-                         if self.experiments and self.experiments.get(e).status == 'completed']
+            completed = [e for e in rec.experiment_ids if self._experiment(e) and
+                         self._experiment(e).status == 'completed']
             if not completed:
                 raise GovernanceError('A candidate needs at least one completed registered experiment')
-        return self.log.append(replace(rec, status=new_status, note=note, updated_at=(at or utc_now()).isoformat()))
+        return self.log._write(replace(rec, status=new_status, note=note, promotion={},
+                                       updated_at=_stamp(at, rec.updated_at)))
+
+    def _experiment(self, experiment_id):
+        try:
+            return self.experiments.get(experiment_id)
+        except GovernanceError:
+            return None
 
     def promotion_blockers(self, model_id, gate):
         rec = self.get(model_id)
@@ -243,56 +380,150 @@ class ModelRegistry:
             blockers.append(f'trained on {rec.evidence_class} data; only {sorted(EMPIRICAL_CLASSES)} are eligible')
         if gate is None:
             return blockers + ['no gate report']
+        exp = self._experiment(gate.experiment_id)
         if gate.experiment_id not in rec.experiment_ids:
             blockers.append('gate experiment is not linked to the model')
-        elif self.experiments:
-            exp = self.experiments.get(gate.experiment_id)
+        if exp is None:
+            blockers.append('gate experiment is not in the experiment registry')
+        else:
             if exp.status != 'completed':
                 blockers.append('gate experiment is not completed')
-            elif gate.holdout_events < exp.min_independent_events:
-                blockers.append('holdout events below the preregistered minimum')
+            if exp.evidence_class not in EMPIRICAL_CLASSES:
+                blockers.append(f'gate experiment used {exp.evidence_class} evidence')
+            if exp.evidence_class != rec.evidence_class:
+                blockers.append('gate experiment and model evidence classes differ')
+            if exp.dataset_sha256 != rec.dataset_sha256:
+                blockers.append('gate experiment dataset hash differs from the model dataset hash')
+            if exp.negative_result is not False:
+                blockers.append('gate experiment did not record a non-negative result')
+        blockers += self._comparison_blockers(rec, gate.comparison, exp)
         for name in ('independent_temporal_holdout', 'calibration_checked', 'risk_review', 'compliance_review'):
-            if not getattr(gate, name):
+            if getattr(gate, name) is not True:
                 blockers.append(f'{name} not satisfied')
-        if gate.comparison_verdict != 'challenger_better':
-            blockers.append(f'comparison verdict is {gate.comparison_verdict}')
-        if not gate.evidence_refs:
+        if not gate.evidence_refs or not all(_nonempty(r) for r in gate.evidence_refs):
             blockers.append('gate cites no evidence')
         return blockers
 
+    @staticmethod
+    def _comparison_blockers(rec, comparison, exp):
+        if not isinstance(comparison, dict) or 'verdict' not in comparison:
+            return ['gate does not embed a compare() result']
+        out = []
+        if comparison.get('verdict') != 'challenger_better':
+            out.append(f"comparison verdict is {comparison.get('verdict')}")
+        if comparison.get('evidence_class') != rec.evidence_class:
+            out.append('comparison evidence class differs from the model')
+        if exp is not None:
+            if comparison.get('events', 0) < exp.min_independent_events:
+                out.append('holdout events below the preregistered minimum')
+            if comparison.get('min_events', 0) < exp.min_independent_events:
+                out.append('comparison min_events below the preregistered minimum')
+            if comparison.get('margin', -1) < exp.thresholds.get('margin', 0.0):
+                out.append('comparison margin below the preregistered margin')
+        ci = comparison.get('ci95') or [0, 0]
+        if not (comparison.get('margin', 0) >= 0 and ci[1] < -comparison.get('margin', 0)):
+            out.append('comparison interval does not support the verdict')
+        return out
+
+    @staticmethod
+    def _approval_blockers(approval, not_before):
+        if approval is None or not all(_nonempty(getattr(approval, n)) for n in
+                                       ('approver', 'approved_at', 'statement', 'reference')):
+            return ['recorded human approval missing']
+        try:
+            when = parse_ts(approval.approved_at, 'approved_at')
+        except ValueError as exc:
+            return [str(exc)]
+        out = []
+        if when > utc_now():
+            out.append('approval is dated in the future')
+        if not_before and when < parse_ts(not_before):
+            out.append('approval predates the evidence it approves')
+        return out
+
     def promote(self, model_id, gate, approval, at=None):
         blockers = self.promotion_blockers(model_id, gate)
-        if approval is None or not (approval.approver and approval.statement and approval.reference):
-            blockers.append('recorded human approval missing')
-        else:
-            parse_ts(approval.approved_at, 'approved_at')
+        exp = self._experiment(gate.experiment_id) if gate else None
+        blockers += self._approval_blockers(approval, exp.updated_at if exp else '')
         if blockers:
             raise GovernanceError('Promotion blocked: ' + '; '.join(blockers))
         rec = self.get(model_id)
-        stamp = (at or utc_now()).isoformat()
         previous = self.champion(rec.target)
+        stamp = _stamp(at, rec.updated_at)
         if previous:
-            self.log.append(replace(previous, status='retired', note=f'replaced by {model_id}', updated_at=stamp))
-        return self.log.append(replace(rec, status='champion', updated_at=stamp,
-                                       note=f'approved by {approval.approver}: {approval.reference}'))
+            self.log._write(replace(previous, status='retired', note=f'replaced by {model_id}', promotion={},
+                                    updated_at=stamp))
+        return self.log._write(replace(rec, status='champion', updated_at=stamp,
+                                       note=f'approved by {approval.approver}: {approval.reference}',
+                                       promotion={'gate': json.loads(canonical_json(asdict(gate))),
+                                                  'approval': asdict(approval)}))
+
+    def retire_champion(self, model_id, approval, reason, at=None):
+        rec = self.get(model_id)
+        if rec.status != 'champion':
+            raise GovernanceError(f'{model_id} is not a champion')
+        blockers = self._approval_blockers(approval, '')
+        if blockers or not _nonempty(reason):
+            raise GovernanceError('Retiring a champion needs a reason and recorded approval: ' + '; '.join(blockers))
+        return self.log._write(replace(rec, status='retired', note=reason, updated_at=_stamp(at, rec.updated_at),
+                                       promotion={'approval': asdict(approval)}))
+
+    def rollback(self, target, to_model_id, approval, reason, at=None):
+        """Restore a previously approved champion. Recorded as its own transition."""
+        old = self.get(to_model_id)
+        past = [r for r in self.log.history(to_model_id) if r.status == 'champion']
+        if old.status != 'retired' or not past or old.target != target:
+            raise GovernanceError(f'{to_model_id} was never a champion for {target} or is not retired')
+        blockers = self._approval_blockers(approval, '')
+        if blockers or not _nonempty(reason):
+            raise GovernanceError('Rollback needs a reason and recorded approval: ' + '; '.join(blockers))
+        stamp = _stamp(at, old.updated_at)
+        current = self.champion(target)
+        if current:
+            self.log._write(replace(current, status='retired', note=f'rolled back to {to_model_id}: {reason}',
+                                    promotion={'approval': asdict(approval)}, updated_at=stamp))
+        return self.log._write(replace(old, status='champion', note=reason, updated_at=stamp,
+                                       promotion={**past[-1].promotion, 'rollback_of': current.model_id
+                                                  if current else '', 'approval': asdict(approval)}))
 
 
 # ------------------------------------------------------ champion vs challenger
-def compare(champion_errors, challenger_errors, evidence_class, min_events=30, margin=0.0, n_boot=2000, seed=0):
-    """Event-clustered bootstrap of the MAE difference (challenger minus champion).
+def _t_quantile(p, df):
+    """Student t quantile via the Cornish-Fisher expansion (accurate to ~1e-3 for df >= 5)."""
+    z = NormalDist().inv_cdf(p)
+    g1 = (z ** 3 + z) / 4
+    g2 = (5 * z ** 5 + 16 * z ** 3 + 3 * z) / 96
+    g3 = (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / 384
+    return z + g1 / df + g2 / df ** 2 + g3 / df ** 3
+
+
+def compare(champion_errors, challenger_errors, evidence_class, min_events=30, margin=0.0, n_boot=2000, seed=0,
+            weighting='event'):
+    """Event-clustered comparison of MAE (challenger minus champion).
 
     Inputs map event_id -> list of absolute errors on the same test labels.
-    Events, not snapshots, are resampled. Returns a recommendation only.
+    Events, not snapshots, are the resampling unit. ``weighting='event'`` (default)
+    gives each event equal weight, matching the charter's sampling unit;
+    ``'label'`` reproduces the pooled-label estimate. The verdict requires both a
+    percentile bootstrap interval and a small-sample t interval on per-event
+    differences to agree (PR-19 validation, finding A-4). Returns a
+    recommendation only.
     """
     check_evidence_class(evidence_class)
-    events = sorted(set(champion_errors) & set(challenger_errors))
+    if weighting not in ('event', 'label'):
+        raise ValueError("weighting must be 'event' or 'label'")
+    if not isinstance(n_boot, int) or n_boot < 1000:
+        raise ValueError('n_boot must be an integer >= 1000')
+    if margin < 0:
+        raise ValueError('margin must be non-negative')
     if set(champion_errors) != set(challenger_errors):
         raise ValueError('Champion and challenger must be scored on the same events')
+    events = sorted(champion_errors)
     for e in events:
         if len(champion_errors[e]) != len(challenger_errors[e]) or not champion_errors[e]:
             raise ValueError(f'Event {e}: mismatched or empty error lists')
     diffs = {e: mean(challenger_errors[e]) - mean(champion_errors[e]) for e in events}
-    weights = {e: len(champion_errors[e]) for e in events}
+    weights = {e: (len(champion_errors[e]) if weighting == 'label' else 1) for e in events}
 
     def pooled(sample):
         w = sum(weights[e] for e in sample)
@@ -301,18 +532,31 @@ def compare(champion_errors, challenger_errors, evidence_class, min_events=30, m
     point = pooled(events)
     rng = Random(seed)
     boots = sorted(pooled([rng.choice(events) for _ in events]) for _ in range(n_boot))
-    lo, hi = boots[int(0.025 * n_boot)], boots[int(0.975 * n_boot) - 1]
+    k = int(0.025 * n_boot)
+    lo, hi = boots[k], boots[n_boot - 1 - k]
+    if len(events) >= 2:
+        d = [diffs[e] for e in events]
+        half = _t_quantile(0.975, len(d) - 1) * stdev(d) / len(d) ** 0.5
+        t_lo, t_hi = mean(d) - half, mean(d) + half
+    else:
+        t_lo, t_hi = float('-inf'), float('inf')
+    lo_c, hi_c = min(lo, t_lo), max(hi, t_hi)
     if len(events) < min_events:
         verdict = 'insufficient_events'
-    elif hi < -margin:
+    elif hi_c < -margin:
         verdict = 'challenger_better'
-    elif lo > 0:
+    elif lo_c > 0:
         verdict = 'challenger_worse'
     else:
         verdict = 'inconclusive'
     eligible = evidence_class in EMPIRICAL_CLASSES
-    return {'events': len(events), 'labels': sum(weights.values()), 'mae_difference': point,
-            'ci95': [lo, hi], 'margin': margin, 'min_events': min_events, 'verdict': verdict,
+    return {'events': len(events), 'labels': sum(len(v) for v in champion_errors.values()),
+            'weighting': weighting, 'mae_difference': point,
+            'mae_difference_event_mean': mean(diffs.values()),
+            'mae_difference_label_pooled': (sum(diffs[e] * len(champion_errors[e]) for e in events)
+                                            / sum(len(champion_errors[e]) for e in events)),
+            'ci95': [lo_c, hi_c], 'ci95_bootstrap': [lo, hi], 'ci95_t': [t_lo, t_hi], 'n_boot': n_boot,
+            'margin': margin, 'min_events': min_events, 'verdict': verdict,
             'evidence_class': evidence_class, 'promotion_eligible_evidence': eligible,
             'note': ('Recommendation only; promotion requires ModelRegistry.promote with a gate report and '
                      'human approval.' if eligible else
