@@ -39,6 +39,32 @@ class SyntheticAdapter(MarketDataAdapter):
                           f'empty_book_rate={self.empty_book_rate}. Not evidence.')
 
 
+class ManualObservationAdapter(MarketDataAdapter):
+    """Snapshots derived from the researcher's field journal (quote observations only).
+
+    Recollections and observations without registry ids are excluded from the
+    panel but stay in the journal. Evidence class: manual_observation.
+    """
+    name = 'manual_observation'
+    evidence_class = 'manual_observation'
+
+    def __init__(self, journal_path: Path):
+        from ..fieldobs import FieldJournal
+        self.path = Path(journal_path)
+        self.journal = FieldJournal(self.path)
+
+    def snapshots(self):
+        for obs in self.journal.read():
+            s = obs.to_snapshot()
+            if s is not None:
+                yield s
+
+    def provenance(self):
+        digest = hashlib.sha256(self.path.read_bytes()).hexdigest() if self.path.exists() else None
+        return Provenance(self.name, self.evidence_class, 'Researcher field journal; unverified observations',
+                          input_sha256=digest)
+
+
 class HistoricalImportAdapter(MarketDataAdapter):
     """Normalized snapshots from a local file.
 
