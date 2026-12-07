@@ -99,7 +99,7 @@ class EffectiveCutoff:
     effective: object         # datetime: earliest minus safety buffer
     kinds: tuple
     evidence_ids: tuple
-    censored: bool            # True when the deadline is only known to lie in [earliest, latest]
+    censored: bool            # True when the deadline is only known to lie in [earliest, latest] (earliest < latest)
     conflicting: bool = False # True when sources about the same deadline disagree
 
 
@@ -113,17 +113,29 @@ class CutoffRegistry:
         record.validate()
         if record.evidence_id in self.records:
             raise ValueError(f'Duplicate evidence id {record.evidence_id!r} (append a new record to revise)')
-        if record.supersedes and record.supersedes not in self.records:
-            raise ValueError(f'Superseded evidence {record.supersedes!r} is unknown')
+        if record.supersedes:
+            old = self.records.get(record.supersedes)
+            if old is None:
+                raise ValueError(f'Superseded evidence {record.supersedes!r} is unknown')
+            # PR-19 validation A-6: a revision must concern the same deadline and be learned later.
+            if (old.event_id, old.tier_id) != (record.event_id, record.tier_id):
+                raise ValueError('A revision must have the same event_id and tier_id as the record it supersedes')
+            if record.known_at < old.known_at:
+                raise ValueError('A revision cannot be known before the record it supersedes')
         self.records[record.evidence_id] = record
 
     def _visible(self, event_id, as_of, kinds, tier_id):
+        """Records known at as_of for this event and tier, after applying revisions.
+
+        tier_id=None means event-level evidence only; a tier query sees event-level
+        records plus that tier's records (PR-19 validation A-7). Revisions are applied
+        before the kind filter, so a narrower query cannot revive a superseded record.
+        """
         known = [r for r in self.records.values()
-                 if r.event_id == event_id and r.kind in kinds
-                 and (r.tier_id is None or tier_id is None or r.tier_id == tier_id)
+                 if r.event_id == event_id and r.tier_id in (None, tier_id)
                  and (as_of is None or r.known_at <= as_of)]
         superseded = {r.supersedes for r in known if r.supersedes}
-        return [r for r in known if r.evidence_id not in superseded]
+        return [r for r in known if r.evidence_id not in superseded and r.kind in kinds]
 
     def effective_cutoff(self, event_id, as_of, kinds=TRADING_KINDS, buffer_minutes=15, tier_id=None):
         """Earliest applicable deadline known at as_of, minus a safety buffer, or None if unknown."""
@@ -154,7 +166,7 @@ class CutoffRegistry:
         hi = min(b[1] for b in per_kind.values())
         return EffectiveCutoff(event_id, lo, hi, lo - timedelta(minutes=buffer_minutes),
                                tuple(sorted(per_kind)), tuple(sorted(r.evidence_id for r in records)),
-                               any(r.censored for r in records) or lo != hi, conflicting)
+                               lo != hi, conflicting)
 
     def revisions(self, event_id):
         """Evidence ids that were later superseded, for label invalidation."""

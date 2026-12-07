@@ -21,15 +21,21 @@ class FeatureSpec:
     description: str
     hypotheses: tuple
     func: object = field(repr=False, compare=False)
+    point_in_time: bool = True       # False: reads registry fields that are not yet versioned (issue #9)
 
 
-def feature(name, family, description, hypotheses=()):
+def feature(name, family, description, hypotheses=(), point_in_time=True):
     def register(func):
         if name in FEATURES:
             raise ValueError(f'Duplicate feature {name}')
-        FEATURES[name] = FeatureSpec(name, family, description, tuple(hypotheses), func)
+        FEATURES[name] = FeatureSpec(name, family, description, tuple(hypotheses), func, point_in_time)
         return func
     return register
+
+
+def default_features():
+    """Features that are point-in-time safe today. Excludes features reading unversioned registry fields."""
+    return [n for n, spec in FEATURES.items() if spec.point_in_time]
 
 
 ENTITY_TYPES = ('dj', 'venue', 'event', 'city')
@@ -54,12 +60,26 @@ class ExternalObservation:
             raise ValueError('entity_id, name and source are required')
         check_evidence_class(self.evidence_class)
         parse_ts(self.available_at, 'available_at')
+        if self.effective_at is not None:
+            parse_ts(self.effective_at, 'effective_at')
         return self
 
 
 class ExternalFeatureStore:
+    """In-memory as-of lookup of external observations. One evidence class per store."""
+
     def __init__(self, observations=()):
         self.rows = [o.validate() for o in observations]
+        classes = {o.evidence_class for o in self.rows}
+        if len(classes) > 1:
+            raise ValueError(f'External observations mix evidence classes {sorted(classes)}')
+        self.evidence_class = classes.pop() if classes else None
+        seen = {}
+        for o in self.rows:
+            k = (o.entity_type, o.entity_id, o.name, parse_ts(o.available_at))
+            if k in seen and seen[k] != o.value:
+                raise ValueError(f'Conflicting vintages for {k[:3]} at {o.available_at}')
+            seen[k] = o.value
 
     def as_of(self, entity_type, entity_id, name, t):
         """Latest vintage available at t, or None."""
@@ -127,7 +147,8 @@ def _cutoff_uncertain(ctx):
     return None if eff is None else float(eff.censored or eff.conflicting)
 
 
-@feature('time_to_doors_hours', 'time', 'Hours from as_of to scheduled doors (registry).', ('H011', 'H001'))
+@feature('time_to_doors_hours', 'time', 'Hours from as_of to scheduled doors (registry). Not point-in-time '
+         'until event fields are versioned (issue #9).', ('H011', 'H001'), point_in_time=False)
 def _ttd(ctx):
     ev = ctx.event()
     return None if ev is None else (parse_ts(ev.doors_at) - ctx.as_of).total_seconds() / 3600
@@ -229,7 +250,9 @@ def _temp(ctx):
 
 # --- Competing events (H007, H013) ---
 @feature('competing_events_same_night', 'competition', 'Number of other registry events in the same city with '
-         'doors within four hours, announced by as_of. None if any candidate lacks announced_at.', ('H007', 'H013'))
+         'doors within four hours, announced by as_of. None if any candidate lacks announced_at. Not '
+         'point-in-time until event status and doors are versioned (issue #9).', ('H007', 'H013'),
+         point_in_time=False)
 def _compete(ctx):
     ev = ctx.event()
     if ev is None:
@@ -248,22 +271,40 @@ def _compete(ctx):
     return float(count)
 
 
-def compute(ctx, names=None):
-    names = list(FEATURES) if names is None else names
+def compute(ctx, names=None, allow_unversioned=False):
+    names = default_features() if names is None else names
     unknown = [n for n in names if n not in FEATURES]
     if unknown:
         raise KeyError(f'Unknown features {unknown}')
+    unsafe = [n for n in names if not FEATURES[n].point_in_time]
+    if unsafe and not allow_unversioned:
+        raise ValueError(f'{unsafe} read unversioned registry fields and can leak later revisions; '
+                         'pass allow_unversioned=True only for exploratory work (PR-19 validation A-3)')
     return {n: FEATURES[n].func(ctx) for n in names}
 
 
-def build_panel(snapshots, names=None, **context):
+def _check_inputs(snapshots, context):
+    classes = {s.evidence_class for s in snapshots}
+    if len(classes) > 1:
+        raise ValueError(f'Panel snapshots mix evidence classes {sorted(classes)}')
+    if not classes or classes == {'synthetic'}:
+        return
+    ext, cut = context.get('external'), context.get('cutoffs')
+    if ext is not None and getattr(ext, 'evidence_class', None) == 'synthetic':
+        raise ValueError('Synthetic external observations cannot enter a non-synthetic panel')
+    if cut is not None and any(r.evidence_class == 'synthetic' for r in getattr(cut, 'records', {}).values()):
+        raise ValueError('Synthetic cutoff evidence cannot enter a non-synthetic panel')
+
+
+def build_panel(snapshots, names=None, allow_unversioned=False, **context):
     """One feature row per snapshot, using only strictly earlier history of the same tier."""
+    _check_inputs(snapshots, context)
     rows, history = [], {}
     for s in sorted(snapshots, key=lambda s: (s.time, s.key)):
         past = history.setdefault(s.key, [])
         ctx = FeatureContext(s, [h for h in past if h.time < s.time], **context)
         rows.append({'event_id': s.event_id, 'tier_id': s.tier_id, 'as_of': s.available_at,
-                     'state': s.state, **compute(ctx, names)})
+                     'state': s.state, **compute(ctx, names, allow_unversioned)})
         past.append(s)
     return rows
 
