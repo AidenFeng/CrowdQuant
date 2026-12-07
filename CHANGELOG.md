@@ -10,6 +10,9 @@
 - EXP-0002 (synthetic, preregistered): simulated inventory net P&L negative in all six assumption cells; payout lock-up and execution assumptions dominate; correlation raises CVaR95 by 19-34% at unchanged mean. Negative results recorded.
 - `research.evaluate` gains an opt-in per-event error output; default output and EXP-0001 results unchanged.
 - Visual design standard (`docs/visual_design.md`) and generated card-based SVG diagrams (architecture, data pipeline, research workflow, model lifecycle) in light, dark and adaptive variants with PNG exports; replaces the ASCII architecture sketch. Diagram updates are part of the Definition of Done and checked in CI.
+- Independent validation of PR #19 (`research/validation/PR-19_validation.md`): 5 Critical and 16 High findings, all fixed or corrected on the branch. Registries, the snapshot store and the field journal are hash-chained (`crowdquant/chain.py`); the protocol freeze is always enforced; promotion requires an empirical, completed, non-negative experiment on the same dataset, a gate embedding the `compare()` output, and a fully recorded approval; rollback and approved retirement added; evidence relabeling, permission gaps and class mixing in panels and replay closed; cutoff revisions are point-in-time safe and tier-aware; features reading unversioned registry fields are off by default; replay accounting, settlement, missing-data and capital metrics corrected. Open items in #20 to #25.
+- **Correction to EXP-0002:** payout lock-up does not bind at the $150 budget; realized losses exhaust it (erratum appended to `research/experiments/EXP-0002.md`; registered results unchanged). EXP-0001 addendum quantifies the generator-built ridge advantage.
+- Hypotheses H020 (capital efficiency) and H021 (settlement latency) added.
 
 ## 0.1.0 — 2026-12-05
 

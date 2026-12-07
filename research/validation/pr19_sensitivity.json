@@ -1,0 +1,577 @@
+{
+ "EXP-0001": {
+  "by_seed": [
+   {
+    "seed": 0,
+    "persistence_mae": 4.719217171717172,
+    "ridge_mae": 3.0095516731012757,
+    "diff_event_mean": -1.709665498615896,
+    "ci95": [
+     -2.6079310605690607,
+     -0.8113999366627318
+    ],
+    "events": 18
+   },
+   {
+    "seed": 1,
+    "persistence_mae": 4.696060606060606,
+    "ridge_mae": 2.973648258799446,
+    "diff_event_mean": -1.7224123472611599,
+    "ci95": [
+     -2.6612664317095556,
+     -0.783558262812764
+    ],
+    "events": 18
+   },
+   {
+    "seed": 2,
+    "persistence_mae": 4.740176767676768,
+    "ridge_mae": 3.0785236277362076,
+    "diff_event_mean": -1.6616531399405607,
+    "ci95": [
+     -2.596739183659521,
+     -0.7265670962216002
+    ],
+    "events": 18
+   },
+   {
+    "seed": 3,
+    "persistence_mae": 4.5927651515151515,
+    "ridge_mae": 3.066446054664978,
+    "diff_event_mean": -1.526319096850174,
+    "ci95": [
+     -2.4067463458422313,
+     -0.6458918478581165
+    ],
+    "events": 18
+   },
+   {
+    "seed": 4,
+    "persistence_mae": 4.73334595959596,
+    "ridge_mae": 3.025689540382523,
+    "diff_event_mean": -1.7076564192134365,
+    "ci95": [
+     -2.586075076304205,
+     -0.829237762122668
+    ],
+    "events": 18
+   },
+   {
+    "seed": 5,
+    "persistence_mae": 4.770580808080808,
+    "ridge_mae": 3.132970513338806,
+    "diff_event_mean": -1.6376102947420024,
+    "ci95": [
+     -2.533721116511413,
+     -0.7414994729725914
+    ],
+    "events": 18
+   },
+   {
+    "seed": 6,
+    "persistence_mae": 4.749027777777778,
+    "ridge_mae": 3.1058524299230634,
+    "diff_event_mean": -1.6431753478547146,
+    "ci95": [
+     -2.5443132384276836,
+     -0.7420374572817456
+    ],
+    "events": 18
+   },
+   {
+    "seed": 7,
+    "persistence_mae": 4.753219696969698,
+    "ridge_mae": 3.135568526584685,
+    "diff_event_mean": -1.6176511703850123,
+    "ci95": [
+     -2.527763035228091,
+     -0.7075393055419336
+    ],
+    "events": 18
+   },
+   {
+    "seed": 8,
+    "persistence_mae": 4.691969696969697,
+    "ridge_mae": 3.02001574332157,
+    "diff_event_mean": -1.6719539536481272,
+    "ci95": [
+     -2.5916118866530837,
+     -0.7522960206431711
+    ],
+    "events": 18
+   },
+   {
+    "seed": 9,
+    "persistence_mae": 4.778219696969697,
+    "ridge_mae": 3.11757707735826,
+    "diff_event_mean": -1.6606426196114374,
+    "ci95": [
+     -2.561743279026949,
+     -0.7595419601959257
+    ],
+    "events": 18
+   },
+   {
+    "seed": 10,
+    "persistence_mae": 4.683535353535353,
+    "ridge_mae": 3.0161913065074333,
+    "diff_event_mean": -1.66734404702792,
+    "ci95": [
+     -2.5884188750375983,
+     -0.7462692190182415
+    ],
+    "events": 18
+   },
+   {
+    "seed": 11,
+    "persistence_mae": 4.736578282828283,
+    "ridge_mae": 3.1055365561437367,
+    "diff_event_mean": -1.631041726684546,
+    "ci95": [
+     -2.4846887669732656,
+     -0.7773946863958265
+    ],
+    "events": 18
+   },
+   {
+    "seed": 12,
+    "persistence_mae": 4.735845959595959,
+    "ridge_mae": 3.100168314024599,
+    "diff_event_mean": -1.6356776455713609,
+    "ci95": [
+     -2.5166706060950204,
+     -0.7546846850477015
+    ],
+    "events": 18
+   },
+   {
+    "seed": 13,
+    "persistence_mae": 4.716325757575757,
+    "ridge_mae": 2.9663257897451727,
+    "diff_event_mean": -1.7499999678305849,
+    "ci95": [
+     -2.7064622870778687,
+     -0.793537648583301
+    ],
+    "events": 18
+   },
+   {
+    "seed": 14,
+    "persistence_mae": 4.735164141414141,
+    "ridge_mae": 3.0734177530998106,
+    "diff_event_mean": -1.6617463883143306,
+    "ci95": [
+     -2.533637471850163,
+     -0.7898553047784984
+    ],
+    "events": 18
+   },
+   {
+    "seed": 15,
+    "persistence_mae": 4.6807323232323235,
+    "ridge_mae": 3.0357111670893024,
+    "diff_event_mean": -1.6450211561430208,
+    "ci95": [
+     -2.479792767762123,
+     -0.810249544523918
+    ],
+    "events": 18
+   },
+   {
+    "seed": 16,
+    "persistence_mae": 4.703737373737374,
+    "ridge_mae": 3.156612832264006,
+    "diff_event_mean": -1.5471245414733674,
+    "ci95": [
+     -2.412773915079671,
+     -0.6814751678670639
+    ],
+    "events": 18
+   },
+   {
+    "seed": 17,
+    "persistence_mae": 4.692563131313132,
+    "ridge_mae": 3.0506416484610286,
+    "diff_event_mean": -1.6419214828521025,
+    "ci95": [
+     -2.49543827147684,
+     -0.7884046942273655
+    ],
+    "events": 18
+   },
+   {
+    "seed": 18,
+    "persistence_mae": 4.703661616161616,
+    "ridge_mae": 3.106958445742376,
+    "diff_event_mean": -1.5967031704192403,
+    "ci95": [
+     -2.517454734280493,
+     -0.675951606557987
+    ],
+    "events": 18
+   },
+   {
+    "seed": 19,
+    "persistence_mae": 4.751931818181818,
+    "ridge_mae": 3.1644707324089887,
+    "diff_event_mean": -1.587461085772829,
+    "ci95": [
+     -2.4540964192148236,
+     -0.7208257523308348
+    ],
+    "events": 18
+   }
+  ],
+  "by_events": [
+   {
+    "events_generated": 6,
+    "test_events": 3,
+    "relative_change": -0.23641263182834904,
+    "ci95": [
+     -5.445200488507379,
+     3.3174868020522377
+    ],
+    "verdict_at_min_events_30": "insufficient_events"
+   },
+   {
+    "events_generated": 12,
+    "test_events": 6,
+    "relative_change": -0.33349777940164627,
+    "ci95": [
+     -3.4748200004418153,
+     0.17821971603982956
+    ],
+    "verdict_at_min_events_30": "insufficient_events"
+   },
+   {
+    "events_generated": 24,
+    "test_events": 12,
+    "relative_change": -0.3752705279374171,
+    "ci95": [
+     -2.978914733279753,
+     -0.5557214109016939
+    ],
+    "verdict_at_min_events_30": "insufficient_events"
+   },
+   {
+    "events_generated": 36,
+    "test_events": 18,
+    "relative_change": -0.35472861151778534,
+    "ci95": [
+     -2.5519598455291637,
+     -0.7787268295855573
+    ],
+    "verdict_at_min_events_30": "insufficient_events"
+   },
+   {
+    "events_generated": 72,
+    "test_events": 36,
+    "relative_change": -0.3563928025898587,
+    "ci95": [
+     -2.3200783743625966,
+     -1.1462646222813995
+    ],
+    "verdict_at_min_events_30": "challenger_better"
+   }
+  ],
+  "seed_summary": {
+   "min": -1.7499999678305849,
+   "mean": -1.6461390550105912,
+   "max": -1.526319096850174,
+   "ci_excludes_zero": 20
+  }
+ },
+ "EXP-0002": {
+  "cost": "field-report $5/$5 (FO-001, unverified)",
+  "budget_delay_grid": [
+   {
+    "budget": 150,
+    "payout_delay_hours": 0,
+    "execution": "optimistic",
+    "net_pnl": -126.23,
+    "positions": 3,
+    "insufficient_cash": 296,
+    "peak_locked_proceeds": 27.92,
+    "peak_committed_capital": 94.43
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 0,
+    "execution": "central",
+    "net_pnl": -143.79,
+    "positions": 2,
+    "insufficient_cash": 178,
+    "peak_locked_proceeds": 10.33,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 0,
+    "execution": "pessimistic",
+    "net_pnl": -148.3,
+    "positions": 2,
+    "insufficient_cash": 124,
+    "peak_locked_proceeds": 0.0,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 48,
+    "execution": "optimistic",
+    "net_pnl": -126.23,
+    "positions": 3,
+    "insufficient_cash": 296,
+    "peak_locked_proceeds": 27.92,
+    "peak_committed_capital": 94.43
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 48,
+    "execution": "central",
+    "net_pnl": -143.79,
+    "positions": 2,
+    "insufficient_cash": 178,
+    "peak_locked_proceeds": 10.33,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 48,
+    "execution": "pessimistic",
+    "net_pnl": -148.3,
+    "positions": 2,
+    "insufficient_cash": 124,
+    "peak_locked_proceeds": 0.0,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 96,
+    "execution": "optimistic",
+    "net_pnl": -126.23,
+    "positions": 3,
+    "insufficient_cash": 296,
+    "peak_locked_proceeds": 27.92,
+    "peak_committed_capital": 94.43
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 96,
+    "execution": "central",
+    "net_pnl": -143.79,
+    "positions": 2,
+    "insufficient_cash": 178,
+    "peak_locked_proceeds": 10.33,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 150,
+    "payout_delay_hours": 96,
+    "execution": "pessimistic",
+    "net_pnl": -148.3,
+    "positions": 2,
+    "insufficient_cash": 124,
+    "peak_locked_proceeds": 0.0,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 0,
+    "execution": "optimistic",
+    "net_pnl": -282.01,
+    "positions": 7,
+    "insufficient_cash": 235,
+    "peak_locked_proceeds": 90.08,
+    "peak_committed_capital": 104.96
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 0,
+    "execution": "central",
+    "net_pnl": -275.46,
+    "positions": 4,
+    "insufficient_cash": 140,
+    "peak_locked_proceeds": 23.88,
+    "peak_committed_capital": 102.23
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 0,
+    "execution": "pessimistic",
+    "net_pnl": -293.83,
+    "positions": 4,
+    "insufficient_cash": 104,
+    "peak_locked_proceeds": 0.0,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 48,
+    "execution": "optimistic",
+    "net_pnl": -282.01,
+    "positions": 7,
+    "insufficient_cash": 235,
+    "peak_locked_proceeds": 118.0,
+    "peak_committed_capital": 132.88
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 48,
+    "execution": "central",
+    "net_pnl": -275.46,
+    "positions": 4,
+    "insufficient_cash": 140,
+    "peak_locked_proceeds": 23.88,
+    "peak_committed_capital": 102.23
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 48,
+    "execution": "pessimistic",
+    "net_pnl": -293.83,
+    "positions": 4,
+    "insufficient_cash": 104,
+    "peak_locked_proceeds": 0.0,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 96,
+    "execution": "optimistic",
+    "net_pnl": -278.25,
+    "positions": 8,
+    "insufficient_cash": 236,
+    "peak_locked_proceeds": 118.0,
+    "peak_committed_capital": 164.93
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 96,
+    "execution": "central",
+    "net_pnl": -275.46,
+    "positions": 4,
+    "insufficient_cash": 140,
+    "peak_locked_proceeds": 23.88,
+    "peak_committed_capital": 102.23
+   },
+   {
+    "budget": 300,
+    "payout_delay_hours": 96,
+    "execution": "pessimistic",
+    "net_pnl": -293.83,
+    "positions": 4,
+    "insufficient_cash": 104,
+    "peak_locked_proceeds": 0.0,
+    "peak_committed_capital": 99.97
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 0,
+    "execution": "optimistic",
+    "net_pnl": -822.47,
+    "positions": 22,
+    "insufficient_cash": 0,
+    "peak_locked_proceeds": 93.81,
+    "peak_committed_capital": 104.96
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 0,
+    "execution": "central",
+    "net_pnl": -779.45,
+    "positions": 12,
+    "insufficient_cash": 0,
+    "peak_locked_proceeds": 31.57,
+    "peak_committed_capital": 103.34
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 0,
+    "execution": "pessimistic",
+    "net_pnl": -904.28,
+    "positions": 12,
+    "insufficient_cash": 1,
+    "peak_locked_proceeds": 23.87,
+    "peak_committed_capital": 103.73
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 48,
+    "execution": "optimistic",
+    "net_pnl": -822.47,
+    "positions": 22,
+    "insufficient_cash": 0,
+    "peak_locked_proceeds": 128.33,
+    "peak_committed_capital": 138.32
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 48,
+    "execution": "central",
+    "net_pnl": -779.45,
+    "positions": 12,
+    "insufficient_cash": 0,
+    "peak_locked_proceeds": 31.57,
+    "peak_committed_capital": 122.57
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 48,
+    "execution": "pessimistic",
+    "net_pnl": -904.28,
+    "positions": 12,
+    "insufficient_cash": 1,
+    "peak_locked_proceeds": 23.87,
+    "peak_committed_capital": 123.08
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 96,
+    "execution": "optimistic",
+    "net_pnl": -822.47,
+    "positions": 22,
+    "insufficient_cash": 0,
+    "peak_locked_proceeds": 128.33,
+    "peak_committed_capital": 177.31
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 96,
+    "execution": "central",
+    "net_pnl": -779.45,
+    "positions": 12,
+    "insufficient_cash": 0,
+    "peak_locked_proceeds": 31.57,
+    "peak_committed_capital": 122.57
+   },
+   {
+    "budget": 1000,
+    "payout_delay_hours": 96,
+    "execution": "pessimistic",
+    "net_pnl": -904.28,
+    "positions": 12,
+    "insufficient_cash": 1,
+    "peak_locked_proceeds": 23.87,
+    "peak_committed_capital": 123.08
+   }
+  ],
+  "replay_seeds_0_19_budget_150": {
+   "optimistic": {
+    "min": -132.86,
+    "mean": -126.61,
+    "max": -121.68
+   },
+   "central": {
+    "min": -147.21,
+    "mean": -142.81,
+    "max": -133.62
+   },
+   "pessimistic": {
+    "min": -148.3,
+    "mean": -137.68,
+    "max": -121.92
+   }
+  }
+ },
+ "note": "Synthetic data; produced by research/validation/pr19_sensitivity.py"
+}
