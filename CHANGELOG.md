@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- Heavy-tail rule for `compare_many` (#31, #34 item 3; method `cluster_bootstrap_t+tail_rule/1`): cluster-level skewness above 1 tightens alpha fivefold and requires 60 events. Study `research/validation/heavy_tail_study.md`: false `challenger_better` for log-normal σ=1 falls from 5.2% to 2.1% at 60 events (nominal 2.5%); residual 3.9% for σ=1.5 at 60 events (negative result); power cost on skewed improvements recorded.
 - Final-holdout access control `crowdquant/holdout.py` (#34 item 2): an append-only, hash-chained opening ledger; one opening per registered experiment, no event opened twice, opening recorded before scoring; `evaluate(evaluate_holdout=True)` requires a matching `HoldoutAccess`; `python -m crowdquant.holdout check` in CI.
+- Champion-challenger statistics (#22): cluster bootstrap-t (`crowdquant/stats.py`), cluster resampling for dependent events, minimum clusters, `compare_many` with max-t family-wise control and `family_size`; gate enforces method and registered family and cluster thresholds; simulation validation recorded in `research/validation/compare_simulation.json`.
 - Point-in-time forecasting evaluation `crowdquant/evaluation.py` (#20): validated inputs, registry cutoffs for features and ex-post label validity, purge and embargo, sealed final holdout, persistence, drift and ridge models, echoed configuration hash; `python -m crowdquant evaluate`. `generate_regime_switching()` adds a generator without a built-in edge. V0 and EXP-0001 unchanged.
 - Add a uv-managed local environment pinned to Python 3.12 (`.python-version`, `uv.lock`). The package still has no third-party dependencies and still supports Python 3.11+; CI is unchanged.
 - Reproduced EXP-0001 on Python 3.12.16 with identical results (7 tests passed; persistence MAE $4.69; ridge MAE $3.03; input SHA-256 `5c02d97d…7d5725`).

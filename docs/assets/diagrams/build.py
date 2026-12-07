@@ -258,7 +258,7 @@ def architecture():
          ('v0', 'chart', 'Walk-forward evaluation', 'V0 frozen for EXP-0001; V1 purges and opens a logged holdout once.', 'implemented'),
          ('dash', 'eye', 'Dashboard and reports', 'Local HTML and weekly Markdown. Read-only.', 'implemented')],
         [('exps', 'book', 'Experiment registry', 'Hash-chained; protocol and dataset hash frozen before results.', 'implemented'),
-         ('compare', 'scale', 'Champion-challenger', 'Events weighted equally; bootstrap and t interval. Recommends only.', 'implemented'),
+         ('compare', 'scale', 'Champion-challenger', 'Cluster bootstrap-t, family-wise and heavy-tail rules. Recommends only.', 'implemented'),
          ('gate', 'shield', 'Model registry and gate', 'Empirical experiment on the same data; registered thresholds.', 'implemented'),
          ('approval', 'user-check', 'Human approval', 'Attested approval recorded in full. No automatic path.', 'implemented'),
          ('live', 'ban', 'Live execution', 'Scheduling and real orders are not authorized. Requires separate review.', 'disabled')],

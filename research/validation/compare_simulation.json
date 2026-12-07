@@ -1,0 +1,18 @@
+{
+ "trials": 400,
+ "nominal_two_sided": 0.05,
+ "null_false_verdict_rate": {
+  "symmetric_30_events": 0.035,
+  "skewed_30_events": 0.03,
+  "lognormal_30_events": 0.08,
+  "skewed_15_events": 0.06,
+  "skewed_60_events": 0.035,
+  "week_shock_60_events_cluster_resampling": 0.045,
+  "week_shock_60_events_event_resampling": 0.235
+ },
+ "repeated_selection_best_of_5_any_false_better": {
+  "separate_compare_each": 0.185,
+  "compare_many_family": 0.025
+ },
+ "power_challenger_better_true_improvement_0.5sd_30_events": 0.7925
+}
