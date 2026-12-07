@@ -174,8 +174,25 @@ def _score(train, test, penalty, by_event, block):
     return errors
 
 
-def evaluate(quotes, cutoffs=None, config=None):
-    """Event-disjoint expanding-window evaluation with purge, embargo and a sealed holdout."""
+def _event_order(quotes):
+    first = {}
+    for q in quotes:
+        first[q.event_id] = min(q.time, first.get(q.event_id, q.time))
+    return first, sorted(first, key=lambda e: (first[e], e))
+
+
+def holdout_event_ids(quotes, config):
+    """The newest ``config.holdout_events`` events, by first quote time: the sealed holdout."""
+    _, ordered = _event_order(quotes)
+    return ordered[len(ordered) - config.holdout_events:] if config.holdout_events else []
+
+
+def evaluate(quotes, cutoffs=None, config=None, holdout_access=None):
+    """Event-disjoint expanding-window evaluation with purge, embargo and a sealed holdout.
+
+    ``evaluate_holdout=True`` needs ``holdout_access`` from ``holdout.HoldoutLedger.open``,
+    recorded for exactly these quotes and this configuration (issue #34).
+    """
     config = (config or EvaluationConfig()).validate()
     quotes = [q.validate() for q in quotes]
     classes = {q.source for q in quotes}
@@ -183,12 +200,14 @@ def evaluate(quotes, cutoffs=None, config=None):
         raise ValueError('Evaluation requires one evidence class')
     cutoffs = cutoffs if cutoffs is not None else cutoffs_from_quotes(quotes)
     examples, dropped = build_examples(quotes, cutoffs, config)
-    first = {}
-    for q in quotes:
-        first[q.event_id] = min(q.time, first.get(q.event_id, q.time))
-    ordered = sorted(first, key=lambda e: (first[e], e))
+    first, ordered = _event_order(quotes)
     holdout = ordered[len(ordered) - config.holdout_events:] if config.holdout_events else []
     dev = ordered[:len(ordered) - config.holdout_events] if config.holdout_events else ordered
+    if config.evaluate_holdout:
+        from .holdout import HoldoutError
+        if holdout_access is None:
+            raise HoldoutError('evaluate_holdout requires a recorded opening (holdout.HoldoutLedger.open)')
+        holdout_access.verify(record_hash(holdout), dataset_sha256(quotes), config.sha256())
     test_pool = len(dev) - config.min_train_events
     if test_pool < config.n_folds:
         raise ValueError('Not enough events for the requested folds and minimum training events')
@@ -230,5 +249,7 @@ def evaluate(quotes, cutoffs=None, config=None):
         block = {'train_events': len({e.event_id for e in train}), 'test_start': boundary.isoformat()}
         hold_by_event = {m: {} for m in MODELS}
         _score(train, test, config.penalty, hold_by_event, block)
-        result['holdout'].update(evaluated=True, result=block, event_errors=hold_by_event)
+        result['holdout'].update(evaluated=True, result=block, event_errors=hold_by_event,
+                                 experiment_id=holdout_access.experiment_id,
+                                 opening_sha256=holdout_access.opening_sha256)
     return result

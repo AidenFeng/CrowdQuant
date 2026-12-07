@@ -18,6 +18,7 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Registry heads, append-only history, artifacts and signed approvals (trusted signers from the base)
         run: python -m crowdquant.integrity check --since ${{ github.base_ref && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+      - run: python -m crowdquant.holdout check
       - run: python docs/assets/diagrams/build.py --check
       - run: python -m crowdquant demo
       - run: python -m crowdquant research --input data/synthetic.csv

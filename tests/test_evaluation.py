@@ -87,7 +87,12 @@ class IntegrityTests(unittest.TestCase):
         held = {q.event_id for q in generate(24)[-6 * 48:]}
         self.assertFalse(r['holdout']['evaluated'])
         self.assertFalse(held & set(r['event_errors']['ridge']))
-        opened = evaluate(generate(24), config=replace(cfg, evaluate_holdout=True))
+        from crowdquant.holdout import HoldoutError
+        with self.assertRaises(HoldoutError):                    # opening requires a recorded ledger entry
+            evaluate(generate(24), config=replace(cfg, evaluate_holdout=True))
+        from test_holdout import open_holdout
+        with open_holdout(generate(24), replace(cfg, evaluate_holdout=True)) as access:
+            opened = evaluate(generate(24), config=replace(cfg, evaluate_holdout=True), holdout_access=access)
         self.assertEqual(set(opened['holdout']['event_errors']['ridge']), held)
 
     def test_config_validation(self):
