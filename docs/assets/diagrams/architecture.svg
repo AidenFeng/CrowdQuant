@@ -207,8 +207,8 @@
 <text x="1032" y="606" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Walk-forward evaluation</text>
 <circle cx="1035.5" cy="616.5" r="3" fill="var(--implemented)"/>
 <text x="1043" y="620" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="988" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">V0 frozen for EXP-0001; V1 with purge,</text>
-<text x="988" y="662" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">embargo and sealed holdout.</text>
+<text x="988" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">V0 frozen for EXP-0001; V1 purges and</text>
+<text x="988" y="662" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">opens a logged holdout once.</text>
 </g>
 <g data-id="dash">
 <rect x="974" y="712" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
