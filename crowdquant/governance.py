@@ -538,7 +538,8 @@ class ModelRegistry:
             return ['recorded human approval missing']
         if self.require_signed_approval:
             try:
-                _signing.verify(payload, approval.signature, approval.principal, self.allowed_signers)
+                _signing.verify(payload, approval.signature, approval.principal, self.allowed_signers,
+                                at=approval.approved_at)
             except _signing.SignatureError as exc:
                 return [f'approval signature rejected: {exc}']
         try:
@@ -581,19 +582,25 @@ class ModelRegistry:
                                        promotion={'gate': json.loads(canonical_json(asdict(gate))),
                                                   'comparison': json.loads(canonical_json(comparison)),
                                                   'evidence': evidence, 'subject': subject,
-                                                  'approval': asdict(approval),
+                                                  'approval': asdict(approval), 'approval_action': 'promote',
+                                                  'approval_subject': subject,
                                                   'approval_authenticated': self.require_signed_approval}))
 
     def retire_champion(self, model_id, approval, reason, at=None):
         rec = self.get(model_id)
         if rec.status != 'champion':
             raise GovernanceError(f'{model_id} is not a champion')
-        blockers = self._approval_blockers(approval, '', self.approval_payload(
-            'retire', approval, model_id=model_id, target=rec.target, reason=reason))
+        subject = {'model_id': model_id, 'target': rec.target, 'reason': reason}
+        blockers = self._approval_blockers(approval, '', self.approval_payload('retire', approval, **subject))
         if blockers or not _nonempty(reason):
             raise GovernanceError('Retiring a champion needs a reason and recorded approval: ' + '; '.join(blockers))
         return self.log._write(replace(rec, status='retired', note=reason, updated_at=_stamp(at, rec.updated_at),
-                                       promotion={'approval': asdict(approval)}))
+                                       promotion=self._signed('retire', approval, subject)))
+
+    def _signed(self, action, approval, subject):
+        """What a registry line records so CI can re-verify the signature (integrity.verify_signed_lines)."""
+        return {'approval': asdict(approval), 'approval_action': action, 'approval_subject': subject,
+                'approval_authenticated': self.require_signed_approval}
 
     def rollback(self, target, to_model_id, approval, reason, at=None):
         """Restore a previously approved champion. Recorded as its own transition."""
@@ -601,18 +608,18 @@ class ModelRegistry:
         past = [r for r in self.log.history(to_model_id) if r.status == 'champion']
         if old.status != 'retired' or not past or old.target != target:
             raise GovernanceError(f'{to_model_id} was never a champion for {target} or is not retired')
-        blockers = self._approval_blockers(approval, '', self.approval_payload(
-            'rollback', approval, model_id=to_model_id, target=target, reason=reason))
+        subject = {'model_id': to_model_id, 'target': target, 'reason': reason}
+        blockers = self._approval_blockers(approval, '', self.approval_payload('rollback', approval, **subject))
         if blockers or not _nonempty(reason):
             raise GovernanceError('Rollback needs a reason and recorded approval: ' + '; '.join(blockers))
         stamp = _stamp(at, old.updated_at)
         current = self.champion(target)
         if current:
             self.log._write(replace(current, status='retired', note=f'rolled back to {to_model_id}: {reason}',
-                                    promotion={'approval': asdict(approval)}, updated_at=stamp))
+                                    promotion=self._signed('rollback', approval, subject), updated_at=stamp))
         return self.log._write(replace(old, status='champion', note=reason, updated_at=stamp,
                                        promotion={**past[-1].promotion, 'rollback_of': current.model_id
-                                                  if current else '', 'approval': asdict(approval)}))
+                                                  if current else '', **self._signed('rollback', approval, subject)}))
 
 
 # ------------------------------------------------------ champion vs challenger

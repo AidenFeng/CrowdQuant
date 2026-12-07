@@ -221,8 +221,113 @@ class SignedApprovalTests(unittest.TestCase):
         with self.assertRaises(GovernanceError):
             self.models.retire_champion('M1-v1', replace(self.approval, signature=sig), 'withdrawn')
 
+    # -- re-verification in CI (issue #34, item 1)
+    def promoted(self):
+        sig = self.sign(self.human, self.payload(self.approval, gate()))
+        self.models.promote('M1-v1', gate(), replace(self.approval, signature=sig))
+        return self.models.log.path
+
+    def signers_with(self, *keys, options=''):
+        path = Path(self.tmp.name) / f'signers_{len(keys)}_{abs(hash(options))}'
+        lines = []
+        for principal, key in keys:
+            pub = (key.parent / f'{key.name}.pub').read_text().split()
+            lines.append(f'{principal} namespaces="{signing.NAMESPACE}"{options} {pub[0]} {pub[1]}')
+        path.write_text('\n'.join(lines) + '\n')
+        return path
+
+    def test_committed_signed_lines_reverify(self):
+        self.assertEqual(integrity.verify_signed_lines(self.promoted(), self.signers), [])
+
+    def test_agent_key_added_to_working_tree_fails_against_trusted_signers(self):
+        rogue = self.signers_with(('researcher', self.human), ('agent', self.agent))   # agent edits the file
+        other = Path(self.tmp.name) / 'agent_run'
+        other.mkdir()
+        models = challenger(str(other), require_signed=True, signers=rogue)
+        approval = replace(APPROVAL, principal='agent')
+        payload = models.approval_payload('promote', approval, **models.promotion_subject('M1-v1', gate()))
+        models.promote('M1-v1', gate(), replace(approval, signature=self.sign(self.agent, payload)))
+        self.assertEqual(integrity.verify_signed_lines(models.log.path, rogue), [])       # self-consistent
+        problems = integrity.verify_signed_lines(models.log.path, self.signers)           # trusted base list
+        self.assertTrue(problems and 'does not verify' in problems[0], problems)
+
+    def test_unauthenticated_or_unsigned_champion_lines_fail(self):
+        with TemporaryDirectory() as tmp:
+            models = challenger(tmp, require_signed=False)
+            models.promote('M1-v1', gate(), APPROVAL)
+            problems = integrity.verify_signed_lines(models.log.path, self.signers)
+            self.assertTrue(any('unauthenticated' in p for p in problems), problems)
+        path = self.promoted()
+        from crowdquant.chain import append_chained
+        rec = json.loads(path.read_text().splitlines()[-1])
+        body = {k: v for k, v in rec.items() if not k.startswith('_')}
+        body['promotion'] = {}                                         # champion line written around the code
+        append_chained(path, [{**body, 'model_id': 'M9-v9'}])
+        problems = integrity.verify_signed_lines(path, self.signers)
+        self.assertTrue(any('M9-v9' in p and 're-verifiable' in p for p in problems), problems)
+
+    def test_edited_signed_fields_fail(self):
+        path = self.promoted()
+        from crowdquant.chain import append_chained, read_chained
+        rows, _ = read_chained(path)
+        last = dict(rows[-1][1])
+        last['promotion'] = {**last['promotion'],
+                             'approval_subject': {**last['promotion']['approval_subject'], 'model_id': 'M1-v2'}}
+        tampered = Path(self.tmp.name) / 'tampered.jsonl'
+        append_chained(tampered, [d for _, d in rows[:-1]] + [last])
+        self.assertTrue(integrity.verify_signed_lines(tampered, self.signers))
+
+    def test_retired_key_still_verifies_its_past_approvals_only(self):
+        path = self.promoted()                                     # approved_at 2026-11-01
+        retired = self.signers_with(('researcher', self.human), options=',valid-before="20261115"')
+        self.assertEqual(integrity.verify_signed_lines(path, retired), [])
+        early = self.signers_with(('researcher', self.human), options=',valid-before="20261015"')
+        self.assertTrue(integrity.verify_signed_lines(path, early))
+        removed = self.signers_with(('researcher', self.agent))
+        self.assertTrue(integrity.verify_signed_lines(path, removed))
+
     def test_committed_allowed_signers_has_no_keys(self):
         self.assertEqual(signing.allowed_principals(signing.DEFAULT_ALLOWED_SIGNERS), [])
+
+
+@unittest.skipUnless(shutil.which('git'), 'git not available')
+class SignerChangeTests(unittest.TestCase):
+    """A change to config/allowed_signers must be reviewed on its own (issue #34, item 1)."""
+
+    def repo(self, tmp):
+        def git(*a):
+            subprocess.run(['git', '-C', tmp, *a], check=True, capture_output=True)
+        git('init', '-q')
+        git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--allow-empty', '-m', 'base')
+        (Path(tmp) / 'config').mkdir()
+        (Path(tmp) / 'config/allowed_signers').write_text('# none\n')
+        git('add', '.')
+        git('-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'signers')
+        return git
+
+    def in_repo(self, tmp):
+        import os
+        old = os.getcwd()
+        os.chdir(tmp)
+        self.addCleanup(os.chdir, old)
+
+    def test_signer_change_alone_passes_with_other_files_fails(self):
+        with TemporaryDirectory() as tmp:
+            self.repo(tmp)
+            self.in_repo(tmp)
+            Path('config/allowed_signers').write_text('agent namespaces="x" ssh-ed25519 AAAA\n')
+            self.assertEqual(integrity.check_signer_change('HEAD'), [])
+            Path('models.jsonl').write_text('{}\n')                       # untracked files count too
+            self.assertTrue(integrity.check_signer_change('HEAD'))
+
+    def test_trusted_signers_come_from_the_base_revision(self):
+        with TemporaryDirectory() as tmp:
+            self.repo(tmp)
+            self.in_repo(tmp)
+            Path('config/allowed_signers').write_text('agent namespaces="x" ssh-ed25519 AAAA\n')
+            self.assertEqual(integrity._git_show('HEAD', integrity.SIGNERS), b'# none\n')
+            self.assertTrue(any('cannot resolve' in p for p in integrity.check(
+                heads_file=Path(tmp) / 'none.json', since='no-such-ref', paths=[])))
 
 
 if __name__ == '__main__':

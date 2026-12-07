@@ -14,6 +14,15 @@ recomputed. Two further checks close those gaps:
 ``check`` also reloads every evaluation artifact cited by a completed experiment
 and verifies its hash and header.
 
+Signed approvals are re-verified on every check (issue #34, item 1). The trusted
+signer list is ``config/allowed_signers`` **as of the ``--since`` revision** (the
+PR base in CI), never the working tree, so a change that adds a key cannot also
+use it. A change to ``config/allowed_signers`` must be the only change in its
+diff. Every champion line, and every champion retirement or rollback, must carry
+an approval whose signature verifies against the trusted list at its
+``approved_at`` time. Without ``--since`` the working-tree list is used and the
+output says so.
+
     python -m crowdquant.integrity check [--since origin/main]
     python -m crowdquant.integrity update        # after an intended append; review the diff
 """
@@ -22,11 +31,13 @@ import argparse
 import json
 import subprocess
 import sys
-from . import artifacts
+import tempfile
+from . import artifacts, signing
 from .chain import ChainError, read_chained
 
 HEADS = Path('research/registry/HEADS.json')
 REGISTRIES = ('research/registry/experiments.jsonl', 'research/registry/models.jsonl')
+SIGNERS = 'config/allowed_signers'
 
 
 def head(path):
@@ -69,6 +80,85 @@ def check(heads_file=HEADS, since=None, paths=REGISTRIES):
             if old is not None and not is_prefix(old, Path(p).read_bytes()):
                 problems.append(f'{p}: not an append-only extension of {since}')
     problems += check_artifacts()
+    models = [p for p in paths if Path(p).name == 'models.jsonl']
+    if since:
+        problems += check_signer_change(since)
+        trusted = _git_show(since, SIGNERS)
+        if trusted is None and _git(['rev-parse', '--verify', '--quiet', f'{since}^{{commit}}']) is None:
+            problems.append(f'cannot resolve {since} to read trusted signers')
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'allowed_signers'
+            path.write_bytes(trusted or b'')
+            for m in models:
+                problems += verify_signed_lines(m, path)
+    else:
+        for m in models:
+            problems += verify_signed_lines(m, Path(SIGNERS))
+    return problems
+
+
+def _git(args):
+    proc = subprocess.run(['git', *args], capture_output=True, timeout=30)
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def check_signer_change(since):
+    """A change to the trusted signer list must be reviewed on its own."""
+    changed = _git(['diff', '--name-only', since, '--'])
+    if changed is None:
+        return [f'cannot diff against {since}']
+    names = {n for n in changed.decode().splitlines() if n}
+    untracked = _git(['ls-files', '--others', '--exclude-standard'])
+    names |= {n for n in (untracked or b'').decode().splitlines() if n}
+    if SIGNERS in names and len(names) > 1:
+        return [f'{SIGNERS} changed together with {len(names) - 1} other file(s); change it in a PR of its own']
+    return []
+
+
+def verify_signed_lines(models_path, allowed_signers):
+    """Re-verify every approval recorded in the model registry against ``allowed_signers``."""
+    from .governance import ModelRecord
+    if not Path(models_path).exists():
+        return []
+    try:
+        raw, _ = read_chained(models_path)
+    except ChainError as exc:
+        return [str(exc)]
+    problems, status = [], {}
+    rows = [(n, ModelRecord.from_json(d)) for n, d in raw]
+    for i, (n, rec) in enumerate(rows):
+        prev = status.get(rec.model_id)
+        status[rec.model_id] = rec.status
+        promo = rec.promotion or {}
+        needs = rec.status == 'champion' or (prev == 'champion' and rec.status == 'retired')
+        if not needs:
+            continue
+        if rec.status == 'retired' and not promo.get('approval'):
+            # Retired by a promotion of its successor: the next line must be that verified champion line.
+            nxt = rows[i + 1][1] if i + 1 < len(rows) else None
+            if not (nxt and nxt.status == 'champion' and nxt.target == rec.target
+                    and nxt.updated_at == rec.updated_at):
+                problems.append(f'{models_path}:{n}: champion {rec.model_id} retired without a signed approval')
+            continue
+        where = f'{models_path}:{n} ({rec.model_id} {rec.status})'
+        approval = promo.get('approval')
+        action, subject = promo.get('approval_action'), promo.get('approval_subject')
+        if not approval or not action or not isinstance(subject, dict):
+            problems.append(f'{where}: no re-verifiable approval (approval, action and subject are required)')
+            continue
+        if promo.get('approval_authenticated') is not True:
+            problems.append(f'{where}: approval recorded as unauthenticated')
+            continue
+        fields = {k: v for k, v in approval.items() if k != 'signature'}
+        payload = {'action': action, 'subject': subject, 'approval': fields}
+        if subject.get('model_id') not in (rec.model_id, None) and action != 'rollback':
+            problems.append(f'{where}: approval names a different model')
+            continue
+        try:
+            signing.verify(payload, approval.get('signature', ''), approval.get('principal', ''), allowed_signers,
+                           at=approval.get('approved_at'))
+        except (signing.SignatureError, ValueError) as exc:
+            problems.append(f'{where}: approval signature does not verify against trusted signers: {exc}')
     return problems
 
 
