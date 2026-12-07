@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">CrowdQuant research workflow</title>
+<desc id="d">Observation and literature feed a hypothesis registry; experiments are proposed, registered with a frozen protocol, run, and completed or rejected; results feed narrative notes and new hypotheses.</desc>
+<style>svg{--bg:#FAFAFA;--lane:#F4F4F5;--lane-border:#E4E4E7;--card:#FFFFFF;--border:#E4E4E7;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--tile:#F4F4F5;--icon:#3F3F46;--line:#A1A1AA;--implemented:#2F855A;--proposed:#B7791F;--disabled:#B4534F;--chip:#F4F4F5;--card-muted:#FCFCFC}</style>
+<rect width="1600" height="620" fill="var(--bg)"/>
+<text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Research workflow</text>
+<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">Preregistered, append-only and reproducible · negative results are first-class · as of 2026-12-07</text>
+<g data-id="observe">
+<rect x="48" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="62" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(68 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/><path d="M12.5 8h3"/><path d="M12.5 12h3"/></g>
+<text x="106" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Observe and read</text>
+<circle cx="109.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="117" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="62" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Firsthand notes, platform rules,</text>
+<text x="62" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">prior research.</text>
+</g>
+<g data-id="hyp">
+<rect x="304" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="318" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(324 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></g>
+<text x="362" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Hypothesis registry</text>
+<circle cx="365.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="373" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="318" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">H001 to H021, proposed and</text>
+<text x="318" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">untested.</text>
+</g>
+<path d="M272 219 L300 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M293 214.5 L300 219 L293 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="propose">
+<rect x="560" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="574" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(580 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></g>
+<text x="618" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Propose experiment</text>
+<circle cx="621.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="629" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="574" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Hypotheses, baseline, metric,</text>
+<text x="574" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">split, thresholds.</text>
+</g>
+<path d="M528 219 L556 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M549 214.5 L556 219 L549 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="register">
+<rect x="816" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="830" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(836 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><rect x="9" y="13" width="6" height="5" rx="1"/><path d="M10.5 13v-1.5a1.5 1.5 0 0 1 3 0V13"/></g>
+<text x="874" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Register and freeze</text>
+<circle cx="877.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="885" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="830" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Protocol and dataset hash fixed;</text>
+<text x="830" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">hash-chained log.</text>
+</g>
+<path d="M784 219 L812 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M805 214.5 L812 219 L805 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="run">
+<rect x="1072" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="1086" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1092 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></g>
+<text x="1130" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Run</text>
+<circle cx="1133.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="1141" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="1086" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Deterministic and seeded; git</text>
+<text x="1086" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">revision recorded.</text>
+</g>
+<path d="M1040 219 L1068 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1061 214.5 L1068 219 L1061 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="outcome">
+<rect x="1328" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="1342" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1348 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 14.5 6h3.5v3.5L20.5 12 18 14.5V18h-3.5L12 20.5 9.5 18H6v-3.5L3.5 12 6 9.5V6h3.5z"/><path d="m9 12 2 2 4-4"/></g>
+<text x="1386" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Complete or reject</text>
+<circle cx="1389.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="1397" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="1342" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Explicit negative-result flag</text>
+<text x="1342" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">and limitations.</text>
+</g>
+<path d="M1296 219 L1324 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1317 214.5 L1324 219 L1317 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="note">
+<rect x="1328" y="358" width="220" height="120" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="1342" y="372" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1348 378) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C3 4.7 3.7 4 4.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H3z"/><path d="M21 5.5c0-.8-.7-1.5-1.5-1.5H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h7z"/></g>
+<text x="1386" y="386" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Notes and decisions</text>
+<circle cx="1389.5" cy="396.5" r="3" fill="var(--implemented)"/>
+<text x="1397" y="400" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="1342" y="426" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Narrative notes in</text>
+<text x="1342" y="442" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">research/experiments and</text>
+<text x="1342" y="458" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">research/decisions.</text>
+</g>
+<g data-id="dashboard">
+<rect x="1072" y="358" width="220" height="120" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="1086" y="372" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1092 378) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16v-6"/></g>
+<text x="1130" y="386" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">Registry summary</text>
+<circle cx="1133.5" cy="396.5" r="3" fill="var(--proposed)"/>
+<text x="1141" y="400" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
+<text x="1086" y="426" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Weekly report that reads the</text>
+<text x="1086" y="442" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">registries (issue #15).</text>
+</g>
+<path d="M1438 292 L1438 354" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1433.5 347 L1438 354 L1442.5 347" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1324 418 L1296 418" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
+<path d="M1303 413.5 L1296 418 L1303 422.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1438 482 L1438 502 Q1438 512 1428 512 L424 512 Q414 512 414 502 L414 292" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M409.5 299 L414 292 L418.5 299" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="871" y="502" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="middle">Findings and negative results inform new hypotheses</text>
+<rect x="48" y="575" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="59" cy="582" r="3" fill="var(--implemented)"/>
+<text x="78" y="586" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<rect x="169" y="575" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
+<circle cx="180" cy="582" r="3" fill="var(--proposed)"/>
+<text x="199" y="586" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
+<rect x="269" y="575" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
+<circle cx="280" cy="582" r="3" fill="var(--disabled)"/>
+<text x="299" y="586" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Disabled by policy</text>
+</svg>

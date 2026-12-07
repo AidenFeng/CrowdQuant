@@ -1,4 +1,5 @@
-# Design defaults; only the CLI parameters and paper basket checks are executable in V0.
+# Design defaults. No code reads this file; nothing here is enforced automatically (PR-19 validation C-16).
+# Enforced rules live in crowdquant/governance.py, crowdquant/adapters/ and crowdquant/replay.py.
 [research]
 seed = 42
 horizon_minutes = 60

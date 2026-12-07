@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="520" viewBox="0 0 1600 520" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">CrowdQuant data pipeline</title>
+<desc id="d">Six steps: observe, validate, append, point-in-time panel, replay and evaluate, record; with the six evidence classes and their permitted use.</desc>
+<style>svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}</style>
+<rect width="1600" height="520" fill="var(--bg)"/>
+<text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Data pipeline</text>
+<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">Components implemented; EXP-0002 goes from adapter straight to replay · every record carries its evidence class · as of 2026-12-07</text>
+<g data-id="observe">
+<rect x="48" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="62" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(68 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g>
+<text x="106" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Observe</text>
+<circle cx="109.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="117" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 1</text>
+<text x="62" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Adapter yields records of one</text>
+<text x="62" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">evidence class.</text>
+</g>
+<g data-id="validate">
+<rect x="304" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="318" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(324 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></g>
+<text x="362" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Validate</text>
+<circle cx="365.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="373" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 2</text>
+<text x="318" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Explicit time zones, schema and</text>
+<text x="318" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">book states. Journal blocks</text>
+<text x="318" y="250" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">identifiers.</text>
+</g>
+<path d="M272 219 L300 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M293 214.5 L300 219 L293 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="append">
+<rect x="560" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="574" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(580 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></g>
+<text x="618" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Append</text>
+<circle cx="621.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="629" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 3</text>
+<text x="574" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Hash-chained store,</text>
+<text x="574" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">all-or-nothing batches.</text>
+<text x="574" y="250" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Conflicts rejected.</text>
+</g>
+<path d="M528 219 L556 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M549 214.5 L556 219 L549 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="panel">
+<rect x="816" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="830" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(836 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9"/><path d="M17 6h3"/><circle cx="15" cy="6" r="2"/><path d="M4 12h3"/><path d="M11 12h9"/><circle cx="9" cy="12" r="2"/><path d="M4 18h11"/><path d="M19 18h1"/><circle cx="17" cy="18" r="2"/></g>
+<text x="874" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Point-in-time panel</text>
+<circle cx="877.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="885" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 4</text>
+<text x="830" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Only information available at</text>
+<text x="830" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">as_of. Missing stays None.</text>
+</g>
+<path d="M784 219 L812 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M805 214.5 L812 219 L805 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="replay">
+<rect x="1072" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="1086" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1092 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4l2.5 2"/></g>
+<text x="1130" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Replay and evaluate</text>
+<circle cx="1133.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="1141" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 5</text>
+<text x="1086" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Labeled cost and execution</text>
+<text x="1086" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">scenarios. Cash identity</text>
+<text x="1086" y="250" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">checked.</text>
+</g>
+<path d="M1040 219 L1068 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1061 214.5 L1068 219 L1061 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<g data-id="record">
+<rect x="1328" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="1342" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1348 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></g>
+<text x="1386" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Record</text>
+<circle cx="1389.5" cy="188.5" r="3" fill="var(--implemented)"/>
+<text x="1397" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 6</text>
+<text x="1342" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Registry entry and narrative</text>
+<text x="1342" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">note. Negative results kept.</text>
+</g>
+<path d="M1296 219 L1324 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1317 214.5 L1324 219 L1317 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="48" y="336" width="1500" height="96" rx="14" fill="var(--lane)" stroke="var(--lane-border)"/>
+<text x="66" y="364" font-size="11" font-weight="600" fill="var(--subtle)" text-anchor="start" letter-spacing="0.08em">EVIDENCE CLASSES</text>
+<circle cx="1470.8" cy="360" r="3" fill="var(--disabled)"/>
+<text x="1478.8" y="364" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Cannot</text>
+<circle cx="1401.4" cy="360" r="3" fill="var(--proposed)"/>
+<text x="1409.4" y="364" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Limited</text>
+<circle cx="1251.4" cy="360" r="3" fill="var(--implemented)"/>
+<text x="1259.4" y="364" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Can support findings</text>
+<rect x="66" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="80" cy="397" r="3" fill="var(--disabled)"/>
+<text x="90" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">synthetic</text>
+<text x="90" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Never evidence</text>
+<rect x="312" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="326.0" cy="397" r="3" fill="var(--proposed)"/>
+<text x="336" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">platform_documentation</text>
+<text x="336" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Rules, not behavior</text>
+<rect x="558" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="572.0" cy="397" r="3" fill="var(--proposed)"/>
+<text x="582" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">manual_observation</text>
+<text x="582" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Exploratory, unverified</text>
+<rect x="804" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="818.0" cy="397" r="3" fill="var(--implemented)"/>
+<text x="828" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">own_transaction_record</text>
+<text x="828" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Verified for own orders</text>
+<rect x="1050" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="1064.0" cy="397" r="3" fill="var(--implemented)"/>
+<text x="1074" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">authorized_import</text>
+<text x="1074" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Empirical under a grant</text>
+<rect x="1296" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="1310.0" cy="397" r="3" fill="var(--implemented)"/>
+<text x="1320" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">authorized_live</text>
+<text x="1320" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Can support; not implemented</text>
+<text x="48" y="486" font-size="12" font-weight="400" fill="var(--subtle)" text-anchor="start">Stores, adapters, panels and replay refuse to mix evidence classes. Only own_transaction_record and authorized data can support findings or promotion.</text>
+</svg>

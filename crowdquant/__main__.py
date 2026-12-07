@@ -20,7 +20,18 @@ def main():
     run.add_argument('--input', type=Path, required=True)
     run.add_argument('--output', type=Path, default=Path('artifacts/research_run.json'))
     run.add_argument('--budget', type=float, default=150.)
+    rep = sub.add_parser('replay', help='Synthetic event-time replay study (EXP-0002)')
+    rep.add_argument('--events', type=int, default=36)
+    rep.add_argument('--output', type=Path, default=Path('artifacts/replay_run.json'))
     args = parser.parse_args()
+    if args.command == 'replay':
+        from .lab import run
+        result = run(args.events)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
+        print(f"synthetic | {result['snapshots']} snapshots | dataset {result['dataset_sha256'][:12]} | {args.output}")
+        print(result['disclaimer'])
+        return
     if args.command == 'demo':
         if args.events < 6:
             parser.error('At least six events are required')
