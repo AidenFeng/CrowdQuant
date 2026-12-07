@@ -42,7 +42,16 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 
 ## Comparison statistic
 
-`compare(champion_errors, challenger_errors, evidence_class, min_events, margin, weighting='event')` takes absolute errors per event on identical labels and resamples events, not snapshots. Each event has equal weight by default (`weighting='label'` gives the label-pooled estimate; both are reported). The 95% interval is the union of a percentile bootstrap (`n_boot` at least 1,000) and a small-sample t interval on per-event differences. In a null simulation with 30 events the false-verdict rate is about 5% for symmetric effects and about 9% for strongly skewed effects (validation finding A-4). Verdicts:
+`compare(champion_errors, challenger_errors, evidence_class, min_events, margin, clusters=None, min_clusters=10, family_size=1)` and `compare_many(champion_errors, {name: errors}, ...)` take absolute errors per event on identical labels (issue #22, `crowdquant/stats.py`).
+
+- **Estimand:** mean over events of the per-event MAE difference (challenger minus champion); `weighting='label'` gives the label-pooled estimate, and both are reported.
+- **Dependence:** `clusters` maps each event to a resampling cluster (ISO week, venue or DJ). Clusters, not events or snapshots, are resampled. With fewer than `min_clusters` clusters the verdict is `insufficient_clusters`.
+- **Skew and small samples:** a studentized (bootstrap-t) cluster bootstrap with a cluster-robust standard error, `n_boot >= 1000`.
+- **Repeated model selection:** `compare_many` resamples all challengers jointly and uses max-t critical values, so the interval is simultaneous over the family. `family_size` counts every challenger ever evaluated on the same holdout (a Bonferroni factor covers earlier ones). An experiment can register `thresholds.family_size` and `thresholds.min_clusters`; the promotion gate enforces both and requires `method == 'cluster_bootstrap_t'`.
+
+Validation (`research/validation/compare_simulation.py`, 400 trials, nominal 5% two-sided): null false-verdict rate 3.5% (symmetric, 30 events), 3.0% (skewed, 30), 6.0% (skewed, 15), 8.0% (log-normal heavy tail, 30; residual), 4.5% with shared weekly shocks and cluster resampling versus 23.5% with event resampling. Best of five null challengers: 18.5% false wins with separate comparisons, 2.5% with `compare_many`. Power for a 0.5 SD improvement at 30 events: 79%.
+
+Verdicts:
 
 - `challenger_better`: upper bound below `-margin`.
 - `challenger_worse`: lower bound above 0.

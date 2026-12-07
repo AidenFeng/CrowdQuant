@@ -22,12 +22,12 @@ line is the human control.
 from dataclasses import dataclass, asdict, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from random import Random
-from statistics import NormalDist, mean, stdev
+from statistics import mean
 import json
 import re
 from ._compat import utc_now
 from .chain import ChainError, append_chained, read_chained
+from .stats import cluster_bootstrap_t, paired_differences
 from .evidence import EMPIRICAL_CLASSES, canonical_json, check_evidence_class, parse_ts, record_hash
 
 EXPERIMENT_STATUSES = ('proposed', 'registered', 'completed', 'rejected')
@@ -413,7 +413,13 @@ class ModelRegistry:
             out.append(f"comparison verdict is {comparison.get('verdict')}")
         if comparison.get('evidence_class') != rec.evidence_class:
             out.append('comparison evidence class differs from the model')
+        if comparison.get('method') != COMPARE_METHOD:
+            out.append(f'comparison method must be {COMPARE_METHOD}')
         if exp is not None:
+            if comparison.get('family_size', 0) < exp.thresholds.get('family_size', 1):
+                out.append('comparison family_size below the registered number of challengers')
+            if comparison.get('clusters', 0) < exp.thresholds.get('min_clusters', 10):
+                out.append('comparison clusters below the registered minimum')
             if comparison.get('events', 0) < exp.min_independent_events:
                 out.append('holdout events below the preregistered minimum')
             if comparison.get('min_events', 0) < exp.min_independent_events:
@@ -488,26 +494,19 @@ class ModelRegistry:
 
 
 # ------------------------------------------------------ champion vs challenger
-def _t_quantile(p, df):
-    """Student t quantile via the Cornish-Fisher expansion (accurate to ~1e-3 for df >= 5)."""
-    z = NormalDist().inv_cdf(p)
-    g1 = (z ** 3 + z) / 4
-    g2 = (5 * z ** 5 + 16 * z ** 3 + 3 * z) / 96
-    g3 = (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / 384
-    return z + g1 / df + g2 / df ** 2 + g3 / df ** 3
+COMPARE_METHOD = 'cluster_bootstrap_t'
 
 
-def compare(champion_errors, challenger_errors, evidence_class, min_events=30, margin=0.0, n_boot=2000, seed=0,
-            weighting='event'):
-    """Event-clustered comparison of MAE (challenger minus champion).
+def compare_many(champion_errors, challengers, evidence_class, clusters=None, min_events=30, min_clusters=10,
+                 margin=0.0, n_boot=2000, seed=0, weighting='event', family_size=None, alpha=0.05):
+    """Compare several challengers against one champion on identical labels (issue #22).
 
-    Inputs map event_id -> list of absolute errors on the same test labels.
-    Events, not snapshots, are the resampling unit. ``weighting='event'`` (default)
-    gives each event equal weight, matching the charter's sampling unit;
-    ``'label'`` reproduces the pooled-label estimate. The verdict requires both a
-    percentile bootstrap interval and a small-sample t interval on per-event
-    differences to agree (PR-19 validation, finding A-4). Returns a
-    recommendation only.
+    challengers: {name: {event: [absolute errors]}}. clusters: {event: cluster id}
+    (ISO week, venue or DJ); default is one cluster per event. Intervals are
+    simultaneous over the family (max-t), so picking the best of several
+    challengers does not inflate the false-verdict rate. ``family_size`` counts
+    every challenger ever evaluated on this holdout, including earlier ones; it
+    must be at least the number compared now. Returns a recommendation only.
     """
     check_evidence_class(evidence_class)
     if weighting not in ('event', 'label'):
@@ -516,48 +515,55 @@ def compare(champion_errors, challenger_errors, evidence_class, min_events=30, m
         raise ValueError('n_boot must be an integer >= 1000')
     if margin < 0:
         raise ValueError('margin must be non-negative')
-    if set(champion_errors) != set(challenger_errors):
-        raise ValueError('Champion and challenger must be scored on the same events')
-    events = sorted(champion_errors)
-    for e in events:
-        if len(champion_errors[e]) != len(challenger_errors[e]) or not champion_errors[e]:
-            raise ValueError(f'Event {e}: mismatched or empty error lists')
-    diffs = {e: mean(challenger_errors[e]) - mean(champion_errors[e]) for e in events}
-    weights = {e: (len(champion_errors[e]) if weighting == 'label' else 1) for e in events}
-
-    def pooled(sample):
-        w = sum(weights[e] for e in sample)
-        return sum(diffs[e] * weights[e] for e in sample) / w
-
-    point = pooled(events)
-    rng = Random(seed)
-    boots = sorted(pooled([rng.choice(events) for _ in events]) for _ in range(n_boot))
-    k = int(0.025 * n_boot)
-    lo, hi = boots[k], boots[n_boot - 1 - k]
-    if len(events) >= 2:
-        d = [diffs[e] for e in events]
-        half = _t_quantile(0.975, len(d) - 1) * stdev(d) / len(d) ** 0.5
-        t_lo, t_hi = mean(d) - half, mean(d) + half
-    else:
-        t_lo, t_hi = float('-inf'), float('inf')
-    lo_c, hi_c = min(lo, t_lo), max(hi, t_hi)
-    if len(events) < min_events:
-        verdict = 'insufficient_events'
-    elif hi_c < -margin:
-        verdict = 'challenger_better'
-    elif lo_c > 0:
-        verdict = 'challenger_worse'
-    else:
-        verdict = 'inconclusive'
+    if not challengers:
+        raise ValueError('No challengers')
+    family_size = family_size or len(challengers)
+    if family_size < len(challengers):
+        raise ValueError('family_size must count every challenger evaluated on this holdout')
+    pairs = {name: paired_differences(champion_errors, errs) for name, errs in challengers.items()}
+    counts = next(iter(pairs.values()))[1]
+    events = sorted(counts)
+    clusters = {e: e for e in events} if clusters is None else clusters
+    missing = [e for e in events if e not in clusters]
+    if missing:
+        raise ValueError(f'No cluster for events {missing[:5]}')
+    weights = {e: (counts[e] if weighting == 'label' else 1) for e in events}
+    alpha_eff = alpha * len(challengers) / family_size
+    boot = cluster_bootstrap_t([pairs[n][0] for n in challengers], weights, clusters, n_boot, alpha_eff, seed)
+    n_clusters = boot['clusters']
     eligible = evidence_class in EMPIRICAL_CLASSES
-    return {'events': len(events), 'labels': sum(len(v) for v in champion_errors.values()),
-            'weighting': weighting, 'mae_difference': point,
+    out = {}
+    for name, res in zip(challengers, boot['results']):
+        lo, hi = res['ci']
+        if len(events) < min_events:
+            verdict = 'insufficient_events'
+        elif n_clusters < min_clusters:
+            verdict = 'insufficient_clusters'
+        elif hi < -margin:
+            verdict = 'challenger_better'
+        elif lo > 0:
+            verdict = 'challenger_worse'
+        else:
+            verdict = 'inconclusive'
+        diffs = pairs[name][0]
+        out[name] = {
+            'method': COMPARE_METHOD, 'events': len(events), 'clusters': n_clusters,
+            'labels': sum(counts.values()), 'weighting': weighting, 'mae_difference': res['estimate'],
             'mae_difference_event_mean': mean(diffs.values()),
-            'mae_difference_label_pooled': (sum(diffs[e] * len(champion_errors[e]) for e in events)
-                                            / sum(len(champion_errors[e]) for e in events)),
-            'ci95': [lo_c, hi_c], 'ci95_bootstrap': [lo, hi], 'ci95_t': [t_lo, t_hi], 'n_boot': n_boot,
-            'margin': margin, 'min_events': min_events, 'verdict': verdict,
-            'evidence_class': evidence_class, 'promotion_eligible_evidence': eligible,
+            'mae_difference_label_pooled': sum(diffs[e] * counts[e] for e in events) / sum(counts.values()),
+            'se': res['se'], 'ci95': [lo, hi], 'alpha': alpha, 'family_size': family_size,
+            'challengers_in_family': len(challengers), 'n_boot': n_boot, 'seed': seed,
+            'degenerate_resamples': boot['degenerate_resamples'], 'margin': margin, 'min_events': min_events,
+            'min_clusters': min_clusters, 'verdict': verdict, 'evidence_class': evidence_class,
+            'promotion_eligible_evidence': eligible,
             'note': ('Recommendation only; promotion requires ModelRegistry.promote with a gate report and '
                      'human approval.' if eligible else
                      f'{evidence_class} evidence cannot support promotion under any verdict.')}
+    return out
+
+
+def compare(champion_errors, challenger_errors, evidence_class, min_events=30, margin=0.0, n_boot=2000, seed=0,
+            weighting='event', clusters=None, min_clusters=10, family_size=1):
+    """Single challenger versus champion; see ``compare_many``."""
+    return compare_many(champion_errors, {'challenger': challenger_errors}, evidence_class, clusters, min_events,
+                        min_clusters, margin, n_boot, seed, weighting, family_size)['challenger']

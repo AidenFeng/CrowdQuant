@@ -194,6 +194,18 @@ class ModelRegistryTests(unittest.TestCase):
             forged = {**compare(CHAMP, CHAMP, 'authorized_import'), 'verdict': 'challenger_better'}
             self.assertTrue(models.promotion_blockers('M1-v1', gate(comparison=forged)))
 
+    def test_comparison_method_and_family_bound_to_registration(self):
+        with TemporaryDirectory() as tmp:
+            models = self.setup(tmp)
+            legacy = {k: v for k, v in compare(CHAMP, BETTER, 'authorized_import').items() if k != 'method'}
+            self.assertTrue(any('method' in b for b in models.promotion_blockers('M1-v1', gate(comparison=legacy))))
+        with TemporaryDirectory() as tmp:
+            models = self.setup(tmp, record=replace(EXP, thresholds={'margin': 0.0, 'family_size': 4}))
+            blockers = models.promotion_blockers('M1-v1', gate())
+            self.assertTrue(any('family_size' in b for b in blockers))
+            ok = compare(CHAMP, BETTER, 'authorized_import', family_size=4)
+            self.assertFalse(models.promotion_blockers('M1-v1', gate(comparison=ok)))
+
     def test_approval_must_be_meaningful_and_dated(self):
         with TemporaryDirectory() as tmp:
             models = self.setup(tmp)
