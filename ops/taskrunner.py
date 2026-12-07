@@ -180,7 +180,7 @@ def parse_spec(body):
         raise TaskError(f'task block is not JSON: {exc.msg}') from None
     if not isinstance(spec, dict) or not isinstance(spec.get('executor'), str):
         raise TaskError('task spec needs an "executor"')
-    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'commit'}
+    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'commit', 'priority'}
     if set(spec) - allowed:
         raise TaskError(f'unknown spec fields {sorted(set(spec) - allowed)}')
     return spec
@@ -286,6 +286,8 @@ def validate_spec(spec, config):
         raise TaskError(f"executor {spec['executor']!r} is not in the allowlist")
     if not ex.enabled:
         raise TaskError(f'executor {ex.name} is disabled by configuration')
+    if spec.get('priority', 'normal') not in PRIORITIES:
+        raise TaskError(f'priority must be one of {list(PRIORITIES)}')
     commit = spec.get('commit')
     if ex.worktree and not (isinstance(commit, str) and _SHA.fullmatch(commit)):
         raise TaskError('commit must be a full 40-character lowercase commit SHA (refs and short SHAs are mutable '
@@ -378,6 +380,9 @@ class FileLock:
 
 
 # ------------------------------------------------------------------- state
+# Part of the authorized spec, so only the researcher's signed /authorize sets it; labels cannot reorder work.
+PRIORITIES = {'high': 0, 'normal': 1, 'low': 2}
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
   issue INTEGER PRIMARY KEY, title TEXT, spec TEXT, auth_sha256 TEXT, state TEXT NOT NULL,
@@ -646,7 +651,9 @@ class Runner:
             if any(paths_overlap(spec.get('paths', []), p) for p in running):
                 continue
             out.append(row)
-        return out
+        # Highest priority first; within a priority, fresh tasks before retries, then oldest issue.
+        return sorted(out, key=lambda r: (PRIORITIES[json.loads(r['spec']).get('priority', 'normal')],
+                                          r['state'] == 'retry_wait', r['issue']))
 
     # -- claim and execute
     def claim(self, row):

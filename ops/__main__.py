@@ -27,6 +27,8 @@ def main(argv=None):
     fa.add_argument('issue', type=int)
     fa.add_argument('--path', help='artifact path as posted (default: the latest artifact)')
     fa.add_argument('--out', type=Path, help='write here (default: print to stdout)')
+    ib = sub.add_parser('inbox', help='List review feedback newer than the head commit of each open PR (read-only)')
+    ib.add_argument('--repo')
     sub.add_parser('audit', help='Verify the audit log hash chain')
     sub.add_parser('tasks', help='Print task states')
     st = sub.add_parser('status', help='Regenerate status/*.json')
@@ -43,6 +45,10 @@ def main(argv=None):
             print('STALE', x)
         sys.exit(1 if problems else 0)
     cfg = _config(args)
+    if args.command == 'inbox':
+        from . import inbox
+        print(json.dumps(inbox.pending_feedback(inbox.fetch(args.repo or cfg.repo)), indent=1))
+        return
     if args.command == 'authorization-payload':
         from crowdquant.signing import payload_bytes
         spec = taskrunner.parse_spec(args.body.read_text(encoding='utf-8'))

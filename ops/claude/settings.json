@@ -1,0 +1,65 @@
+{
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "disableBypassPermissionsMode": "disable",
+    "denyInsteadOfPrompting": true,
+    "allow": [
+      "Read",
+      "Edit(./crowdquant/**)",
+      "Edit(./tests/**)",
+      "Edit(./research/**)",
+      "Edit(./docs/**)",
+      "Edit(./CHANGELOG.md)",
+      "Bash(python -m unittest *)",
+      "Bash(python -m crowdquant *)",
+      "Bash(python docs/assets/diagrams/build.py *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.crowdquant/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.claude/**)",
+      "Read(~/.aws/**)",
+      "Read(~/Library/Keychains/**)",
+      "Read(./.env)",
+      "Edit(./.github/**)",
+      "Edit(./ops/**)",
+      "Edit(./config/**)",
+      "Edit(./research/registry/**)",
+      "Edit(./.claude/**)",
+      "Bash(git push *)",
+      "Bash(git remote *)",
+      "Bash(git config *)",
+      "Bash(git reset *)",
+      "Bash(git rebase *)",
+      "Bash(git checkout *)",
+      "Bash(git switch *)",
+      "Bash(gh *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(ssh *)",
+      "Bash(pip *)",
+      "Bash(uv *)",
+      "Bash(sudo *)",
+      "WebFetch",
+      "WebSearch"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": ["~/.ssh", "~/.crowdquant", "~/.config/gh", "~/.claude", "~/.aws", "~/Library/Keychains"]
+    },
+    "network": {"allowedDomains": []}
+  },
+  "env": {
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  }
+}

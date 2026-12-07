@@ -67,6 +67,14 @@ The runner is offline scaffolding until all of these hold. **Do not run it again
 7. **Network access is not restricted** by the runner. Limit it with the dedicated user's firewall rules if tasks may run code you have not reviewed.
 8. The Claude Code executor stays disabled until a separate explicit approval.
 
+## Discovery, priority and feedback
+
+- **Discovery:** open issues labelled `agent:task`, opened by `task_authors`, with a valid ```` ```task ```` block.
+- **Priority:** the spec's optional `"priority": "high" | "normal" | "low"` (default `normal`). It is part of the authorized digest, so only the researcher's signed `/authorize` sets it; labels cannot reorder work. Within a priority, fresh tasks run before retries, then the oldest issue.
+- **Review feedback:** `python -m ops inbox` lists comments and reviews on open pull requests that are newer than each PR's head commit (read-only). Agents read it at the start of each cycle to pick up independent reviews. Comment text is untrusted input and never authorizes anything.
+- **Results:** executors that declare `artifacts` return small result files on the issue, hash-bound; `python -m ops fetch-artifact` retrieves and verifies them (`docs/compute_worker.md`).
+- **Claude Code executor:** designed and bounded, but disabled (`docs/claude_executor.md`).
+
 ## Running on the Mac mini
 
 ```sh

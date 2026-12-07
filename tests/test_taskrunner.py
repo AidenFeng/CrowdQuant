@@ -424,5 +424,71 @@ class ArtifactTests(RunnerTestCase):
         self.assertEqual(cfg.executors['benchmark'].artifacts, ('out',))
 
 
+
+class PriorityTests(RunnerTestCase):
+    def test_signed_priority_orders_work_and_is_validated(self):
+        self.gh.add_issue(1, body('ok', priority='low'))
+        self.gh.add_issue(2, body('ok'))
+        self.gh.add_issue(3, body('ok', priority='high'))
+        self.gh.add_issue(4, body('ok', priority='urgent'))
+        for n in (1, 2, 3, 4):
+            self.authorize(n)
+        r = self.runner()
+        r.sync()
+        self.assertEqual([row['issue'] for row in r.runnable()], [3, 2, 1])
+        self.assertIn('priority', r.task(4)['last_error'])
+        self.assertEqual(r.run_once(), [(3, 'succeeded')])
+
+
+class InboxTests(unittest.TestCase):
+    def test_only_feedback_after_the_head_commit_and_not_runner_output(self):
+        from ops.inbox import pending_feedback
+        prs = [{'number': 32, 'title': 'Runner', 'head_committed_at': '2026-12-07T10:00:00Z', 'items': [
+            {'kind': 'review', 'author': 'reviewer', 'at': '2026-12-07T11:00:00Z', 'body': 'Blocker: X', 'url': ''},
+            {'kind': 'comment', 'author': 'reviewer', 'at': '2026-12-07T09:00:00Z', 'body': 'old', 'url': ''},
+            {'kind': 'comment', 'author': 'bot', 'at': '2026-12-07T12:00:00Z', 'body': RUNNER_MARK + ' x', 'url': ''}]},
+            {'number': 33, 'title': 'Worker', 'head_committed_at': '2026-12-07T13:00:00Z', 'items': []}]
+        out = pending_feedback(prs)
+        self.assertEqual([p['number'] for p in out], [32])
+        self.assertEqual([i['body'] for i in out[0]['pending']], ['Blocker: X'])
+
+
+class ClaudeExecutorPolicyTests(unittest.TestCase):
+    """docs/claude_executor.md: disabled, and bounded if it is ever enabled."""
+
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.ex = tr.load_config('ops/runner.toml', state_dir=self.tmp.name).executors['claude_code']
+
+    def test_disabled_and_bounded(self):
+        self.assertFalse(self.ex.enabled)
+        argv = list(self.ex.argv)
+        for flag in ('--bare', '--strict-mcp-config', '--no-session-persistence', '--max-turns', '--max-budget-usd'):
+            self.assertIn(flag, argv)
+        self.assertEqual(argv[argv.index('--permission-mode') + 1], 'dontAsk')
+        self.assertEqual(argv[argv.index('--settings') + 1], 'ops/claude/settings.json')
+        self.assertNotIn('bypassPermissions', argv)
+        self.assertEqual(self.ex.params['max_turns'], 'int:1..40')
+        self.assertEqual(self.ex.params['max_budget_usd'], 'int:1..10')
+        with self.assertRaises(tr.TaskError):
+            tr.build_argv(self.ex, {'prompt': 'x', 'max_turns': 500, 'max_budget_usd': 1})
+
+    def test_settings_deny_credentials_push_and_network(self):
+        cfg = json.loads(Path('ops/claude/settings.json').read_text())
+        deny = set(cfg['permissions']['deny'])
+        for rule in ('Read(~/.ssh/**)', 'Read(~/.crowdquant/**)', 'Read(~/.config/gh/**)', 'Bash(git push *)',
+                     'Bash(gh *)', 'Bash(curl *)', 'WebFetch', 'Edit(./.github/**)', 'Edit(./ops/**)',
+                     'Edit(./config/**)', 'Edit(./research/registry/**)'):
+            self.assertIn(rule, deny)
+        self.assertEqual(cfg['permissions']['defaultMode'], 'dontAsk')
+        self.assertEqual(cfg['permissions']['disableBypassPermissionsMode'], 'disable')
+        self.assertTrue(cfg['sandbox']['enabled'] and cfg['sandbox']['failIfUnavailable'])
+        self.assertFalse(cfg['sandbox']['allowUnsandboxedCommands'])
+        self.assertEqual(cfg['sandbox']['network']['allowedDomains'], [])
+        allowed = cfg['permissions']['allow']
+        self.assertFalse(any(a.startswith(('Bash(git push', 'Bash(gh', 'WebFetch')) for a in allowed))
+
+
 if __name__ == '__main__':
     unittest.main()
