@@ -4,7 +4,7 @@
 <style>svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}</style>
 <rect width="1600" height="520" fill="var(--bg)"/>
 <text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Data pipeline</text>
-<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">From observation to recorded result · every record carries its evidence class</text>
+<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">Components implemented; EXP-0002 goes from adapter straight to replay · every record carries its evidence class · as of 2026-12-07</text>
 <g data-id="observe">
 <rect x="48" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
 <rect x="62" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
@@ -22,8 +22,9 @@
 <text x="362" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Validate</text>
 <circle cx="365.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="373" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 2</text>
-<text x="318" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Explicit time zones, schema,</text>
-<text x="318" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">states, no personal identifiers.</text>
+<text x="318" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Explicit time zones, schema and</text>
+<text x="318" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">book states. Journal blocks</text>
+<text x="318" y="250" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">identifiers.</text>
 </g>
 <path d="M272 219 L300 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M293 214.5 L300 219 L293 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34,8 +35,9 @@
 <text x="618" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Append</text>
 <circle cx="621.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="629" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 3</text>
-<text x="574" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Immutable, hash-checked store.</text>
-<text x="574" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Conflicts rejected.</text>
+<text x="574" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Hash-chained store,</text>
+<text x="574" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">all-or-nothing batches.</text>
+<text x="574" y="250" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Conflicts rejected.</text>
 </g>
 <path d="M528 219 L556 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M549 214.5 L556 219 L549 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -54,12 +56,13 @@
 <g data-id="replay">
 <rect x="1072" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
 <rect x="1086" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
-<g transform="translate(1092 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></g>
+<g transform="translate(1092 170) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4l2.5 2"/></g>
 <text x="1130" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Replay and evaluate</text>
 <circle cx="1133.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="1141" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Step 5</text>
 <text x="1086" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Labeled cost and execution</text>
-<text x="1086" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">scenarios. Zero-recovery expiry.</text>
+<text x="1086" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">scenarios. Cash identity</text>
+<text x="1086" y="250" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">checked.</text>
 </g>
 <path d="M1040 219 L1068 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M1061 214.5 L1068 219 L1061 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -104,8 +107,8 @@
 <text x="1074" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">authorized_import</text>
 <text x="1074" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Empirical under a grant</text>
 <rect x="1296" y="378" width="234" height="38" rx="9" fill="var(--card)" stroke="var(--border)"/>
-<circle cx="1310.0" cy="397" r="3" fill="var(--disabled)"/>
+<circle cx="1310.0" cy="397" r="3" fill="var(--implemented)"/>
 <text x="1320" y="394" font-size="11.5" font-weight="600" fill="var(--text)" text-anchor="start">authorized_live</text>
-<text x="1320" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">No implementation</text>
-<text x="48" y="486" font-size="12" font-weight="400" fill="var(--subtle)" text-anchor="start">Stores, adapters and replay refuse to mix evidence classes. Only own_transaction_record and authorized data can support empirical findings or promotion.</text>
+<text x="1320" y="409" font-size="11" font-weight="400" fill="var(--muted)" text-anchor="start">Can support; not implemented</text>
+<text x="48" y="486" font-size="12" font-weight="400" fill="var(--subtle)" text-anchor="start">Stores, adapters, panels and replay refuse to mix evidence classes. Only own_transaction_record and authorized data can support findings or promotion.</text>
 </svg>

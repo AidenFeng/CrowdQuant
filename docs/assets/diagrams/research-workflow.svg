@@ -4,7 +4,7 @@
 <style>svg{--bg:#FAFAFA;--lane:#F4F4F5;--lane-border:#E4E4E7;--card:#FFFFFF;--border:#E4E4E7;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--tile:#F4F4F5;--icon:#3F3F46;--line:#A1A1AA;--implemented:#2F855A;--proposed:#B7791F;--disabled:#B4534F;--chip:#F4F4F5;--card-muted:#FCFCFC}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}}</style>
 <rect width="1600" height="620" fill="var(--bg)"/>
 <text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Research workflow</text>
-<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">Preregistered, append-only and reproducible · negative results are first-class</text>
+<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">Preregistered, append-only and reproducible · negative results are first-class · as of 2026-12-07</text>
 <g data-id="observe">
 <rect x="48" y="150" width="220" height="138" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
 <rect x="62" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
@@ -22,7 +22,7 @@
 <text x="362" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Hypothesis registry</text>
 <circle cx="365.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="373" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="318" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">H001 to H019, proposed and</text>
+<text x="318" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">H001 to H021, proposed and</text>
 <text x="318" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">untested.</text>
 </g>
 <path d="M272 219 L300 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
@@ -34,7 +34,7 @@
 <text x="618" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Propose experiment</text>
 <circle cx="621.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="629" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="574" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Target, baseline, metrics,</text>
+<text x="574" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Hypotheses, baseline, metric,</text>
 <text x="574" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">split, thresholds.</text>
 </g>
 <path d="M528 219 L556 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
@@ -46,8 +46,8 @@
 <text x="874" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Register and freeze</text>
 <circle cx="877.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="885" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="830" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Protocol and dataset hash fixed</text>
-<text x="830" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">before results.</text>
+<text x="830" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Protocol and dataset hash fixed;</text>
+<text x="830" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">hash-chained log.</text>
 </g>
 <path d="M784 219 L812 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M805 214.5 L812 219 L805 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -58,8 +58,8 @@
 <text x="1130" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Run</text>
 <circle cx="1133.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="1141" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="1086" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Deterministic code, seeded, from</text>
-<text x="1086" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">a clean commit.</text>
+<text x="1086" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Deterministic and seeded; git</text>
+<text x="1086" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">revision recorded.</text>
 </g>
 <path d="M1040 219 L1068 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M1061 214.5 L1068 219 L1061 223.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -90,15 +90,15 @@
 <rect x="1072" y="358" width="220" height="120" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>
 <rect x="1086" y="372" width="32" height="32" rx="8" fill="var(--tile)"/>
 <g transform="translate(1092 378) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16v-6"/></g>
-<text x="1130" y="386" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">Weekly report</text>
+<text x="1130" y="386" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">Registry summary</text>
 <circle cx="1133.5" cy="396.5" r="3" fill="var(--proposed)"/>
 <text x="1141" y="400" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
-<text x="1086" y="426" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Local run; registry summary</text>
-<text x="1086" y="442" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">planned (issue 15).</text>
+<text x="1086" y="426" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Weekly report that reads the</text>
+<text x="1086" y="442" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">registries (issue #15).</text>
 </g>
 <path d="M1438 292 L1438 354" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M1433.5 347 L1438 354 L1442.5 347" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M1324 418 L1296 418" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1324 418 L1296 418" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
 <path d="M1303 413.5 L1296 418 L1303 422.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1438 482 L1438 502 Q1438 512 1428 512 L424 512 Q414 512 414 502 L414 292" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M409.5 299 L414 292 L418.5 299" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>

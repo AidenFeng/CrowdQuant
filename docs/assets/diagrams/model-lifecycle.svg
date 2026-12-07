@@ -4,7 +4,7 @@
 <style>svg{--bg:#FAFAFA;--lane:#F4F4F5;--lane-border:#E4E4E7;--card:#FFFFFF;--border:#E4E4E7;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--tile:#F4F4F5;--icon:#3F3F46;--line:#A1A1AA;--implemented:#2F855A;--proposed:#B7791F;--disabled:#B4534F;--chip:#F4F4F5;--card-muted:#FCFCFC}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}}</style>
 <rect width="1600" height="720" fill="var(--bg)"/>
 <text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Model lifecycle</text>
-<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">No automatic promotion · synthetic and manual-observation data are never eligible</text>
+<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">No automatic promotion · synthetic and manual-observation data are never eligible · as of 2026-12-07</text>
 <g data-id="experimental">
 <rect x="48" y="150" width="249" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
 <rect x="62" y="164" width="32" height="32" rx="8" fill="var(--tile)"/>
@@ -35,7 +35,7 @@
 <text x="732" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Challenger</text>
 <circle cx="735.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="743" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">State 3</text>
-<text x="688" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Scored against the champion on</text>
+<text x="688" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Eligible for the gate; compared on</text>
 <text x="688" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">identical labels.</text>
 </g>
 <path d="M614 209 L670 209" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
@@ -61,12 +61,12 @@
 <text x="1358" y="178" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Retired</text>
 <circle cx="1361.5" cy="188.5" r="3" fill="var(--implemented)"/>
 <text x="1369" y="192" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">State 5</text>
-<text x="1314" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Replaced or rolled back; history</text>
-<text x="1314" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">kept.</text>
+<text x="1314" y="218" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Only with approval; rollback()</text>
+<text x="1314" y="234" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">restores a past champion.</text>
 </g>
 <path d="M1240 209 L1296 209" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M1289 204.5 L1296 209 L1289 213.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1268" y="138" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="middle">replaced or rolled back</text>
+<text x="1268" y="138" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="middle">replaced, retired, rolled back</text>
 <rect x="674" y="332" width="562" height="300" rx="14" fill="var(--card)" stroke="var(--border)"/>
 <rect x="690" y="348" width="32" height="32" rx="8" fill="var(--tile)"/>
 <g transform="translate(696 354) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></g>
@@ -74,40 +74,40 @@
 <text x="734" y="378" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">All checks required, each citing evidence</text>
 <circle cx="700" cy="412" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 412 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="416" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Training data: own records or authorized data</text>
+<text x="714" y="416" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Model and experiment empirical, same evidence class and dataset</text>
 <circle cx="700" cy="442" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 442 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="446" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Model is a challenger</text>
+<text x="714" y="446" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Challenger linked to a completed experiment, result not negative</text>
 <circle cx="700" cy="472" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 472 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Completed experiment linked to the model</text>
+<text x="714" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">compare() output embedded, verdict challenger_better</text>
 <circle cx="700" cy="502" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 502 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Independent temporal holdout, preregistered size</text>
+<text x="714" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Holdout events and margin meet registered thresholds</text>
 <circle cx="700" cy="532" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 532 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="536" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">compare() verdict: challenger_better</text>
+<text x="714" y="536" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Calibration, risk and compliance reviewed (attested)</text>
 <circle cx="700" cy="562" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 562 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="566" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Calibration, risk and compliance reviewed</text>
+<text x="714" y="566" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Approval recorded in full, dated after the evidence</text>
 <circle cx="700" cy="592" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 592 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="596" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Human approver, timestamp and reference</text>
-<path d="M955 328 L955 223" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
-<path d="M950.5 230 L955 223 L959.5 230" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="714" y="596" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Hash-chained registry; one champion per target</text>
+<path d="M955 328 L955 212" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M950.5 219 L955 212 L959.5 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="48" y="332" width="562" height="300" rx="14" fill="var(--card-muted)" stroke="var(--border)" stroke-dasharray="5 4"/>
 <rect x="64" y="348" width="32" height="32" rx="8" fill="var(--tile)"/>
 <g transform="translate(70 354) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g>
 <text x="108" y="362" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Never promotion-eligible</text>
 <text x="108" y="378" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Regardless of comparison results</text>
 <circle cx="74" cy="412" r="3" fill="var(--disabled)"/>
-<text x="88" y="416" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Models trained on synthetic data (EXP-0001, EXP-0002)</text>
+<text x="88" y="416" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Models trained on synthetic data (e.g. V0 ridge, EXP-0001)</text>
 <circle cx="74" cy="442" r="3" fill="var(--disabled)"/>
 <text x="88" y="446" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Models trained on manual field observations</text>
 <circle cx="74" cy="472" r="3" fill="var(--disabled)"/>
 <text x="88" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any model without a registered, completed experiment</text>
 <circle cx="74" cy="502" r="3" fill="var(--disabled)"/>
-<text x="88" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any change proposed by an agent without human approval</text>
+<text x="88" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any promotion without a recorded human approval</text>
 <rect x="48" y="675" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
 <circle cx="59" cy="682" r="3" fill="var(--implemented)"/>
 <text x="78" y="686" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>

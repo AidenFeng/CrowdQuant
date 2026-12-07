@@ -247,20 +247,20 @@ def architecture():
          ('a_imp', 'upload', 'Historical import adapter', 'Own records, or authorized import gated by DataPermission.', 'implemented'),
          ('a_live', 'lock', 'Authorized live adapter', 'Validates a grant, then refuses to run. No network code.', 'disabled'),
          ('a_ext', 'plug', 'External data adapter', 'Forecast vintages and readings with available_at.', 'proposed')],
-        [('store', 'layers', 'Snapshot store', 'Append-only JSONL, hash-checked, one evidence class per store.', 'implemented'),
+        [('store', 'layers', 'Snapshot store', 'Append-only, hash-chained JSONL; one evidence class per store.', 'implemented'),
          ('registry', 'list', 'Event registry', 'Venues, DJs, events and ticket tiers with referential integrity.', 'implemented'),
-         ('cutoffs', 'clock', 'Cutoff evidence registry', 'Per-event, versioned, interval-censored deadlines.', 'implemented'),
+         ('cutoffs', 'clock', 'Cutoff evidence registry', 'Per event and tier; revisions learned later; intervals.', 'implemented'),
          ('costs', 'coins', 'Transaction cost records', 'Fees as evidence; a missing fee is never defaulted.', 'implemented'),
-         ('extstore', 'database', 'External feature store', 'As-of lookup ready; no approved source yet.', 'implemented')],
+         ('extstore', 'database', 'External as-of lookup', 'In memory, one evidence class; no approved source yet.', 'implemented')],
         [('features', 'sliders', 'Feature library', '18 point-in-time features; missing inputs stay None.', 'implemented'),
          ('replay', 'history', 'Event-time replay', 'Execution scenarios, fees, expiry and payout lock-up.', 'implemented'),
          ('corr', 'activity', 'Correlated inventory risk', 'Factor copula; tails widen, marginals unchanged.', 'implemented'),
          ('v0', 'chart', 'Walk-forward evaluation', 'V0 event-disjoint persistence vs ridge (EXP-0001).', 'implemented'),
          ('dash', 'eye', 'Dashboard and reports', 'Local HTML and weekly Markdown. Read-only.', 'implemented')],
-        [('exps', 'book', 'Experiment registry', 'Protocol and dataset hash frozen before results.', 'implemented'),
-         ('compare', 'scale', 'Champion-challenger', 'Event-clustered bootstrap. Recommends only.', 'implemented'),
-         ('gate', 'shield', 'Model registry and gate', 'Empirical data, holdout, calibration, risk, compliance.', 'implemented'),
-         ('approval', 'user-check', 'Human approval', 'Recorded approver and reference. No automatic path.', 'implemented'),
+        [('exps', 'book', 'Experiment registry', 'Hash-chained; protocol and dataset hash frozen before results.', 'implemented'),
+         ('compare', 'scale', 'Champion-challenger', 'Events weighted equally; bootstrap and t interval. Recommends only.', 'implemented'),
+         ('gate', 'shield', 'Model registry and gate', 'Empirical experiment on the same data; registered thresholds.', 'implemented'),
+         ('approval', 'user-check', 'Human approval', 'Attested approval recorded in full. No automatic path.', 'implemented'),
          ('live', 'ban', 'Live execution', 'Scheduling and real orders are not authorized. Requires separate review.', 'disabled')],
     ]
     body = [header('CrowdQuant architecture', f'Phase 1 offline research platform · as of {AS_OF}')]
@@ -276,8 +276,8 @@ def architecture():
     for i, y in enumerate(rows_y):
         dashed = cols[0][i][4] != 'implemented'
         body.append(connector([(lanes_x[0] + 8 + CW, y + CH / 2), (lanes_x[1] + 8, y + CH / 2)], dashed=dashed))
-    # Lane-to-lane flows between later columns.
-    mid = top + lane_h / 2
+    # Lane-to-lane flows between later columns, at header height so they do not read as card-to-card links.
+    mid = top + 37
     for a, b in zip(lanes_x[1:], lanes_x[2:]):
         body.append(connector([(a + lane_w, mid), (b, mid)]))
     body.append(legend(MARGIN, H - 34))
@@ -291,15 +291,16 @@ def architecture():
 def pipeline():
     W, H = W_CANVAS, 520
     steps = [('observe', 'eye', 'Observe', 'Adapter yields records of one evidence class.'),
-             ('validate', 'filter', 'Validate', 'Explicit time zones, schema, states, no personal identifiers.'),
-             ('append', 'layers', 'Append', 'Immutable, hash-checked store. Conflicts rejected.'),
+             ('validate', 'filter', 'Validate', 'Explicit time zones, schema and book states. Journal blocks identifiers.'),
+             ('append', 'layers', 'Append', 'Hash-chained store, all-or-nothing batches. Conflicts rejected.'),
              ('panel', 'sliders', 'Point-in-time panel', 'Only information available at as_of. Missing stays None.'),
-             ('replay', 'play', 'Replay and evaluate', 'Labeled cost and execution scenarios. Zero-recovery expiry.'),
+             ('replay', 'history', 'Replay and evaluate', 'Labeled cost and execution scenarios. Cash identity checked.'),
              ('record', 'pen', 'Record', 'Registry entry and narrative note. Negative results kept.')]
     gap, y = 36, 150
     w, xs = flow_columns(len(steps), gap)
     x0 = xs[0]
-    body = [header('Data pipeline', 'From observation to recorded result · every record carries its evidence class')]
+    body = [header('Data pipeline', 'Components implemented; EXP-0002 goes from adapter straight to replay · '
+                   f'every record carries its evidence class · as of {AS_OF}')]
     for i, (nid, ic, title, desc) in enumerate(steps):
         x = x0 + i * (w + gap)
         body.append(card({'id': nid, 'x': x, 'y': y, 'w': w, 'h': 138, 'icon': ic, 'title': title, 'desc': desc,
@@ -321,7 +322,7 @@ def pipeline():
                ('manual_observation', 'Exploratory, unverified', 'proposed'),
                ('own_transaction_record', 'Verified for own orders', 'implemented'),
                ('authorized_import', 'Empirical under a grant', 'implemented'),
-               ('authorized_live', 'No implementation', 'disabled')]
+               ('authorized_live', 'Can support; not implemented', 'implemented')]
     cx = x0 + 18
     cw = (span - 36 - 5 * 12) / 6
     for name, note, tone in classes:
@@ -330,8 +331,8 @@ def pipeline():
         body.append(text(cx + 24, by + 58, name, 11.5, 600, 'text'))
         body.append(text(cx + 24, by + 73, note, 11, 400, 'muted'))
         cx += cw + 12
-    body.append(text(x0, H - 34, 'Stores, adapters and replay refuse to mix evidence classes. '
-                     'Only own_transaction_record and authorized data can support empirical findings or promotion.',
+    body.append(text(x0, H - 34, 'Stores, adapters, panels and replay refuse to mix evidence classes. '
+                     'Only own_transaction_record and authorized data can support findings or promotion.',
                      12, 400, 'subtle'))
     return W, H, '\n'.join(body), 'CrowdQuant data pipeline', (
         'Six steps: observe, validate, append, point-in-time panel, replay and evaluate, record; '
@@ -341,15 +342,16 @@ def pipeline():
 def workflow():
     W, H = W_CANVAS, 620
     steps = [('observe', 'notebook', 'Observe and read', 'Firsthand notes, platform rules, prior research.', 'implemented'),
-             ('hyp', 'target', 'Hypothesis registry', 'H001 to H019, proposed and untested.', 'implemented'),
-             ('propose', 'pen', 'Propose experiment', 'Target, baseline, metrics, split, thresholds.', 'implemented'),
-             ('register', 'file-lock', 'Register and freeze', 'Protocol and dataset hash fixed before results.', 'implemented'),
-             ('run', 'play', 'Run', 'Deterministic code, seeded, from a clean commit.', 'implemented'),
+             ('hyp', 'target', 'Hypothesis registry', 'H001 to H021, proposed and untested.', 'implemented'),
+             ('propose', 'pen', 'Propose experiment', 'Hypotheses, baseline, metric, split, thresholds.', 'implemented'),
+             ('register', 'file-lock', 'Register and freeze', 'Protocol and dataset hash fixed; hash-chained log.', 'implemented'),
+             ('run', 'play', 'Run', 'Deterministic and seeded; git revision recorded.', 'implemented'),
              ('outcome', 'check', 'Complete or reject', 'Explicit negative-result flag and limitations.', 'implemented')]
     gap, y = 36, 150
     w, xs = flow_columns(len(steps), gap)
     x0 = xs[0]
-    body = [header('Research workflow', 'Preregistered, append-only and reproducible · negative results are first-class')]
+    body = [header('Research workflow', 'Preregistered, append-only and reproducible · negative results are first-class'
+                   f' · as of {AS_OF}')]
     for i, (nid, ic, title, desc, status) in enumerate(steps):
         x = x0 + i * (w + gap)
         body.append(card({'id': nid, 'x': x, 'y': y, 'w': w, 'h': 138, 'icon': ic, 'title': title, 'desc': desc,
@@ -360,13 +362,14 @@ def workflow():
     last_x = x0 + 5 * (w + gap)
     oy = y + 138 + 70
     outputs = [('note', 'book', 'Notes and decisions', 'Narrative notes in research/experiments and research/decisions.', 'implemented'),
-               ('dashboard', 'chart', 'Weekly report', 'Local run; registry summary planned (issue 15).', 'proposed')]
+               ('dashboard', 'chart', 'Registry summary', 'Weekly report that reads the registries (issue #15).',
+                'proposed')]
     for j, (nid, ic, title, desc, status) in enumerate(outputs):
         x = last_x - j * (w + gap)
         body.append(card({'id': nid, 'x': x, 'y': oy, 'w': w, 'h': 120, 'icon': ic, 'title': title, 'desc': desc,
                           'status': status}))
     body.append(connector([(last_x + w / 2, y + 138 + 4), (last_x + w / 2, oy - 4)]))
-    body.append(connector([(last_x - 4, oy + 60), (last_x - gap + 4, oy + 60)]))
+    body.append(connector([(last_x - 4, oy + 60), (last_x - gap + 4, oy + 60)], dashed=outputs[1][4] != 'implemented'))
     # Feedback loop: from the note, under the outputs, back up to the hypothesis registry.
     hx = x0 + 1 * (w + gap) + w / 2
     loop_y = oy + 120 + 34
@@ -383,14 +386,15 @@ def lifecycle():
     W, H = W_CANVAS, 720
     states = [('experimental', 'flask', 'Experimental', 'Registered model version with data hash and card.'),
               ('candidate', 'list', 'Candidate', 'Linked to a completed registered experiment.'),
-              ('challenger', 'swap', 'Challenger', 'Scored against the champion on identical labels.'),
+              ('challenger', 'swap', 'Challenger', 'Eligible for the gate; compared on identical labels.'),
               ('champion', 'award', 'Champion', 'Only via promote() with gate and approval.'),
-              ('retired', 'archive', 'Retired', 'Replaced or rolled back; history kept.')]
+              ('retired', 'archive', 'Retired', 'Only with approval; rollback() restores a past champion.')]
     gap, y = 64, 150
     w, xs = flow_columns(len(states), gap)
     x0 = xs[0]
-    body = [header('Model lifecycle', 'No automatic promotion · synthetic and manual-observation data are never eligible')]
-    conditions = ['completed experiment', 'selected for comparison', 'gate + human approval', 'replaced or rolled back']
+    body = [header('Model lifecycle', 'No automatic promotion · synthetic and manual-observation data are never eligible'
+                   f' · as of {AS_OF}')]
+    conditions = ['completed experiment', 'selected for comparison', 'gate + human approval', 'replaced, retired, rolled back']
     for i, (nid, ic, title, desc) in enumerate(states):
         x = x0 + i * (w + gap)
         body.append(card({'id': nid, 'x': x, 'y': y, 'w': w, 'h': 118, 'icon': ic, 'title': title, 'desc': desc,
@@ -408,10 +412,13 @@ def lifecycle():
     body.append(icon('shield', gx + 22, gy + 22))
     body.append(text(gx + 60, gy + 30, 'Promotion gate', 13.5, 600, 'text'))
     body.append(text(gx + 60, gy + 46, 'All checks required, each citing evidence', 11, 500, 'muted'))
-    checks = ['Training data: own records or authorized data', 'Model is a challenger',
-              'Completed experiment linked to the model', 'Independent temporal holdout, preregistered size',
-              'compare() verdict: challenger_better', 'Calibration, risk and compliance reviewed',
-              'Human approver, timestamp and reference']
+    checks = ['Model and experiment empirical, same evidence class and dataset',
+              'Challenger linked to a completed experiment, result not negative',
+              'compare() output embedded, verdict challenger_better',
+              'Holdout events and margin meet registered thresholds',
+              'Calibration, risk and compliance reviewed (attested)',
+              'Approval recorded in full, dated after the evidence',
+              'Hash-chained registry; one champion per target']
     for k, c in enumerate(checks):
         cx = gx + 20
         cy = gy + 84 + k * 30
@@ -420,7 +427,7 @@ def lifecycle():
                     f'stroke-linecap="round" stroke-linejoin="round"/>')
         body.append(text(cx + 20, cy, c, 12, 400, 'text'))
     champ_x = x0 + 3 * (w + gap) - gap / 2
-    body.append(connector([(champ_x, gy - 4), (champ_x, y + 59 + 14)], dashed=True))
+    body.append(connector([(champ_x, gy - 4), (champ_x, y + 59 + 3)]))
     # Ineligible evidence callout.
     nx, nw = x0, 2 * w + gap
     body.append(f'<rect x="{nx}" y="{gy}" width="{nw}" height="{box_h}" rx="14" fill="var(--card-muted)" stroke="var(--border)" '
@@ -429,10 +436,10 @@ def lifecycle():
     body.append(icon('ban', nx + 22, gy + 22))
     body.append(text(nx + 60, gy + 30, 'Never promotion-eligible', 13.5, 600, 'text'))
     body.append(text(nx + 60, gy + 46, 'Regardless of comparison results', 11, 500, 'muted'))
-    for k, line in enumerate(['Models trained on synthetic data (EXP-0001, EXP-0002)',
+    for k, line in enumerate(['Models trained on synthetic data (e.g. V0 ridge, EXP-0001)',
                               'Models trained on manual field observations',
                               'Any model without a registered, completed experiment',
-                              'Any change proposed by an agent without human approval']):
+                              'Any promotion without a recorded human approval']):
         cy = gy + 84 + k * 30
         body.append(f'<circle cx="{nx + 26}" cy="{cy - 4}" r="3" fill="var(--disabled)"/>')
         body.append(text(nx + 40, cy, line, 12, 400, 'text'))

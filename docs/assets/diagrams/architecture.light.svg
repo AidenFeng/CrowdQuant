@@ -127,7 +127,7 @@
 <text x="726" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Snapshot store</text>
 <circle cx="729.5" cy="214.5" r="3" fill="var(--implemented)"/>
 <text x="737" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="682" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Append-only JSONL, hash-checked, one</text>
+<text x="682" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Append-only, hash-chained JSONL; one</text>
 <text x="682" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">evidence class per store.</text>
 </g>
 <g data-id="registry">
@@ -147,8 +147,8 @@
 <text x="726" y="472" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Cutoff evidence registry</text>
 <circle cx="729.5" cy="482.5" r="3" fill="var(--implemented)"/>
 <text x="737" y="486" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="682" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Per-event, versioned, interval-censored</text>
-<text x="682" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">deadlines.</text>
+<text x="682" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Per event and tier; revisions learned</text>
+<text x="682" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">later; intervals.</text>
 </g>
 <g data-id="costs">
 <rect x="668" y="578" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
@@ -164,11 +164,11 @@
 <rect x="668" y="712" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
 <rect x="682" y="726" width="32" height="32" rx="8" fill="var(--tile)"/>
 <g transform="translate(688 732) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13"/><path d="M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/></g>
-<text x="726" y="740" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">External feature store</text>
+<text x="726" y="740" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">External as-of lookup</text>
 <circle cx="729.5" cy="750.5" r="3" fill="var(--implemented)"/>
 <text x="737" y="754" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="682" y="780" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">As-of lookup ready; no approved source</text>
-<text x="682" y="796" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">yet.</text>
+<text x="682" y="780" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">In memory, one evidence class; no</text>
+<text x="682" y="796" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">approved source yet.</text>
 </g>
 <g data-id="features">
 <rect x="974" y="176" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
@@ -227,8 +227,8 @@
 <text x="1338" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Experiment registry</text>
 <circle cx="1341.5" cy="214.5" r="3" fill="var(--implemented)"/>
 <text x="1349" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="1294" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Protocol and dataset hash frozen before</text>
-<text x="1294" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">results.</text>
+<text x="1294" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Hash-chained; protocol and dataset hash</text>
+<text x="1294" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">frozen before results.</text>
 </g>
 <g data-id="compare">
 <rect x="1280" y="310" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
@@ -237,8 +237,8 @@
 <text x="1338" y="338" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Champion-challenger</text>
 <circle cx="1341.5" cy="348.5" r="3" fill="var(--implemented)"/>
 <text x="1349" y="352" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="1294" y="378" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Event-clustered bootstrap. Recommends</text>
-<text x="1294" y="394" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">only.</text>
+<text x="1294" y="378" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Events weighted equally; bootstrap and</text>
+<text x="1294" y="394" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">t interval. Recommends only.</text>
 </g>
 <g data-id="gate">
 <rect x="1280" y="444" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
@@ -247,8 +247,8 @@
 <text x="1338" y="472" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Model registry and gate</text>
 <circle cx="1341.5" cy="482.5" r="3" fill="var(--implemented)"/>
 <text x="1349" y="486" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="1294" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Empirical data, holdout, calibration,</text>
-<text x="1294" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">risk, compliance.</text>
+<text x="1294" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Empirical experiment on the same data;</text>
+<text x="1294" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">registered thresholds.</text>
 </g>
 <g data-id="approval">
 <rect x="1280" y="578" width="262" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
@@ -257,7 +257,7 @@
 <text x="1338" y="606" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Human approval</text>
 <circle cx="1341.5" cy="616.5" r="3" fill="var(--implemented)"/>
 <text x="1349" y="620" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="1294" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Recorded approver and reference. No</text>
+<text x="1294" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Attested approval recorded in full. No</text>
 <text x="1294" y="662" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">automatic path.</text>
 </g>
 <g data-id="live">
@@ -280,12 +280,12 @@
 <path d="M355 632.5 L362 637 L355 641.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M318 771 L362 771" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4"/>
 <path d="M355 766.5 L362 771 L355 775.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M632 481 L660 481" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
-<path d="M653 476.5 L660 481 L653 485.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M938 481 L966 481" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
-<path d="M959 476.5 L966 481 L959 485.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M1244 481 L1272 481" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
-<path d="M1265 476.5 L1272 481 L1265 485.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M632 149 L660 149" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M653 144.5 L660 149 L653 153.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M938 149 L966 149" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M959 144.5 L966 149 L959 153.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1244 149 L1272 149" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1265 144.5 L1272 149 L1265 153.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="48" y="885" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
 <circle cx="59" cy="892" r="3" fill="var(--implemented)"/>
 <text x="78" y="896" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
