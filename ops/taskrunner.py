@@ -109,6 +109,8 @@ class Config:
     state_dir: Path
     authorization: str = 'signed'          # 'signed' (SSH signature) or 'comment' (weaker; see docs/autonomy.md)
     authorized_actors: tuple = ()
+    runner_actors: tuple = ()                   # logins the runners post as; only their claim notes count
+    task_authors: tuple = ()                    # issue authors whose task specs are read; default authorized_actors
     allowed_signers: Path = signing.DEFAULT_ALLOWED_SIGNERS
     max_concurrent: int = 1
     lease_minutes: int = 30
@@ -138,7 +140,10 @@ def load_config(path, worker_id=None, state_dir=None):
     raw.setdefault('worker_id', worker_id or worker.get('id') or socket.gethostname())
     raw['capabilities'] = frozenset(worker.get('capabilities', ()))
     raw['state_dir'] = Path(os.path.expanduser(state_dir or raw.get('state_dir', '~/.crowdquant/runner')))
-    raw['authorized_actors'] = tuple(raw.get('authorized_actors', ()))
+    for key in ('authorized_actors', 'runner_actors', 'task_authors'):
+        raw[key] = tuple(raw.get(key, ()))
+    if not raw['runner_actors']:
+        raise TaskError('runner_actors is required: claim notes from any other login are ignored (public repo)')
     if 'base_ref' in raw:
         raise TaskError('base_ref was removed: tasks pin an immutable commit; set reviewed_ref instead')
     for key in ('allowed_signers', 'repo_dir'):
@@ -355,6 +360,8 @@ CREATE TABLE IF NOT EXISTS runs (
 class Runner:
     def __init__(self, config, github, clock=now):
         self.c, self.gh, self.clock = config, github, clock
+        if not self.c.runner_actors:
+            raise TaskError('runner_actors is required: claim notes from any other login are ignored')
         self.c.state_dir.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(self.c.state_dir / 'state.sqlite3', isolation_level=None)
         self.db.row_factory = sqlite3.Row
@@ -432,13 +439,27 @@ class Runner:
         return last_rev > last_auth
 
     # -- GitHub claims
-    @staticmethod
-    def claim_notes(comments):
+    def claim_notes(self, comments):
+        """Claim notes posted by a runner login. Anyone can comment on a public repository, so notes from
+        other logins are ignored. A malformed note from a runner login counts as a foreign claim for one
+        lease (fail closed)."""
         out = []
         for c in comments:
-            m = _CLAIM.search(c['body']) if RUNNER_MARK in c['body'] else None
-            if m:
-                out.append(json.loads(m.group(1)))
+            if c['author'] not in self.c.runner_actors or RUNNER_MARK not in c['body']:
+                continue
+            m = _CLAIM.search(c['body'])
+            if not m:
+                continue
+            try:
+                d = json.loads(m.group(1))
+                if not isinstance(d, dict) or not isinstance(d.get('claim_id'), str) or not isinstance(
+                        d.get('worker'), str) or not (d.get('release') or parse_iso(d['lease_expires'])):
+                    raise ValueError('incomplete claim note')
+            except (ValueError, KeyError, TypeError):
+                created = parse_iso(c['created_at'])
+                d = {'claim_id': f"malformed-{c['id']}", 'worker': '?', 'owner': '?',
+                     'claimed_at': iso(created), 'lease_expires': iso(created + timedelta(minutes=self.c.lease_minutes))}
+            out.append(d)
         return out
 
     def active_claims(self, comments):
@@ -478,6 +499,12 @@ class Runner:
             if row is None:
                 self.move(n, 'discovered', title=issue['title'])
                 row = self.task(n)
+            trusted = self.c.task_authors or self.c.authorized_actors
+            if issue.get('author') not in trusted:
+                err = f"issue author {issue.get('author')!r} is not a trusted task author"
+                if row['state'] != 'invalid' or row['last_error'] != err:
+                    self.move(n, 'invalid', last_error=err, spec=None, auth_sha256=None)
+                continue
             try:
                 spec = parse_spec(issue['body'])
                 validate_spec(spec, self.c)

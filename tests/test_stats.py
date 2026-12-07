@@ -1,7 +1,7 @@
 """Champion-challenger statistics under skew, dependence, small samples and selection (issue #22)."""
 from random import Random
 import unittest
-from crowdquant.governance import compare, compare_many
+from crowdquant.governance import COMPARE_METHOD, compare, compare_many
 from research.validation.compare_simulation import errors, rate, selection
 
 
@@ -38,7 +38,7 @@ class InterfaceTests(unittest.TestCase):
         a = compare(self.champ, self.chall, 'authorized_import', seed=3)
         b = compare_many(self.champ, {'challenger': self.chall}, 'authorized_import', seed=3)['challenger']
         self.assertEqual(a, b)
-        self.assertEqual(a['method'], 'cluster_bootstrap_t')
+        self.assertEqual(a['method'], COMPARE_METHOD)
 
     def test_few_clusters_are_insufficient(self):
         few = {e: f'w{i % 4}' for i, e in enumerate(sorted(self.champ))}
@@ -54,6 +54,38 @@ class InterfaceTests(unittest.TestCase):
             compare_many(self.champ, {'a': self.chall, 'b': self.chall}, 'authorized_import', family_size=1)
         with self.assertRaises(ValueError):
             compare(self.champ, self.chall, 'authorized_import', clusters={'e000': 'w'})
+
+
+
+class HeavyTailRuleTests(unittest.TestCase):
+    """Issue #31 / #34 item 3: research/validation/heavy_tail_study.md."""
+
+    def sample(self, n, seed=3):
+        rng = Random(seed)
+        champ = {f'e{i}': [2.0] for i in range(n)}
+        # A challenger that is usually slightly better but occasionally much worse: right-skewed differences.
+        chall = {e: [2.0 - 0.3 + (8.0 if rng.random() < 0.05 else 0.0) + rng.gauss(0, 0.05)] for e in champ}
+        return champ, chall
+
+    def test_skewed_small_sample_is_refused_and_recorded(self):
+        champ, chall = self.sample(40)
+        r = compare(champ, chall, 'authorized_import', min_clusters=1, n_boot=1000)
+        self.assertTrue(r['heavy_tail_rule_applied'])
+        self.assertGreater(r['cluster_skewness'], 1.0)
+        self.assertEqual(r['verdict'], 'insufficient_events_heavy_tail')
+        self.assertAlmostEqual(r['alpha_used'], 0.01)
+        off = compare(champ, chall, 'authorized_import', min_clusters=1, n_boot=1000, tail_rule=False)
+        self.assertEqual(off['method'], 'cluster_bootstrap_t')                # the gate refuses this method
+        self.assertNotEqual(off['verdict'], 'insufficient_events_heavy_tail')
+
+    def test_symmetric_sample_is_unaffected(self):
+        rng = Random(4)
+        champ = {f'e{i}': [2.0] for i in range(40)}
+        chall = {e: [1.5 + rng.gauss(0, 0.3)] for e in champ}
+        r = compare(champ, chall, 'authorized_import', min_clusters=1, n_boot=1000)
+        self.assertFalse(r['heavy_tail_rule_applied'])
+        self.assertEqual(r['verdict'], 'challenger_better')
+        self.assertEqual(r['method'], COMPARE_METHOD)
 
 
 if __name__ == '__main__':

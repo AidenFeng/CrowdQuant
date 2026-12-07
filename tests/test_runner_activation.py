@@ -55,6 +55,7 @@ class RevisionBindingTests(unittest.TestCase):
         self.ex = tr.Executor('probe', ('{python}', 'scripts/run.py'), {}, True, worktree=True)
         self.cfg = tr.Config(repo='o/r', worker_id='w1', capabilities=frozenset({'cpu'}), executors={'probe': self.ex},
                              state_dir=root / 'state', authorization='comment', authorized_actors=(HUMAN,),
+                             runner_actors=('runner-account',),
                              repo_dir=self.repo, heartbeat_seconds=1)
 
     def tearDown(self):
@@ -168,6 +169,7 @@ class LeaseTests(unittest.TestCase):
         self.gh = FakeGitHub()
         self.cfg = tr.Config(repo='o/r', worker_id='A', capabilities=frozenset({'cpu'}), executors={'slow': slow},
                              state_dir=self.root / 'A', authorization='comment', authorized_actors=(HUMAN,),
+                             runner_actors=('runner-account',),
                              repo_dir=self.root, lease_minutes=0.03, heartbeat_seconds=0.1,
                              max_clock_skew_seconds=0, multi_worker=True)
         self.gh.add_issue(1, task({'executor': 'slow'}))
@@ -192,7 +194,7 @@ class LeaseTests(unittest.TestCase):
         a.join()
         self.assertEqual(out['A'], [(1, 'succeeded')])
         self.assertEqual(out['B'], [])
-        renewals = [n for n in tr.Runner.claim_notes(self.gh.comments(1)) if n.get('renew')]
+        renewals = [n for n in tr.Runner(self.cfg, self.gh).claim_notes(self.gh.comments(1)) if n.get('renew')]
         self.assertGreaterEqual(len(renewals), 2)
 
     def test_failed_renewal_fences_before_anyone_else_can_start(self):

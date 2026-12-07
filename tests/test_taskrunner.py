@@ -11,7 +11,7 @@ import unittest
 from crowdquant import signing
 from crowdquant.chain import ChainError, read_chained
 from ops import taskrunner as tr
-from ops.github import FakeGitHub, GitHubError
+from ops.github import RUNNER_MARK, FakeGitHub, GitHubError
 
 HUMAN = 'researcher-login'
 
@@ -48,7 +48,8 @@ class RunnerTestCase(unittest.TestCase):
         self.clock = Clock()
         self.cfg = tr.Config(repo='o/r', worker_id='w1', capabilities=frozenset({'cpu'}), executors=EXECUTORS,
                              state_dir=Path(self.tmp.name) / 'state', authorization='comment',
-                             authorized_actors=(HUMAN,), repo_dir=Path(self.tmp.name), retry_backoff_minutes=1,
+                             authorized_actors=(HUMAN,), runner_actors=('runner-account',), repo_dir=Path(self.tmp.name),
+                             retry_backoff_minutes=1,
                              heartbeat_seconds=1)
 
     def tearDown(self):
@@ -295,9 +296,61 @@ class RecoveryAndAuditTests(RunnerTestCase):
         self.assertTrue(all(e.worktree for e in cfg.executors.values()))
         self.assertNotIn(Path('.').resolve(), cfg.allowed_signers.resolve().parents)
         self.assertFalse(cfg.executors['claude_code'].enabled)
+        self.assertTrue(cfg.runner_actors and cfg.task_authors)                # public repository
         self.assertNotIn('nas', json.dumps({k: str(v) for k, v in cfg.__dict__.items()}).lower())
         self.assertTrue(str(cfg.state_dir).startswith(os.path.expanduser('~')) or
                         str(cfg.state_dir).startswith(self.tmp.name))
+
+
+class PublicRepositoryTests(RunnerTestCase):
+    """Anyone can open issues and comment on a public repository (repository made public 2026-12-07)."""
+
+    def forged_claim(self, n, author, expires_minutes=60, raw=None):
+        note = raw or json.dumps({'claim_id': 'forged', 'worker': 'w9', 'owner': 'w9:1', 'issue': n,
+                                  'claimed_at': '2026-01-01T00:00:00Z',
+                                  'lease_expires': tr.iso(tr.now() + timedelta(minutes=expires_minutes))})
+        self.gh.add_comment(n, author, f'{RUNNER_MARK}\n<!-- crowdquant-claim {note} -->',
+                            created_at=tr.iso(tr.now()))
+
+    def test_forged_claim_from_a_stranger_neither_blocks_nor_wins(self):
+        self.gh.add_issue(1, body())
+        self.authorize(1)
+        self.forged_claim(1, 'stranger')
+        r = self.runner()
+        self.assertEqual(r.claim_notes(self.gh.comments(1)), [])
+        self.assertEqual(r.run_once(), [(1, 'succeeded')])
+
+    def test_claim_from_a_runner_login_still_blocks(self):
+        self.gh.add_issue(1, body())
+        self.authorize(1)
+        self.forged_claim(1, 'runner-account')
+        self.assertEqual(self.runner().run_once(), [])
+
+    def test_malformed_claim_from_runner_login_fails_closed_for_one_lease(self):
+        self.gh.add_issue(1, body())
+        self.authorize(1)
+        self.forged_claim(1, 'runner-account', raw='{"claim_id": "x"}')
+        self.forged_claim(1, 'stranger', raw='{not json')                     # ignored, no crash
+        r = self.runner()
+        notes = r.claim_notes(self.gh.comments(1))
+        self.assertEqual([n['worker'] for n in notes], ['?'])
+        self.assertEqual(r.run_once(), [])
+        self.clock.offset += timedelta(minutes=self.cfg.lease_minutes) + timedelta(
+            seconds=self.cfg.max_clock_skew_seconds + 1)
+        r2 = self.runner(multi_worker=True)
+        self.assertEqual(r2.run_once(), [(1, 'succeeded')])
+
+    def test_issue_by_untrusted_author_is_never_a_task(self):
+        self.gh.add_issue(1, body(), author='stranger')
+        self.authorize(1)                                                     # even if a human authorizes it
+        r = self.runner()
+        self.assertEqual(r.run_once(), [])
+        self.assertEqual(r.task(1)['state'], 'invalid')
+        self.assertIn('not a trusted task author', r.task(1)['last_error'])
+
+    def test_runner_actors_are_required(self):
+        with self.assertRaises(tr.TaskError):
+            self.runner(runner_actors=())
 
 
 if __name__ == '__main__':
