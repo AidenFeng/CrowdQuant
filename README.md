@@ -17,6 +17,8 @@ python3 -m crowdquant research --input data/synthetic.csv
 python3 -m crowdquant.report --input artifacts/research_run.json
 ```
 
+With [uv](https://docs.astral.sh/uv/), run `uv sync` once to create `.venv` on the pinned Python 3.12, then prefix the commands above with `uv run` (for example, `uv run python -m unittest discover -s tests -v`).
+
 On Windows, replace `python3` with `py -3` if needed. Open `artifacts/dashboard.html` in a browser. The synthetic demo generates 36 fictional events and 1,728 quotes with deliberately constructed regimes. It is not empirical evidence.
 
 ## Research workflow
