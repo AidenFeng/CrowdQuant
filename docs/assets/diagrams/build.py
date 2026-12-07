@@ -255,7 +255,7 @@ def architecture():
         [('features', 'sliders', 'Feature library', '18 point-in-time features; missing inputs stay None.', 'implemented'),
          ('replay', 'history', 'Event-time replay', 'Execution scenarios, fees, expiry and payout lock-up.', 'implemented'),
          ('corr', 'activity', 'Correlated inventory risk', 'Factor copula; tails widen, marginals unchanged.', 'implemented'),
-         ('v0', 'chart', 'Walk-forward evaluation', 'V0 event-disjoint persistence vs ridge (EXP-0001).', 'implemented'),
+         ('v0', 'chart', 'Walk-forward evaluation', 'V0 frozen for EXP-0001; V1 with purge, embargo and sealed holdout.', 'implemented'),
          ('dash', 'eye', 'Dashboard and reports', 'Local HTML and weekly Markdown. Read-only.', 'implemented')],
         [('exps', 'book', 'Experiment registry', 'Hash-chained; protocol and dataset hash frozen before results.', 'implemented'),
          ('compare', 'scale', 'Champion-challenger', 'Events weighted equally; bootstrap and t interval. Recommends only.', 'implemented'),
