@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import io
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from crowdquant.adapters import ManualObservationAdapter
 from crowdquant.fieldobs import FieldJournal, FieldObservation, main
 
@@ -79,6 +79,63 @@ class FieldObservationTests(unittest.TestCase):
             self.assertEqual(len(FieldJournal(Path(tmp) / 'j.jsonl').read()), 2)
             with self.assertRaises(ValueError):
                 FieldObservation.from_json({**QUOTE.to_json(), 'buyer_name': 'x'})
+
+
+def rehashed_edit(line):
+    """Edit a journal line and recompute every hash on it, as an informed tamperer would."""
+    from crowdquant.chain import CHAIN_FIELDS, _digest
+    from crowdquant.evidence import record_hash
+    d = json.loads(line)
+    body = {k: v for k, v in d.items() if k not in CHAIN_FIELDS}
+    body['observation']['best_ask'] = 99.0
+    body['sha256'] = record_hash(body['observation'])
+    return json.dumps({**body, '_prev_sha256': d['_prev_sha256'], '_sha256': _digest(body)}, sort_keys=True) + '\n'
+
+
+class AdversarialPrivacyTests(unittest.TestCase):
+    """PR-19 validation C-12, C-13, C-14 and S-1."""
+
+    def test_identifier_formats_rejected(self):
+        notes = ['Seller Jane, meet at 12 Elm Street', 'paid via venmo @jdoe-22', 'handle @jane.doe_tix',
+                 'call (212)555-0100', 'text 555-0100', '212 5550100', '+44 20 7946 0958', 'order #CV-8F3K2Q9Z',
+                 'order number 84512230', 'card 4111.1111.1111.1111', 'card ending in 4242', 'exp 09/28',
+                 'jane dot doe at gmail dot com', 'jane@gmail', 'from 192.168.1.20', 'conf: AB12CD34']
+        for text in notes:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                replace(QUOTE, notes=text).validate()
+
+    def test_every_text_field_is_scanned(self):
+        for bad in (replace(QUOTE, djs=('DJ Example', 'call 212-555-0100')), replace(QUOTE, event_id='jane@x.com'),
+                    replace(QUOTE, tier_id='GA 212 555 0100'), replace(QUOTE, source_note='ref ABC12345')):
+            with self.assertRaises(ValueError):
+                bad.validate()
+
+    def test_ordinary_notes_accepted(self):
+        for text in ('Ask moved from $120 to $95 between 21:30 and 22:15', 'Fee shown $14.50 on $1,250.00',
+                     'Seasons 2023 to 2026', 'Doors 2026-12-12T22:00, two tiers visible',
+                     'Rain expected; lineup B2B set at 01:30'):
+            with self.subTest(text=text):
+                replace(QUOTE, notes=text).validate()
+
+    def test_journal_tampering_detected(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'j.jsonl'
+            journal = FieldJournal(path)
+            for i in (1, 2, 3):
+                journal.add(replace(QUOTE, obs_id=f'FO-{i}'))
+            lines = path.read_text().splitlines(keepends=True)
+            head = journal.head()
+            for name, content in {'delete': [lines[0], lines[2]], 'reorder': [lines[2], lines[1], lines[0]],
+                                  'edit+rehash': [rehashed_edit(lines[0])] + lines[1:]}.items():
+                path.write_text(''.join(content))
+                with self.subTest(name), self.assertRaises(ValueError):
+                    FieldJournal(path).read()
+            path.write_text(''.join(lines[:2]))
+            self.assertNotEqual(FieldJournal(path).head(), head)          # truncation visible against the head
+
+    def test_cli_refuses_journal_in_tracked_repository_paths(self):
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            main(['--journal', 'research/field_journal/private.jsonl', 'summary'])
 
 
 if __name__ == '__main__':

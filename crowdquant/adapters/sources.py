@@ -4,7 +4,7 @@ from pathlib import Path
 from random import Random
 import hashlib
 import json
-from .base import MarketDataAdapter, Provenance, require_permission
+from .base import MarketDataAdapter, PermissionError_, Provenance, require_permission
 from ..market import load_csv
 from ..orderbook import BookSnapshot, from_quote
 from ..synthetic import generate
@@ -68,25 +68,49 @@ class ManualObservationAdapter(MarketDataAdapter):
 class HistoricalImportAdapter(MarketDataAdapter):
     """Normalized snapshots from a local file.
 
-    Accepts JSONL of BookSnapshot records or a V0 quote CSV. The evidence class
-    must be own_transaction_record (researcher's own records, no grant needed)
-    or authorized_import (requires an active historical_import DataPermission).
+    authorized_import: JSONL of BookSnapshot records or a V0 quote CSV, under an
+    active historical_import DataPermission for the named provider. The grant is
+    rechecked when the file is read.
+
+    own_transaction_record: JSONL only, and only with an ``attestation`` that
+    points to the researcher's own receipts (for example a local folder or a
+    field-journal entry id). Market books captured by others are not receipts.
+
+    Records whose source marks them as synthetic or field-journal data are
+    refused in both classes, so other evidence cannot be relabeled as empirical
+    (PR-19 validation, C-3).
     """
     name = 'historical_import'
+    _FORBIDDEN_SOURCES = ('synthetic', 'field_journal', 'manual')
 
-    def __init__(self, path: Path, evidence_class, permission=None, provider=None):
+    def __init__(self, path: Path, evidence_class, permission=None, provider=None, attestation=None):
         if evidence_class not in ('authorized_import', 'own_transaction_record'):
             raise ValueError('Historical import accepts authorized_import or own_transaction_record only')
+        self.path, self.evidence_class, self.permission = Path(path), evidence_class, permission
+        self.provider, self.attestation = provider, attestation
         if evidence_class == 'authorized_import':
             require_permission(permission, 'historical_import', provider)
-        self.path, self.evidence_class, self.permission = Path(path), evidence_class, permission
+        else:
+            if not isinstance(attestation, str) or not attestation.strip():
+                raise PermissionError_('own_transaction_record import needs an attestation pointing to your '
+                                       'own receipts')
+            if self.path.suffix == '.csv':
+                raise ValueError('own_transaction_record import accepts JSONL records only')
+
+    def _check_source(self, source, where):
+        if source.split(':', 1)[0].strip().lower().startswith(self._FORBIDDEN_SOURCES):
+            raise ValueError(f'{where}: source {source!r} is not {self.evidence_class} data; relabeling refused')
 
     def snapshots(self):
+        if self.evidence_class == 'authorized_import':
+            require_permission(self.permission, 'historical_import', self.provider)
         if self.path.suffix == '.csv':
-            for q in load_csv(self.path):
+            for n, q in enumerate(load_csv(self.path), 2):
                 if q.source != 'authorized_import':
                     raise ValueError('V0 CSV import requires source=authorized_import')
-                yield replace(from_quote(q), evidence_class=self.evidence_class)
+                s = from_quote(q)
+                self._check_source(s.source, f'Row {n}')
+                yield s
             return
         with self.path.open(encoding='utf-8') as f:
             for n, line in enumerate(f, 1):
@@ -94,10 +118,14 @@ class HistoricalImportAdapter(MarketDataAdapter):
                     s = BookSnapshot.from_json(json.loads(line))
                     if s.evidence_class != self.evidence_class:
                         raise ValueError(f'Line {n}: evidence class {s.evidence_class} != {self.evidence_class}')
+                    self._check_source(s.source, f'Line {n}')
                     yield s.validate()
 
     def provenance(self):
-        return Provenance(self.name, self.evidence_class, f'Local import {self.path.name}',
+        description = f'Local import {self.path.name}'
+        if self.attestation:
+            description += f'; attested own records: {self.attestation}'
+        return Provenance(self.name, self.evidence_class, description,
                           getattr(self.permission, 'permission_id', None),
                           hashlib.sha256(self.path.read_bytes()).hexdigest())
 
@@ -114,9 +142,11 @@ class AuthorizedLiveAdapter(MarketDataAdapter):
     evidence_class = 'authorized_live'
 
     def __init__(self, permission=None, provider='crowdvolt'):
+        self.provider = provider
         self.permission = require_permission(permission, 'live_read', provider)
 
     def snapshots(self):
+        require_permission(self.permission, 'live_read', self.provider)
         raise NotImplementedError('No live connector is implemented or approved. See ADR-0003 and ADR-0004.')
 
     def provenance(self):

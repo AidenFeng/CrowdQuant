@@ -16,6 +16,7 @@ import argparse
 import json
 import re
 import sys
+from .chain import append_chained, read_chained
 from .cutoffs import CUTOFF_KINDS, CutoffEvidence
 from .evidence import check_confidence, check_nonnegative, check_price, optional_ts, parse_ts, record_hash
 from .orderbook import BOOK_STATES, PRICE_BASES, BookSnapshot, Level
@@ -36,10 +37,47 @@ TEXT_FIELDS = ('event_description', 'venue', 'source_note', 'action', 'outcome',
                'competing_events_note', 'travel_status', 'notes')
 
 # Conservative patterns for personal identifiers that must not enter the journal.
-_PII = [(re.compile(r'[\w.+-]+@[\w-]+\.[\w.]+'), 'email address'),
-        (re.compile(r'(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b'), 'phone number'),
-        (re.compile(r'\b\d{9,}\b'), 'long account or order number'),
-        (re.compile(r'\b(?:\d{4}[ -]?){3}\d{1,7}\b'), 'card-like number')]
+# A backstop, not a guarantee: names cannot be detected reliably, so every entry
+# is also reviewed by hand before it is curated (research/field_journal/README.md).
+# Some harmless strings are rejected on purpose (for example any run of eight or
+# more digits, or three space-separated digit groups shaped like a phone number).
+_PII = [(re.compile(r'[\w.+-]+@[\w-]+'), 'email address'),
+        (re.compile(r'(?<![\w@])@[A-Za-z0-9_][A-Za-z0-9_.-]+'), 'social or payment handle'),
+        (re.compile(r'\bat\s+\w+\s+dot\s+(?:com|net|org|edu|io|co)\b', re.I), 'obfuscated email address'),
+        (re.compile(r'(?<!\d)(?:\+\d{1,3}[\s.-]?)?\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)'), 'phone number'),
+        (re.compile(r'(?<![\d-])\d{3}-\d{4}(?![\d-])'), 'phone number'),
+        (re.compile(r'(?<!\d)\d{8,}(?!\d)'), 'long account or order number'),
+        (re.compile(r'\b(?:order|conf(?:irmation)?|ref(?:erence)?|ticket|barcode|booking)\s*(?:no\.?|number|id|#)?'
+                    r'\s*[:#]?\s*(?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]{4,}\b', re.I), 'order or ticket reference'),
+        (re.compile(r'#(?=[A-Z0-9-]*\d)[A-Z0-9-]{6,}\b', re.I), 'order or ticket reference'),
+        (re.compile(r'\bcard\s+ending(?:\s+in)?\s*\d{4}\b', re.I), 'card detail'),
+        (re.compile(r'\bexp(?:iry|ires|\.)?\s*\d{1,2}\s*/\s*\d{2,4}\b', re.I), 'card expiry'),
+        (re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b'), 'IP address'),
+        (re.compile(r'\b\d{1,5}\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|'
+                    r'Lane|Ln|Drive|Dr|Place|Pl|Court|Ct)\b\.?'), 'street address')]
+_CARD = re.compile(r'(?<!\d)(?:\d{4}[ .-]?){3}\d{1,7}(?!\d)')
+_UNSCANNED = ('obs_id', 'corrects', 'recorded_at', 'observed_at', 'stated_cutoff_at', 'last_open_at',
+              'first_closed_at')   # format-checked journal ids and timestamps
+_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}')
+
+
+def _luhn(digits):
+    total = 0
+    for i, ch in enumerate(reversed(digits)):
+        d = int(ch) * (2 if i % 2 else 1)
+        total += d - 9 if d > 9 else d
+    return total % 10 == 0
+
+
+def find_pii(text):
+    """Return the label of the first identifier-like pattern in text, or None."""
+    for pattern, label in _PII:
+        if pattern.search(text):
+            return label
+    for m in _CARD.finditer(text):
+        if _luhn(re.sub(r'\D', '', m.group())):
+            return 'card-like number'
+    return None
 
 
 @dataclass(frozen=True)
@@ -102,11 +140,23 @@ class FieldObservation:
         check_confidence(self.confidence)
         if not self.event_description:
             raise ValueError('event_description is required')
-        for name in TEXT_FIELDS:
-            text = getattr(self, name) or ''
-            for pattern, label in _PII:
-                if pattern.search(text):
-                    raise ValueError(f'{name} appears to contain a {label}; remove personal identifiers')
+        for name in ('obs_id', 'corrects'):
+            value = getattr(self, name) or ''
+            if (value or name == 'obs_id') and not re.fullmatch(r'FO-[A-Za-z0-9-]{1,40}', value):
+                raise ValueError(f'{name} must look like FO-20261207-001')
+        for name in ('event_id', 'tier_id'):
+            value = getattr(self, name) or ''
+            if value and not _ID.fullmatch(value):
+                raise ValueError(f'{name} must be a registry-style id (letters, digits, _ . : -)')
+        texts = [(f.name, getattr(self, f.name)) for f in fields(self)
+                 if isinstance(getattr(self, f.name), str) and f.name not in _UNSCANNED]
+        texts += [('djs', d) for d in self.djs]
+        for name, text in texts:
+            if not isinstance(text, str):
+                raise ValueError(f'{name} must be text')
+            label = find_pii(text)
+            if label:
+                raise ValueError(f'{name} appears to contain a {label}; remove personal identifiers')
         for name in ('best_bid', 'best_ask', 'willingness_to_pay', 'price_paid_all_in'):
             check_price(getattr(self, name), name, allow_none=True)
         check_nonnegative(self.fee_shown, 'fee_shown', allow_none=True)
@@ -174,24 +224,34 @@ class FieldObservation:
 
 
 class FieldJournal:
-    """Append-only JSONL journal of FieldObservation records."""
+    """Append-only, hash-chained JSONL journal of FieldObservation records.
+
+    Reading verifies the chain (edits, deletions and reordering are detected),
+    unique ids and that corrections point to earlier entries. Truncation is
+    detectable only against a recorded head digest (``head()``).
+    """
 
     def __init__(self, path: Path):
         self.path = Path(path)
 
     def read(self):
-        if not self.path.exists():
-            return []
-        out = []
-        with self.path.open(encoding='utf-8') as f:
-            for n, line in enumerate(f, 1):
-                if line.strip():
-                    row = json.loads(line)
-                    obs = FieldObservation.from_json(row['observation']).validate()
-                    if record_hash(obs.to_json()) != row['sha256']:
-                        raise ValueError(f'Line {n}: hash mismatch; journal entries are immutable')
-                    out.append(obs)
+        out, seen = [], set()
+        rows, _ = read_chained(self.path)
+        for n, row in rows:
+            obs = FieldObservation.from_json(row['observation']).validate()
+            if record_hash(obs.to_json()) != row['sha256']:
+                raise ValueError(f'Line {n}: hash mismatch; journal entries are immutable')
+            if obs.obs_id in seen:
+                raise ValueError(f'Line {n}: duplicate obs_id {obs.obs_id}')
+            if obs.corrects and obs.corrects not in seen:
+                raise ValueError(f'Line {n}: {obs.obs_id} corrects {obs.corrects}, which is not an earlier entry')
+            seen.add(obs.obs_id)
+            out.append(obs)
         return out
+
+    def head(self):
+        """Digest of the whole journal; record it elsewhere to detect later truncation."""
+        return read_chained(self.path)[1]
 
     def add(self, obs):
         obs.validate()
@@ -200,10 +260,7 @@ class FieldJournal:
             raise ValueError(f'{obs.obs_id} already exists; record a correction as a new entry')
         if obs.corrects and obs.corrects not in existing:
             raise ValueError(f'Corrected entry {obs.corrects} not found')
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open('a', encoding='utf-8') as f:
-            f.write(json.dumps({'sha256': record_hash(obs.to_json()), 'observation': obs.to_json()},
-                               sort_keys=True) + '\n')
+        append_chained(self.path, [{'sha256': record_hash(obs.to_json()), 'observation': obs.to_json()}])
         return obs
 
     def summary(self):
@@ -214,7 +271,8 @@ class FieldJournal:
                 'by_precision': count('time_precision'), 'by_mode': count('mode'),
                 'by_evidence_class': count('evidence_class'),
                 'usable_snapshots': sum(o.to_snapshot() is not None for o in rows),
-                'cutoff_evidence': sum(o.to_cutoff_evidence() is not None for o in rows)}
+                'cutoff_evidence': sum(o.to_cutoff_evidence() is not None for o in rows),
+                'head_sha256': self.head()}
 
 
 def template():
@@ -236,6 +294,9 @@ def main(argv=None):
     add.add_argument('file', type=Path)
     sub.add_parser('summary', help='Summarize the journal')
     args = p.parse_args(argv)
+    repo, target = Path(__file__).resolve().parents[1], args.journal.resolve()
+    if target.is_relative_to(repo) and not target.is_relative_to(repo / 'data'):
+        p.error('--journal inside the repository must be under data/ (Git-ignored) so notes are never committed')
     journal = FieldJournal(args.journal)
     if args.command == 'template':
         print(json.dumps(template(), indent=2))

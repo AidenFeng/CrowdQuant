@@ -35,8 +35,13 @@ class DataPermission:
 
     def validate(self):
         for name in ('permission_id', 'provider', 'granted_by', 'evidence_ref', 'reviewed_by'):
-            if not getattr(self, name):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
                 raise ValueError(f'DataPermission.{name} is required')
+        if self.reviewed_by.strip().casefold() == self.granted_by.strip().casefold():
+            raise ValueError('DataPermission.reviewed_by must differ from granted_by')
+        if 'research' not in self.permitted_uses:
+            raise ValueError("DataPermission.permitted_uses must include 'research'")
         if self.scope not in PERMISSION_SCOPES:
             raise ValueError(f'scope must be one of {PERMISSION_SCOPES}')
         start, end = parse_ts(self.granted_at, 'granted_at'), optional_ts(self.expires_at, 'expires_at')
@@ -50,13 +55,19 @@ class DataPermission:
         return self.scope == scope and parse_ts(self.granted_at) <= at and (end is None or at < end)
 
 
-def require_permission(permission, scope, provider=None):
+def require_permission(permission, scope, provider):
+    """Check a recorded grant. ``provider`` is required: a grant never covers an unnamed source."""
     if permission is None:
         raise PermissionError_(f'{scope} requires a recorded DataPermission (docs/market_feasibility.md)')
-    permission.validate()
+    if not isinstance(provider, str) or not provider.strip():
+        raise PermissionError_('Name the data provider the permission must cover')
+    try:
+        permission.validate()
+    except ValueError as exc:
+        raise PermissionError_(f'Invalid DataPermission: {exc}') from None
     if not permission.active(scope):
         raise PermissionError_(f'DataPermission {permission.permission_id} is not active for {scope}')
-    if provider and permission.provider != provider:
+    if permission.provider != provider:
         raise PermissionError_(f'DataPermission covers {permission.provider}, not {provider}')
     return permission
 
