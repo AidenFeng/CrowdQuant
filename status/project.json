@@ -1,0 +1,48 @@
+{
+ "approvers_configured": 0,
+ "champions": [],
+ "current_phase": "1.1",
+ "experiment_counts": {
+  "completed": 1
+ },
+ "kind": "project",
+ "policies": {
+  "automated_data_collection": "not authorized",
+  "automatic_model_promotion": "disabled",
+  "live_trading": "disabled",
+  "merge_to_main": "explicit human approval only",
+  "network_storage": "not used (no NAS)",
+  "research_package_network_access": "none"
+ },
+ "project": "CrowdQuant",
+ "registries": {
+  "research/registry/experiments.jsonl": {
+   "head_sha256": "a288eac30ff2971983a25e219f47d51e9a7ceecaa54392a4aeb24d4c66bebe92",
+   "lines": 3
+  }
+ },
+ "runner": {
+  "authorization": "signed",
+  "executors": {
+   "claude_code": false,
+   "compare_simulation": true,
+   "evaluate": true,
+   "integrity": true,
+   "unittest": true
+  },
+  "workers_documented": [
+   "mac-mini",
+   "windows-rtx5090"
+  ]
+ },
+ "schema": "crowdquant.status/1",
+ "status_files": [
+  "status/project.json",
+  "status/roadmap.json",
+  "status/experiments.json",
+  "status/task_lifecycle.json",
+  "status/tasks.json"
+ ],
+ "summary": "Research platform for electronic music (EDM) event ticket market microstructure. Offline research only.",
+ "tests": 162
+}

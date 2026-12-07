@@ -1,0 +1,715 @@
+"""Lightweight local task runner (Mac mini; optional Windows GPU worker).
+
+GitHub Issues are the queue and the coordination channel; nothing else is shared
+between machines (no NAS, no message broker, no shared database).
+
+Lifecycle (status/task_lifecycle.json): an issue labeled ``agent:task`` carries a
+fenced ``task`` JSON spec. It runs only after explicit authorization of that exact
+spec hash (``/authorize sha256:<hash>`` comment, SSH-signed in the default
+``signed`` mode). Editing the spec voids the authorization.
+
+Safety properties, each tested in tests/test_taskrunner.py:
+
+* Authorization: never inferred; never written by the runner; tied to the spec hash.
+* No overlapping work: one runner process per state directory (lock file),
+  per-task O_EXCL lock files, a GitHub claim comment with a lease (earliest
+  active claim wins), and path-scope conflicts between running tasks.
+* Executors are an allowlist of argv templates with typed parameters; no shell.
+  The Claude Code executor is disabled unless enabled in the configuration.
+* Budgets: attempts, wall-clock timeout, CPU seconds and memory (POSIX rlimits),
+  output size, runs and CPU hours per day.
+* Crash recovery: leases expire; on start, stale running tasks are marked
+  ``interrupted`` and requeued or failed by their attempt count.
+* Audit: every transition is appended to a hash-chained JSONL log.
+"""
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import json
+import os
+import re
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+import tomllib
+from crowdquant import signing
+from crowdquant.chain import append_chained, read_chained
+from crowdquant.evidence import record_hash
+from .github import RUNNER_MARK
+
+TASK_LABEL = 'agent:task'
+STATE_LABELS = {'claimed': 'agent:claimed', 'running': 'agent:running', 'done': 'agent:done',
+                'failed': 'agent:failed', 'needs_authorization': 'agent:needs-authorization'}
+STATES = ('discovered', 'invalid', 'needs_authorization', 'authorized', 'claimed', 'running', 'retry_wait', 'done',
+          'failed', 'interrupted', 'cancelled')
+TRANSITIONS = {
+    'discovered': {'invalid', 'needs_authorization', 'authorized'},
+    'invalid': {'needs_authorization', 'authorized', 'invalid'},
+    'needs_authorization': {'authorized', 'invalid', 'cancelled'},
+    'authorized': {'claimed', 'needs_authorization', 'invalid', 'cancelled'},
+    'claimed': {'running', 'authorized', 'interrupted', 'cancelled'},
+    'running': {'done', 'retry_wait', 'failed', 'interrupted', 'cancelled'},
+    'retry_wait': {'claimed', 'needs_authorization', 'invalid', 'cancelled', 'authorized'},
+    'interrupted': {'retry_wait', 'failed'},
+    'done': set(), 'failed': set(), 'cancelled': set(),
+}
+_SPEC = re.compile(r'```task\s*\n(.*?)\n```', re.S)
+_AUTH = re.compile(r'^\s*/authorize\s+sha256:([0-9a-f]{64})\s*$', re.M)
+_REVOKE = re.compile(r'^\s*/revoke\b', re.M)
+_PRINCIPAL = re.compile(r'^\s*principal:\s*(\S+)\s*$', re.M)
+_SIG = re.compile(r'(-----BEGIN SSH SIGNATURE-----.*?-----END SSH SIGNATURE-----)', re.S)
+_CLAIM = re.compile(r'<!-- crowdquant-claim (\{.*?\}) -->')
+
+
+class TaskError(ValueError):
+    pass
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def iso(dt):
+    return dt.isoformat().replace('+00:00', 'Z')
+
+
+def parse_iso(s):
+    return datetime.fromisoformat(s.replace('Z', '+00:00'))
+
+
+# ------------------------------------------------------------------ config
+@dataclass(frozen=True)
+class Executor:
+    name: str
+    argv: tuple
+    params: dict
+    enabled: bool = True
+    worktree: bool = True
+    note: str = ''
+
+
+@dataclass(frozen=True)
+class Config:
+    repo: str
+    worker_id: str
+    capabilities: frozenset
+    executors: dict
+    state_dir: Path
+    authorization: str = 'signed'          # 'signed' (SSH signature) or 'comment' (weaker; see docs/autonomy.md)
+    authorized_actors: tuple = ()
+    allowed_signers: Path = signing.DEFAULT_ALLOWED_SIGNERS
+    max_concurrent: int = 1
+    lease_minutes: int = 30
+    heartbeat_seconds: int = 30
+    max_attempts: int = 3
+    retry_backoff_minutes: int = 10
+    max_timeout_seconds: int = 3600
+    max_cpu_seconds: int = 3600
+    max_memory_mb: int = 4096
+    max_output_bytes: int = 1_000_000
+    max_runs_per_day: int = 20
+    max_cpu_hours_per_day: float = 4.0
+    base_ref: str = 'origin/main'
+    repo_dir: Path = Path('.')
+
+
+def load_config(path, worker_id=None, state_dir=None):
+    raw = tomllib.loads(Path(path).read_text(encoding='utf-8'))
+    execs = {}
+    for name, e in raw.pop('executors', {}).items():
+        execs[name] = Executor(name, tuple(e['argv']), dict(e.get('params', {})), e.get('enabled', True),
+                               e.get('worktree', True), e.get('note', ''))
+    worker = raw.pop('worker', {})
+    raw.setdefault('worker_id', worker_id or worker.get('id') or socket.gethostname())
+    raw['capabilities'] = frozenset(worker.get('capabilities', ()))
+    raw['state_dir'] = Path(os.path.expanduser(state_dir or raw.get('state_dir', '~/.crowdquant/runner')))
+    raw['authorized_actors'] = tuple(raw.get('authorized_actors', ()))
+    for key in ('allowed_signers', 'repo_dir'):
+        if key in raw:
+            raw[key] = Path(raw[key])
+    if raw.get('authorization', 'signed') not in ('signed', 'comment'):
+        raise TaskError("authorization must be 'signed' or 'comment'")
+    return Config(executors=execs, **raw)
+
+
+# -------------------------------------------------------------------- specs
+def parse_spec(body):
+    m = _SPEC.search(body or '')
+    if not m:
+        raise TaskError('no ```task JSON block in the issue body')
+    try:
+        spec = json.loads(m.group(1))
+    except json.JSONDecodeError as exc:
+        raise TaskError(f'task block is not JSON: {exc.msg}') from None
+    if not isinstance(spec, dict) or not isinstance(spec.get('executor'), str):
+        raise TaskError('task spec needs an "executor"')
+    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'base_ref'}
+    if set(spec) - allowed:
+        raise TaskError(f'unknown spec fields {sorted(set(spec) - allowed)}')
+    return spec
+
+
+def spec_sha256(spec):
+    return record_hash(spec)
+
+
+def authorization_payload(repo, issue, digest):
+    return {'action': 'authorize_task', 'repo': repo, 'issue': issue, 'spec_sha256': digest}
+
+
+def _check_param(kind, value):
+    if kind == 'int':
+        if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 10**9:
+            raise TaskError('integer parameter out of range')
+        return str(value)
+    if kind == 'path':
+        p = Path(str(value))
+        if not isinstance(value, str) or p.is_absolute() or '..' in p.parts or not value or value.startswith('-'):
+            raise TaskError(f'path parameter must be relative inside the worktree: {value!r}')
+        return value
+    if kind == 'str':
+        if not isinstance(value, str) or not value.strip() or len(value) > 4000:
+            raise TaskError('string parameter empty or longer than 4000 characters')
+        return value
+    if kind.startswith('choice:'):
+        options = kind.split(':', 1)[1].split('|')
+        if value not in options:
+            raise TaskError(f'parameter must be one of {options}')
+        return value
+    raise TaskError(f'unknown parameter type {kind}')
+
+
+def build_argv(executor, params):
+    if set(params) != set(executor.params):
+        raise TaskError(f'{executor.name} takes exactly {sorted(executor.params)}')
+    values = {k: _check_param(kind, params[k]) for k, kind in executor.params.items()}
+    values['python'] = sys.executable
+    out = []
+    for part in executor.argv:
+        m = re.fullmatch(r'\{(\w+)\}', part)
+        if m:
+            out.append(values[m.group(1)])          # whole-element substitution only; no shell, no splicing
+        elif '{' in part:
+            raise TaskError(f'executor {executor.name}: placeholders must be whole arguments')
+        else:
+            out.append(part)
+    return out
+
+
+def validate_spec(spec, config):
+    ex = config.executors.get(spec['executor'])
+    if ex is None:
+        raise TaskError(f"executor {spec['executor']!r} is not in the allowlist")
+    if not ex.enabled:
+        raise TaskError(f'executor {ex.name} is disabled by configuration')
+    build_argv(ex, spec.get('params', {}))
+    paths = spec.get('paths', [])
+    if not isinstance(paths, list) or not all(isinstance(p, str) and p for p in paths):
+        raise TaskError('paths must be a list of repository path prefixes')
+    budget = spec.get('budget', {})
+    limits = {'timeout_seconds': config.max_timeout_seconds, 'cpu_seconds': config.max_cpu_seconds,
+              'memory_mb': config.max_memory_mb, 'max_attempts': config.max_attempts}
+    for key, value in budget.items():
+        if key not in limits:
+            raise TaskError(f'unknown budget field {key}')
+        if not isinstance(value, int) or value < 1 or value > limits[key]:
+            raise TaskError(f'budget {key} must be between 1 and {limits[key]}')
+    return ex
+
+
+def paths_overlap(a, b):
+    if not a or not b:
+        return True                                  # an unscoped task conflicts with everything
+    norm = lambda p: p.rstrip('/') + '/'
+    return any(norm(x).startswith(norm(y)) or norm(y).startswith(norm(x)) for x in a for y in b)
+
+
+# ------------------------------------------------------------------- locks
+class FileLock:
+    """Exclusive lock via O_CREAT|O_EXCL with owner and heartbeat; works on macOS, Linux and Windows."""
+
+    def __init__(self, path, owner, stale_seconds):
+        self.path, self.owner, self.stale_seconds = Path(path), owner, stale_seconds
+
+    def _write(self, fd):
+        os.write(fd, json.dumps({'owner': self.owner, 'pid': os.getpid(), 'host': socket.gethostname(),
+                                 'heartbeat': time.time()}).encode())
+
+    def acquire(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(2):
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            except FileExistsError:
+                if self.is_stale():
+                    self.path.unlink(missing_ok=True)
+                    continue
+                return False
+            try:
+                self._write(fd)
+            finally:
+                os.close(fd)
+            return True
+        return False
+
+    def info(self):
+        try:
+            return json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            return None
+
+    def is_stale(self):
+        info = self.info()
+        if info is None:
+            return True
+        if time.time() - info.get('heartbeat', 0) > self.stale_seconds:
+            return True
+        if info.get('host') == socket.gethostname() and os.name == 'posix':
+            try:
+                os.kill(info['pid'], 0)              # POSIX only: on Windows os.kill terminates the process
+            except ProcessLookupError:
+                return True
+            except PermissionError:
+                return False
+        return False
+
+    def heartbeat(self):
+        info = self.info()
+        if not info or info.get('owner') != self.owner:
+            raise TaskError(f'lost lock {self.path}')
+        tmp = self.path.with_suffix('.tmp')
+        tmp.write_text(json.dumps({**info, 'heartbeat': time.time()}))
+        os.replace(tmp, self.path)
+
+    def release(self):
+        info = self.info()
+        if info and info.get('owner') == self.owner:
+            self.path.unlink(missing_ok=True)
+
+
+# ------------------------------------------------------------------- state
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS tasks (
+  issue INTEGER PRIMARY KEY, title TEXT, spec TEXT, spec_sha256 TEXT, state TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, not_before TEXT, lease_owner TEXT, lease_expires TEXT,
+  pid INTEGER, last_error TEXT, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS runs (
+  issue INTEGER, attempt INTEGER, worker TEXT, started_at TEXT, ended_at TEXT, exit_code INTEGER,
+  outcome TEXT, wall_seconds REAL, cpu_seconds REAL, max_rss_kb INTEGER, log_path TEXT, log_sha256 TEXT,
+  PRIMARY KEY (issue, attempt));
+"""
+
+
+class Runner:
+    def __init__(self, config, github, clock=now):
+        self.c, self.gh, self.clock = config, github, clock
+        self.c.state_dir.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(self.c.state_dir / 'state.sqlite3', isolation_level=None)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(_SCHEMA)
+        self.audit_path = self.c.state_dir / 'audit.jsonl'
+        self.owner = f'{self.c.worker_id}:{os.getpid()}'
+        self.process_lock = FileLock(self.c.state_dir / 'runner.lock', self.owner,
+                                     stale_seconds=max(3 * self.c.heartbeat_seconds, 60))
+
+    # -- audit and state
+    def audit(self, event, **fields):
+        append_chained(self.audit_path, [{'at': iso(self.clock()), 'worker': self.c.worker_id, 'event': event,
+                                          **fields}])
+
+    def task(self, issue):
+        return self.db.execute('SELECT * FROM tasks WHERE issue=?', (issue,)).fetchone()
+
+    def move(self, issue, state, **fields):
+        row = self.task(issue)
+        old = row['state'] if row else None
+        if old is not None and state != old and state not in TRANSITIONS[old]:
+            raise TaskError(f'task {issue}: transition {old} -> {state} not allowed')
+        fields['updated_at'] = iso(self.clock())
+        if row is None:
+            fields.setdefault('title', '')
+            cols = ['issue', 'state', *fields]
+            self.db.execute(f"INSERT INTO tasks ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                            (issue, state, *fields.values()))
+        else:
+            sets = ', '.join(f'{k}=?' for k in ['state', *fields])
+            self.db.execute(f'UPDATE tasks SET {sets} WHERE issue=?', (state, *fields.values(), issue))
+        if old != state:
+            self.audit('transition', issue=issue, old=old, new=state,
+                       **{k: v for k, v in fields.items() if k in ('spec_sha256', 'last_error', 'attempts')})
+            label = STATE_LABELS.get(state)
+            stale = [l for s, l in STATE_LABELS.items() if s != state]
+            self.gh.labels(issue, add=[label] if label else [], remove=stale if label else [])
+
+    # -- authorization
+    def authorized(self, issue, digest, comments):
+        """True if a valid authorization for exactly ``digest`` exists and no later revocation."""
+        ok = False
+        for c in comments:
+            body = c['body']
+            if RUNNER_MARK in body:
+                continue                                     # runner output is never a control message
+            if c['author'] not in self.c.authorized_actors:
+                continue
+            if _REVOKE.search(body):
+                ok = False
+                continue
+            m = _AUTH.search(body)
+            if not m or m.group(1) != digest:
+                continue
+            if self.c.authorization == 'signed':
+                sig, principal = _SIG.search(body), _PRINCIPAL.search(body)
+                try:
+                    signing.verify(authorization_payload(self.c.repo, issue, digest), sig and sig.group(1),
+                                   principal and principal.group(1), self.c.allowed_signers)
+                except signing.SignatureError as exc:
+                    self.audit('authorization_rejected', issue=issue, reason=str(exc))
+                    continue
+            ok = True
+        return ok
+
+    def revoked(self, comments):
+        last_auth = last_rev = -1
+        for i, c in enumerate(comments):
+            if RUNNER_MARK in c['body'] or c['author'] not in self.c.authorized_actors:
+                continue
+            if _REVOKE.search(c['body']):
+                last_rev = i
+            elif _AUTH.search(c['body']):
+                last_auth = i
+        return last_rev > last_auth
+
+    # -- GitHub claims
+    def active_claims(self, comments):
+        claims, released = [], set()
+        for c in comments:
+            if RUNNER_MARK not in c['body']:
+                continue
+            m = _CLAIM.search(c['body'])
+            if not m:
+                continue
+            d = json.loads(m.group(1))
+            if d.get('release'):
+                released.add(d['claim_id'])
+            else:
+                claims.append(d)
+        t = self.clock()
+        return [d for d in claims if d['claim_id'] not in released and parse_iso(d['lease_expires']) > t]
+
+    def _claim_note(self, issue, claim_id, release=False, text=''):
+        d = {'claim_id': claim_id, 'worker': self.c.worker_id, 'owner': self.owner, 'issue': issue}
+        if release:
+            d['release'] = True
+        else:
+            d['claimed_at'] = iso(self.clock())
+            d['lease_expires'] = iso(self.clock() + timedelta(minutes=self.c.lease_minutes))
+        self.gh.comment(issue, f'<!-- crowdquant-claim {json.dumps(d, sort_keys=True)} -->\n{text}')
+        return d
+
+    # -- sync
+    def sync(self):
+        """Discover tasks and (re)evaluate validity and authorization. Never authorizes anything itself."""
+        for issue in self.gh.tasks(TASK_LABEL):
+            n, row = issue['number'], self.task(issue['number'])
+            if row and row['state'] in ('claimed', 'running', 'done', 'failed', 'cancelled'):
+                continue
+            if row is None:
+                self.move(n, 'discovered', title=issue['title'])
+                row = self.task(n)
+            try:
+                spec = parse_spec(issue['body'])
+                validate_spec(spec, self.c)
+            except TaskError as exc:
+                if row['state'] != 'invalid' or row['last_error'] != str(exc):
+                    self.move(n, 'invalid', last_error=str(exc), spec=None, spec_sha256=None)
+                continue
+            digest = spec_sha256(spec)
+            comments = self.gh.comments(n)
+            if row['spec_sha256'] and row['spec_sha256'] != digest:
+                self.audit('spec_changed', issue=n, old=row['spec_sha256'], new=digest)
+            target = 'authorized' if self.authorized(n, digest, comments) else 'needs_authorization'
+            if row['state'] == 'retry_wait' and target == 'authorized' and row['spec_sha256'] == digest:
+                continue
+            if target != row['state'] or row['spec_sha256'] != digest:
+                self.move(n, target, spec=json.dumps(spec, sort_keys=True), spec_sha256=digest)
+                if target == 'needs_authorization':
+                    self.gh.comment(n, f'Task spec is valid. Awaiting authorization of spec `sha256:{digest}` '
+                                       f'({self.c.authorization} mode). The runner will not start it otherwise.')
+
+    # -- crash recovery
+    def recover(self):
+        """Requeue or fail tasks left claimed or running by a crashed runner.
+
+        Called while holding the process lock, so any claimed or running task owned by
+        another process of this worker belongs to a runner that is gone. Its child
+        process, if still alive, is killed. Tasks of other workers are recovered only
+        when their lease has expired.
+        """
+        t = self.clock()
+        for row in self.db.execute("SELECT * FROM tasks WHERE state IN ('claimed','running')").fetchall():
+            owner = row['lease_owner'] or ''
+            orphan = owner.split(':')[0] == self.c.worker_id and owner != self.owner
+            expired = bool(row['lease_expires']) and parse_iso(row['lease_expires']) <= t
+            if not (orphan or expired):
+                continue
+            if row['pid'] and self._alive(row['pid']):
+                try:
+                    os.killpg(row['pid'], 9)
+                except (ProcessLookupError, PermissionError, OSError):
+                    pass
+            self.move(row['issue'], 'interrupted', last_error='runner stopped during the task (crash or expired '
+                                                              'lease)')
+            self.db.execute("UPDATE runs SET ended_at=?, outcome='interrupted' WHERE issue=? AND attempt=? AND "
+                            "ended_at IS NULL", (iso(t), row['issue'], row['attempts']))
+            self._retry_or_fail(row['issue'], row['attempts'], 'interrupted')
+            (self.c.state_dir / 'locks' / f"task-{row['issue']}.lock").unlink(missing_ok=True)
+            self.audit('recovered', issue=row['issue'], previous_owner=owner)
+
+    @staticmethod
+    def _alive(pid):
+        if not pid or os.name != 'posix':
+            return False
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
+    def _max_attempts(self, issue):
+        spec = json.loads(self.task(issue)['spec'] or '{}')
+        return min(spec.get('budget', {}).get('max_attempts', self.c.max_attempts), self.c.max_attempts)
+
+    def _retry_or_fail(self, issue, attempts, reason):
+        if attempts < self._max_attempts(issue):
+            self.move(issue, 'retry_wait', not_before=iso(self.clock() + timedelta(
+                minutes=self.c.retry_backoff_minutes * attempts)), lease_owner=None, lease_expires=None)
+        else:
+            self.move(issue, 'failed', last_error=f'{reason}; attempt limit reached', lease_owner=None,
+                      lease_expires=None)
+            self.gh.comment(issue, f'Task failed after {attempts} attempt(s): {reason}. Not retried.')
+
+    # -- budgets
+    def budget_left(self):
+        since = iso(self.clock() - timedelta(days=1))
+        runs, cpu = self.db.execute('SELECT COUNT(*), COALESCE(SUM(cpu_seconds), 0) FROM runs WHERE started_at>=?',
+                                    (since,)).fetchone()
+        return runs < self.c.max_runs_per_day and cpu < self.c.max_cpu_hours_per_day * 3600
+
+    # -- selection
+    def runnable(self):
+        t = self.clock()
+        running = [json.loads(r['spec']).get('paths', []) for r in
+                   self.db.execute("SELECT spec FROM tasks WHERE state IN ('claimed','running')").fetchall()]
+        if len(running) >= self.c.max_concurrent:
+            return []
+        out = []
+        for row in self.db.execute("SELECT * FROM tasks WHERE state IN ('authorized','retry_wait') "
+                                   "ORDER BY issue").fetchall():
+            if row['not_before'] and parse_iso(row['not_before']) > t:
+                continue
+            spec = json.loads(row['spec'])
+            if not set(spec.get('requires', [])) <= self.c.capabilities:
+                continue
+            if any(paths_overlap(spec.get('paths', []), p) for p in running):
+                continue
+            out.append(row)
+        return out
+
+    # -- claim and execute
+    def claim(self, row):
+        issue = row['issue']
+        comments = self.gh.comments(issue)
+        if self.revoked(comments) or not self.authorized(issue, row['spec_sha256'], comments):
+            self.move(issue, 'needs_authorization')
+            return None
+        if [c for c in self.active_claims(comments) if c['owner'] != self.owner]:
+            self.audit('claim_skipped', issue=issue, reason='active claim by another worker')
+            return None
+        lock = FileLock(self.c.state_dir / 'locks' / f'task-{issue}.lock', self.owner, self.c.lease_minutes * 60)
+        if not lock.acquire():
+            self.audit('claim_skipped', issue=issue, reason='local task lock held')
+            return None
+        claim_id = f'{self.c.worker_id}-{issue}-{row["attempts"] + 1}-{int(time.time() * 1000)}'
+        mine = self._claim_note(issue, claim_id, text=f'Claimed by `{self.c.worker_id}` (attempt '
+                                                       f'{row["attempts"] + 1}).')
+        # Race resolution: re-read; the earliest active claim wins.
+        active = sorted(self.active_claims(self.gh.comments(issue)), key=lambda d: (d['claimed_at'], d['claim_id']))
+        if active and active[0]['claim_id'] != claim_id:
+            self._claim_note(issue, claim_id, release=True, text='Lost the claim race; released.')
+            lock.release()
+            self.audit('claim_lost', issue=issue)
+            return None
+        self.move(issue, 'claimed', lease_owner=self.owner, lease_expires=mine['lease_expires'])
+        return lock, claim_id
+
+    def execute(self, row, lock, claim_id):
+        issue, spec = row['issue'], json.loads(row['spec'])
+        ex = self.c.executors[spec['executor']]
+        argv = build_argv(ex, spec.get('params', {}))
+        attempt = row['attempts'] + 1
+        budget = spec.get('budget', {})
+        timeout = budget.get('timeout_seconds', self.c.max_timeout_seconds)
+        log_path = self.c.state_dir / 'logs' / f'task-{issue}-attempt-{attempt}.log'
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        cwd = self._worktree(issue, spec) if ex.worktree else self.c.repo_dir
+        started = self.clock()
+        self.db.execute('INSERT OR REPLACE INTO runs (issue, attempt, worker, started_at) VALUES (?,?,?,?)',
+                        (issue, attempt, self.c.worker_id, iso(started)))
+        self.move(issue, 'running', attempts=attempt)
+        self.audit('start', issue=issue, attempt=attempt, argv=argv, cwd=str(cwd), timeout_seconds=timeout)
+        outcome, code = self._run(issue, argv, cwd, log_path, timeout, budget, lock)
+        data = log_path.read_bytes()
+        cpu, rss = self._usage_delta
+        self.db.execute('UPDATE runs SET ended_at=?, exit_code=?, outcome=?, wall_seconds=?, cpu_seconds=?, '
+                        'max_rss_kb=?, log_path=?, log_sha256=? WHERE issue=? AND attempt=?',
+                        (iso(self.clock()), code, outcome, (self.clock() - started).total_seconds(), cpu, rss,
+                         str(log_path), record_hash(data.decode(errors='replace')), issue, attempt))
+        self.audit('end', issue=issue, attempt=attempt, outcome=outcome, exit_code=code, cpu_seconds=cpu)
+        tail = data[-1500:].decode(errors='replace')
+        self._claim_note(issue, claim_id, release=True, text=(
+            f'Attempt {attempt} on `{self.c.worker_id}`: **{outcome}** (exit {code}, CPU {cpu:.1f} s).\n\n'
+            f'```text\n{tail}\n```'))
+        lock.release()
+        if outcome == 'cancelled':
+            self.move(issue, 'cancelled', lease_owner=None, lease_expires=None, last_error='revoked')
+        elif outcome == 'succeeded':
+            self.move(issue, 'done', lease_owner=None, lease_expires=None, last_error=None)
+        else:
+            self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
+            self._retry_or_fail(issue, attempt, outcome)
+        return outcome
+
+    def _worktree(self, issue, spec):
+        path = self.c.state_dir / 'worktrees' / f'task-{issue}'
+        ref = spec.get('base_ref', self.c.base_ref)
+        if not re.fullmatch(r'[\w./-]+', ref) or ref.startswith('-'):
+            raise TaskError('invalid base_ref')
+        subprocess.run(['git', '-C', str(self.c.repo_dir), 'fetch', '--quiet', 'origin'], check=False, timeout=300)
+        if path.exists():
+            subprocess.run(['git', '-C', str(self.c.repo_dir), 'worktree', 'remove', '--force', str(path)],
+                           check=False, timeout=120)
+        subprocess.run(['git', '-C', str(self.c.repo_dir), 'worktree', 'add', '--detach', str(path), ref],
+                       check=True, capture_output=True, timeout=300)
+        return path
+
+    def _limits(self, budget):
+        if os.name != 'posix':
+            return None
+        import resource
+        cpu = budget.get('cpu_seconds', self.c.max_cpu_seconds)
+        mem = budget.get('memory_mb', self.c.max_memory_mb) * 1024 * 1024
+
+        def apply():
+            os.setsid() if hasattr(os, 'setsid') else None
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 5))
+            for name in ('RLIMIT_AS', 'RLIMIT_DATA'):
+                try:
+                    resource.setrlimit(getattr(resource, name), (mem, mem))
+                except (ValueError, OSError, AttributeError):
+                    pass                                     # not enforced on every platform (macOS); documented
+        return apply
+
+    def _run(self, issue, argv, cwd, log_path, timeout, budget, lock):
+        before = self._children_usage()
+        env = {k: v for k, v in os.environ.items() if k in ('PATH', 'HOME', 'LANG', 'SYSTEMROOT', 'TEMP', 'TMP',
+                                                             'USERPROFILE', 'PYTHONPATH')}
+        env['CROWDQUANT_TASK'] = str(issue)
+        outcome, code = 'failed', None
+        with open(log_path, 'wb') as log:
+            proc = subprocess.Popen(argv, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                    env=env, preexec_fn=self._limits(budget))
+            self.db.execute('UPDATE tasks SET pid=? WHERE issue=?', (proc.pid, issue))
+            deadline = time.monotonic() + timeout
+            last_beat = last_check = time.monotonic()
+            while True:
+                try:
+                    code = proc.wait(timeout=min(1.0, self.c.heartbeat_seconds))
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                t = time.monotonic()
+                if t > deadline:
+                    self._kill(proc)
+                    outcome, code = 'timeout', proc.wait()
+                    break
+                if log.tell() > self.c.max_output_bytes:
+                    self._kill(proc)
+                    outcome, code = 'output_limit', proc.wait()
+                    break
+                if t - last_beat >= self.c.heartbeat_seconds:
+                    lock.heartbeat()
+                    self.process_lock.heartbeat()
+                    self.db.execute('UPDATE tasks SET lease_expires=? WHERE issue=?',
+                                    (iso(self.clock() + timedelta(minutes=self.c.lease_minutes)), issue))
+                    last_beat = t
+                if t - last_check >= 60:
+                    last_check = t
+                    if self.revoked(self.gh.comments(issue)):
+                        self._kill(proc)
+                        outcome, code = 'cancelled', proc.wait()
+                        break
+        if outcome == 'failed' and code == 0:
+            outcome = 'succeeded'
+        if os.name == 'posix' and code is not None and code < 0 and outcome == 'failed':
+            outcome = 'resource_limit' if -code in (24, 9) else 'failed'      # SIGXCPU or SIGKILL
+        after = self._children_usage()
+        self._usage_delta = (max(0.0, after[0] - before[0]), after[1])
+        if outcome not in ('succeeded', 'cancelled'):
+            with open(log_path, 'ab') as log:
+                log.write(f'\n[runner] outcome={outcome} exit={code}\n'.encode())
+        return outcome, code
+
+    @staticmethod
+    def _children_usage():
+        if os.name != 'posix':
+            return (0.0, 0)
+        import resource
+        u = resource.getrusage(resource.RUSAGE_CHILDREN)
+        rss = u.ru_maxrss // 1024 if sys.platform == 'darwin' else u.ru_maxrss      # bytes on macOS, KiB on Linux
+        return (u.ru_utime + u.ru_stime, rss)
+
+    @staticmethod
+    def _kill(proc):
+        try:
+            if os.name == 'posix':
+                os.killpg(proc.pid, 9)
+            else:
+                proc.kill()
+        except (ProcessLookupError, PermissionError, OSError):
+            proc.kill()
+
+    # -- one pass
+    def run_once(self):
+        if not self.process_lock.acquire():
+            raise TaskError(f'another runner holds {self.process_lock.path}')
+        try:
+            self.audit('pass_start')
+            self.recover()
+            self.sync()
+            ran = []
+            if not self.budget_left():
+                self.audit('budget_exhausted')
+                return ran
+            for row in self.runnable():
+                claimed = self.claim(row)
+                if claimed:
+                    ran.append((row['issue'], self.execute(self.task(row['issue']), *claimed)))
+                    break                                     # one task per pass keeps budgets simple
+            return ran
+        finally:
+            self.process_lock.release()
+
+    def export(self):
+        """Task states for status/tasks.json (no logs, no paths outside the repository)."""
+        rows = self.db.execute('SELECT issue, title, state, attempts, spec_sha256, last_error, updated_at '
+                               'FROM tasks ORDER BY issue').fetchall()
+        return [dict(r) for r in rows]
+
+
+def verify_audit(path):
+    rows, head = read_chained(path)
+    return {'events': len(rows), 'head_sha256': head}

@@ -1,0 +1,6 @@
+{
+ "kind": "tasks",
+ "schema": "crowdquant.status/1",
+ "source": "runner export (python -m ops status --tasks-from-runner)",
+ "tasks": []
+}

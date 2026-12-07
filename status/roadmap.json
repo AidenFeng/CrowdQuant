@@ -1,0 +1,23 @@
+{
+ "schema": "crowdquant.status/1",
+ "kind": "roadmap",
+ "as_of": "2026-12-07",
+ "current_phase": "1.1",
+ "phases": [
+  {"id": "0", "title": "Market structure and data feasibility", "status": "in_progress",
+   "exit_gate": "Data collection and permitted uses established; not met", "issues": [1, 2, 3, 4, 5, 6, 7]},
+  {"id": "1", "title": "Offline research infrastructure", "status": "in_review",
+   "exit_gate": "PR #19 merged by a human", "pull_requests": [19]},
+  {"id": "1.1", "title": "Research integrity: evaluation, comparison statistics, evidence binding", "status": "in_review",
+   "issues": [20, 22, 24], "pull_requests": [26, 27, 28],
+   "exit_gate": "PRs #26 to #28 reviewed and merged by a human"},
+  {"id": "1.2", "title": "Autonomous development infrastructure and optional GPU worker", "status": "in_progress",
+   "issues": [], "pull_requests": [],
+   "exit_gate": "Runner dry run on the Mac mini; approver key configured by a human; GPU benchmark run on the Windows worker"},
+  {"id": "2", "title": "Baselines and empirical microstructure", "status": "blocked",
+   "blocked_by": "Phase 0 exit gate; issues #4, #9 and #8 or #11", "issues": [16],
+   "exit_gate": "First empirical experiment registered before results (H011)"}
+ ],
+ "open_engineering": [9, 10, 13, 14, 15, 17, 18, 21, 23, 25],
+ "stacked_pull_requests": "Each Phase 1.1 and 1.2 pull request is based on the previous branch; review and merge in order after #19."
+}

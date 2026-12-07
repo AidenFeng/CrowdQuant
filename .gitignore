@@ -12,3 +12,4 @@ data/*
 artifacts/*
 !artifacts/README.md
 .claude/settings.local.json
+ops/runner.local.toml

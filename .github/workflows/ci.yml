@@ -19,6 +19,7 @@ jobs:
       - name: Registry heads, append-only history and artifacts
         run: python -m crowdquant.integrity check ${{ github.base_ref && format('--since origin/{0}', github.base_ref) || '' }}
       - run: python docs/assets/diagrams/build.py --check
+      - run: python -m ops status --check
       - run: python -m crowdquant demo
       - run: python -m crowdquant research --input data/synthetic.csv
       - run: python -m crowdquant evaluate --input data/synthetic.csv --holdout-events 6

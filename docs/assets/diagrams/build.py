@@ -70,6 +70,8 @@ ICONS = {
     'file-lock': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><rect x="9" y="13" width="6" height="5" rx="1"/><path d="M10.5 13v-1.5a1.5 1.5 0 0 1 3 0V13"/>',
     'play': '<path d="M7 4.5v15l12-7.5z"/>',
     'filter': '<path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/>',
+    'cpu': '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6"/><path d="M15 2.5V6"/><path d="M9 18v3.5"/><path d="M15 18v3.5"/><path d="M2.5 9H6"/><path d="M2.5 15H6"/><path d="M18 9h3.5"/><path d="M18 15h3.5"/>',
+    'pull': '<circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V9.5a3 3 0 0 0-3-3h-4"/><path d="m13.5 4-2.5 2.5 2.5 2.5"/>',
     'pen': '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
 }
 
@@ -449,8 +451,57 @@ def lifecycle():
         'Synthetic and manual-observation models are never eligible.')
 
 
+def devinfra():
+    lane_gap, top = 28, 112
+    W, H = W_CANVAS, top + 64 + 4 * CH + 3 * GAP + 20 + 84
+    lane_w = (W - 2 * MARGIN - 3 * lane_gap) // 4
+    lanes_x = [MARGIN + i * (lane_w + lane_gap) for i in range(4)]
+    CW = lane_w - 16
+    labels = [('People and planners', 'Decide, specify, review'), ('GitHub', 'The only coordination channel'),
+              ('Mac mini task runner', 'ops/taskrunner.py, local state'), ('Compute workers', 'Claim by capability')]
+    cols = [
+        [('human', 'user-check', 'Researcher', 'Authorizes task specs, signs approvals and merges pull requests.', 'implemented', 'Human only'),
+         ('chatgpt', 'eye', 'ChatGPT planner', 'Reads status JSON; drafts issues and task specs. Cannot authorize.', 'implemented', 'Via GitHub'),
+         ('claude', 'pen', 'Claude Code sessions', 'Implements focused pull requests on branches. Never merges.', 'implemented', 'Via GitHub'),
+         ('keys', 'lock', 'Approver SSH key', 'Touch- or passphrase-protected; no agent can use it. Not set up yet.', 'proposed', None)],
+        [('issues', 'list', 'Issues as task queue', 'agent:task label, fenced task spec, /authorize sha256 comment.', 'implemented', None),
+         ('claims', 'clock', 'Claim comments', 'Lease with expiry; the earliest active claim wins.', 'implemented', None),
+         ('prs', 'pull', 'Pull requests and CI', 'One focused change each; tests, integrity and status checks.', 'implemented', None),
+         ('status', 'chart', 'Status files', 'Project, roadmap, experiments and task lifecycle JSON.', 'implemented', None)],
+        [('state', 'history', 'Task state machine', 'SQLite tasks and runs; retries with backoff; crash recovery.', 'implemented', None),
+         ('locks', 'lock', 'Locks and leases', 'One runner per state directory; O_EXCL task locks with heartbeat.', 'implemented', None),
+         ('execs', 'filter', 'Executor allowlist', 'Typed argv templates, no shell; timeouts, rlimits, daily budgets.', 'implemented', None),
+         ('audit', 'layers', 'Audit log', 'Hash-chained JSONL of every transition and run.', 'implemented', None)],
+        [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu.', 'implemented', None),
+         ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; same runner with capability gpu. Not yet run there.', 'proposed', None),
+         ('cc_exec', 'ban', 'Claude Code executor', 'Off by default; would push branches only, never merge.', 'disabled', None),
+         ('nas', 'ban', 'NAS or shared storage', 'Not used, discovered or mounted. No shared database or broker.', 'disabled', None)],
+    ]
+    body = [header('Development infrastructure', f'Task authorization, claiming and execution · as of {AS_OF}')]
+    rows_y = [top + 64 + i * (CH + GAP) for i in range(4)]
+    lane_h = 64 + 4 * CH + 3 * GAP + 20
+    for (label, note), lx in zip(labels, lanes_x):
+        body.append(lane({'x': lx, 'y': top, 'w': lane_w, 'h': lane_h, 'label': label, 'note': note}))
+    for col, lx in zip(cols, lanes_x):
+        for (nid, ic, title, desc, status, chip), y in zip(col, rows_y):
+            n = {'id': nid, 'x': lx + 8, 'y': y, 'w': CW, 'h': CH, 'icon': ic, 'title': title, 'desc': desc,
+                 'status': status}
+            if chip:
+                n['chip'] = chip
+            body.append(card(n))
+    mid = top + 37
+    for a, b in zip(lanes_x, lanes_x[1:]):
+        body.append(connector([(a + lane_w, mid), (b, mid)]))
+    body.append(legend(MARGIN, H - 34))
+    body.append(text(W - MARGIN, H - 34, 'Nothing runs without a human /authorize of the exact spec hash', 12, 400,
+                     'subtle', anchor='end'))
+    return W, H, '\n'.join(body), 'CrowdQuant development infrastructure', (
+        'Four lanes: people and planners, GitHub, the Mac mini task runner, and compute workers. '
+        'The Windows GPU worker and approver key are proposed; the Claude Code executor and any NAS are disabled.')
+
+
 DIAGRAMS = {'architecture': architecture, 'data-pipeline': pipeline, 'research-workflow': workflow,
-            'model-lifecycle': lifecycle}
+            'model-lifecycle': lifecycle, 'dev-infrastructure': devinfra}
 
 
 def render_all():
