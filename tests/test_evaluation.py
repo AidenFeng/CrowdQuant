@@ -16,9 +16,11 @@ def shift(q, delta):
 
 class ReproducibilityTests(unittest.TestCase):
     def test_v0_and_exp0001_unchanged(self):
+        # EXP-0001 reports 4.6947 and 3.0294. Last-bit differences between platform math libraries (macOS vs
+        # Linux log1p) are tolerated; anything larger than 1e-9 is a change to V0.
         r = research.evaluate(generate(36, 42))
-        self.assertEqual(r['mae']['persistence'], 4.694696969696969)
-        self.assertEqual(r['mae']['ridge'], 3.029353632139609)
+        self.assertAlmostEqual(r['mae']['persistence'], 4.694696969696969, delta=1e-9)
+        self.assertAlmostEqual(r['mae']['ridge'], 3.029353632139609, delta=1e-9)
 
     def test_generate_unchanged_by_new_generator(self):
         self.assertEqual([q.ask for q in generate(3)][:5], [q.ask for q in generate(3)][:5])
