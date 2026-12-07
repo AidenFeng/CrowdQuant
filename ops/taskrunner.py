@@ -5,15 +5,21 @@ between machines (no NAS, no message broker, no shared database).
 
 Lifecycle (status/task_lifecycle.json): an issue labeled ``agent:task`` carries a
 fenced ``task`` JSON spec. It runs only after explicit authorization of that exact
-spec hash (``/authorize sha256:<hash>`` comment, SSH-signed in the default
-``signed`` mode). Editing the spec voids the authorization.
+spec hash (``/authorize sha256:<digest>`` comment, SSH-signed in the default
+``signed`` mode). The digest binds the spec, the immutable commit the task runs
+(``commit``, a full SHA), the executor definition and the runner policy, so a
+moved ref, an edited spec, a changed executor or a changed policy all void it.
+The checkout is verified before execution and the task fails closed on mismatch.
 
 Safety properties, each tested in tests/test_taskrunner.py:
 
 * Authorization: never inferred; never written by the runner; tied to the spec hash.
 * No overlapping work: one runner process per state directory (lock file),
   per-task O_EXCL lock files, a GitHub claim comment with a lease (earliest
-  active claim wins), and path-scope conflicts between running tasks.
+  active claim wins) that is renewed while the task runs, a clock-skew margin,
+  fencing (the task is killed before its last renewed lease could expire), and
+  path-scope conflicts. ``multi_worker = false`` (default) refuses any task that
+  another worker has ever claimed.
 * Executors are an allowlist of argv templates with typed parameters; no shell.
   The Claude Code executor is disabled unless enabled in the configuration.
 * Budgets: attempts, wall-clock timeout, CPU seconds and memory (POSIX rlimits),
@@ -37,7 +43,11 @@ import tomllib
 from crowdquant import signing
 from crowdquant.chain import append_chained, read_chained
 from crowdquant.evidence import record_hash
-from .github import RUNNER_MARK
+from .github import RUNNER_MARK, GitHubError
+
+POLICY_VERSION = 'crowdquant.runner.policy/2'
+ENV_ALLOWLIST = ('PATH', 'HOME', 'LANG', 'SYSTEMROOT', 'TEMP', 'TMP', 'USERPROFILE')
+_SHA = re.compile(r'[0-9a-f]{40}')
 
 TASK_LABEL = 'agent:task'
 STATE_LABELS = {'claimed': 'agent:claimed', 'running': 'agent:running', 'done': 'agent:done',
@@ -111,7 +121,10 @@ class Config:
     max_output_bytes: int = 1_000_000
     max_runs_per_day: int = 20
     max_cpu_hours_per_day: float = 4.0
-    base_ref: str = 'origin/main'
+    reviewed_ref: str = 'origin/main'           # a pinned commit must be an ancestor of this ref
+    require_reviewed_commit: bool = True
+    max_clock_skew_seconds: int = 300           # remote leases count as active this long past their expiry
+    multi_worker: bool = False                  # single-worker operation until multi-worker leasing is proven
     repo_dir: Path = Path('.')
 
 
@@ -126,11 +139,20 @@ def load_config(path, worker_id=None, state_dir=None):
     raw['capabilities'] = frozenset(worker.get('capabilities', ()))
     raw['state_dir'] = Path(os.path.expanduser(state_dir or raw.get('state_dir', '~/.crowdquant/runner')))
     raw['authorized_actors'] = tuple(raw.get('authorized_actors', ()))
+    if 'base_ref' in raw:
+        raise TaskError('base_ref was removed: tasks pin an immutable commit; set reviewed_ref instead')
     for key in ('allowed_signers', 'repo_dir'):
         if key in raw:
-            raw[key] = Path(raw[key])
+            raw[key] = Path(os.path.expanduser(str(raw[key])))
     if raw.get('authorization', 'signed') not in ('signed', 'comment'):
         raise TaskError("authorization must be 'signed' or 'comment'")
+    unbound = [n for n, e in execs.items() if not e.worktree]
+    if unbound:
+        raise TaskError(f'executors {unbound} must run in a worktree so the authorization binds a commit')
+    repo = Path(raw.get('repo_dir', Path('.'))).resolve()
+    signers = Path(raw.get('allowed_signers', signing.DEFAULT_ALLOWED_SIGNERS)).expanduser().resolve()
+    if signers == repo or repo in signers.parents:
+        raise TaskError('allowed_signers for the runner must live outside the repository, which agents edit')
     return Config(executors=execs, **raw)
 
 
@@ -145,7 +167,7 @@ def parse_spec(body):
         raise TaskError(f'task block is not JSON: {exc.msg}') from None
     if not isinstance(spec, dict) or not isinstance(spec.get('executor'), str):
         raise TaskError('task spec needs an "executor"')
-    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'base_ref'}
+    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'commit'}
     if set(spec) - allowed:
         raise TaskError(f'unknown spec fields {sorted(set(spec) - allowed)}')
     return spec
@@ -155,8 +177,30 @@ def spec_sha256(spec):
     return record_hash(spec)
 
 
-def authorization_payload(repo, issue, digest):
-    return {'action': 'authorize_task', 'repo': repo, 'issue': issue, 'spec_sha256': digest}
+def executor_sha256(ex):
+    return record_hash({'name': ex.name, 'argv': list(ex.argv), 'params': ex.params, 'enabled': ex.enabled,
+                        'worktree': ex.worktree})
+
+
+def policy_sha256(c):
+    """Everything in the runner configuration that changes what an authorized task may do."""
+    return record_hash({'policy_version': POLICY_VERSION, 'authorization': c.authorization,
+                        'reviewed_ref': c.reviewed_ref, 'require_reviewed_commit': c.require_reviewed_commit,
+                        'env_allowlist': list(ENV_ALLOWLIST), 'max_timeout_seconds': c.max_timeout_seconds,
+                        'max_cpu_seconds': c.max_cpu_seconds, 'max_memory_mb': c.max_memory_mb,
+                        'max_output_bytes': c.max_output_bytes, 'max_attempts': c.max_attempts})
+
+
+def authorization_payload(config, issue, spec):
+    """What a human authorizes (and signs in signed mode). Its hash is the /authorize digest."""
+    ex = config.executors.get(spec.get('executor'))
+    return {'action': 'authorize_task', 'repo': config.repo, 'issue': issue, 'spec_sha256': spec_sha256(spec),
+            'commit': spec.get('commit'), 'executor_sha256': executor_sha256(ex) if ex else None,
+            'policy_sha256': policy_sha256(config)}
+
+
+def authorization_digest(config, issue, spec):
+    return record_hash(authorization_payload(config, issue, spec))
 
 
 def _check_param(kind, value):
@@ -204,6 +248,12 @@ def validate_spec(spec, config):
         raise TaskError(f"executor {spec['executor']!r} is not in the allowlist")
     if not ex.enabled:
         raise TaskError(f'executor {ex.name} is disabled by configuration')
+    commit = spec.get('commit')
+    if ex.worktree and not (isinstance(commit, str) and _SHA.fullmatch(commit)):
+        raise TaskError('commit must be a full 40-character lowercase commit SHA (refs and short SHAs are mutable '
+                        'or ambiguous)')
+    if not ex.worktree and commit is not None:
+        raise TaskError(f'executor {ex.name} does not run in a worktree and cannot pin a commit')
     build_argv(ex, spec.get('params', {}))
     paths = spec.get('paths', [])
     if not isinstance(paths, list) or not all(isinstance(p, str) and p for p in paths):
@@ -292,7 +342,7 @@ class FileLock:
 # ------------------------------------------------------------------- state
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS tasks (
-  issue INTEGER PRIMARY KEY, title TEXT, spec TEXT, spec_sha256 TEXT, state TEXT NOT NULL,
+  issue INTEGER PRIMARY KEY, title TEXT, spec TEXT, auth_sha256 TEXT, state TEXT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0, not_before TEXT, lease_owner TEXT, lease_expires TEXT,
   pid INTEGER, last_error TEXT, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs (
@@ -338,15 +388,15 @@ class Runner:
             self.db.execute(f'UPDATE tasks SET {sets} WHERE issue=?', (state, *fields.values(), issue))
         if old != state:
             self.audit('transition', issue=issue, old=old, new=state,
-                       **{k: v for k, v in fields.items() if k in ('spec_sha256', 'last_error', 'attempts')})
+                       **{k: v for k, v in fields.items() if k in ('auth_sha256', 'last_error', 'attempts')})
             label = STATE_LABELS.get(state)
             stale = [l for s, l in STATE_LABELS.items() if s != state]
             self.gh.labels(issue, add=[label] if label else [], remove=stale if label else [])
 
     # -- authorization
-    def authorized(self, issue, digest, comments):
-        """True if a valid authorization for exactly ``digest`` exists and no later revocation."""
-        ok = False
+    def authorized(self, issue, payload, comments):
+        """True if a valid authorization of exactly this payload exists and no later revocation."""
+        digest, ok = record_hash(payload), False
         for c in comments:
             body = c['body']
             if RUNNER_MARK in body:
@@ -362,7 +412,7 @@ class Runner:
             if self.c.authorization == 'signed':
                 sig, principal = _SIG.search(body), _PRINCIPAL.search(body)
                 try:
-                    signing.verify(authorization_payload(self.c.repo, issue, digest), sig and sig.group(1),
+                    signing.verify(payload, sig and sig.group(1),
                                    principal and principal.group(1), self.c.allowed_signers)
                 except signing.SignatureError as exc:
                     self.audit('authorization_rejected', issue=issue, reason=str(exc))
@@ -382,28 +432,38 @@ class Runner:
         return last_rev > last_auth
 
     # -- GitHub claims
-    def active_claims(self, comments):
-        claims, released = [], set()
+    @staticmethod
+    def claim_notes(comments):
+        out = []
         for c in comments:
-            if RUNNER_MARK not in c['body']:
-                continue
-            m = _CLAIM.search(c['body'])
-            if not m:
-                continue
-            d = json.loads(m.group(1))
-            if d.get('release'):
-                released.add(d['claim_id'])
-            else:
-                claims.append(d)
-        t = self.clock()
-        return [d for d in claims if d['claim_id'] not in released and parse_iso(d['lease_expires']) > t]
+            m = _CLAIM.search(c['body']) if RUNNER_MARK in c['body'] else None
+            if m:
+                out.append(json.loads(m.group(1)))
+        return out
 
-    def _claim_note(self, issue, claim_id, release=False, text=''):
+    def active_claims(self, comments):
+        """Claims not released whose latest lease (claim or renewal) has not expired, allowing for clock skew."""
+        claims, expiry, released = {}, {}, set()
+        for d in self.claim_notes(comments):
+            cid = d['claim_id']
+            if d.get('release'):
+                released.add(cid)
+                continue
+            if not d.get('renew'):
+                claims.setdefault(cid, d)
+            if cid in claims:
+                when = parse_iso(d['lease_expires'])
+                expiry[cid] = max(expiry.get(cid, when), when)
+        horizon = self.clock() - timedelta(seconds=self.c.max_clock_skew_seconds)
+        return [{**d, 'lease_expires': iso(expiry[cid])} for cid, d in claims.items()
+                if cid not in released and expiry[cid] > horizon]
+
+    def _claim_note(self, issue, claim_id, release=False, text='', renew=False):
         d = {'claim_id': claim_id, 'worker': self.c.worker_id, 'owner': self.owner, 'issue': issue}
         if release:
             d['release'] = True
         else:
-            d['claimed_at'] = iso(self.clock())
+            d['renew' if renew else 'claimed_at'] = True if renew else iso(self.clock())
             d['lease_expires'] = iso(self.clock() + timedelta(minutes=self.c.lease_minutes))
         self.gh.comment(issue, f'<!-- crowdquant-claim {json.dumps(d, sort_keys=True)} -->\n{text}')
         return d
@@ -423,20 +483,23 @@ class Runner:
                 validate_spec(spec, self.c)
             except TaskError as exc:
                 if row['state'] != 'invalid' or row['last_error'] != str(exc):
-                    self.move(n, 'invalid', last_error=str(exc), spec=None, spec_sha256=None)
+                    self.move(n, 'invalid', last_error=str(exc), spec=None, auth_sha256=None)
                 continue
-            digest = spec_sha256(spec)
+            payload = authorization_payload(self.c, n, spec)
+            digest = record_hash(payload)
             comments = self.gh.comments(n)
-            if row['spec_sha256'] and row['spec_sha256'] != digest:
-                self.audit('spec_changed', issue=n, old=row['spec_sha256'], new=digest)
-            target = 'authorized' if self.authorized(n, digest, comments) else 'needs_authorization'
-            if row['state'] == 'retry_wait' and target == 'authorized' and row['spec_sha256'] == digest:
+            if row['auth_sha256'] and row['auth_sha256'] != digest:
+                self.audit('authorization_subject_changed', issue=n, old=row['auth_sha256'], new=digest)
+            target = 'authorized' if self.authorized(n, payload, comments) else 'needs_authorization'
+            if row['state'] == 'retry_wait' and target == 'authorized' and row['auth_sha256'] == digest:
                 continue
-            if target != row['state'] or row['spec_sha256'] != digest:
-                self.move(n, target, spec=json.dumps(spec, sort_keys=True), spec_sha256=digest)
+            if target != row['state'] or row['auth_sha256'] != digest:
+                self.move(n, target, spec=json.dumps(spec, sort_keys=True), auth_sha256=digest)
                 if target == 'needs_authorization':
-                    self.gh.comment(n, f'Task spec is valid. Awaiting authorization of spec `sha256:{digest}` '
-                                       f'({self.c.authorization} mode). The runner will not start it otherwise.')
+                    self.gh.comment(n, f'Task spec is valid. Awaiting `/authorize sha256:{digest}` '
+                                       f'({self.c.authorization} mode). The digest covers:\n\n```json\n'
+                                       f'{json.dumps(payload, indent=1, sort_keys=True)}\n```\n'
+                                       'The runner will not start the task otherwise.')
 
     # -- crash recovery
     def recover(self):
@@ -455,8 +518,14 @@ class Runner:
             if not (orphan or expired):
                 continue
             if row['pid'] and self._alive(row['pid']):
+                # Tasks run as session leaders (setsid), so their pid is their process group id. A reused pid
+                # belonging to an unrelated process is almost never a group leader; skip it if it is not.
                 try:
-                    os.killpg(row['pid'], 9)
+                    if os.getpgid(row['pid']) == row['pid']:
+                        os.killpg(row['pid'], 9)
+                    else:
+                        self.audit('orphan_not_killed', issue=row['issue'], pid=row['pid'],
+                                   reason='pid is not a process group leader (possible pid reuse)')
                 except (ProcessLookupError, PermissionError, OSError):
                     pass
             self.move(row['issue'], 'interrupted', last_error='runner stopped during the task (crash or expired '
@@ -522,31 +591,48 @@ class Runner:
     # -- claim and execute
     def claim(self, row):
         issue = row['issue']
-        comments = self.gh.comments(issue)
-        if self.revoked(comments) or not self.authorized(issue, row['spec_sha256'], comments):
+        try:
+            comments = self.gh.comments(issue)
+        except GitHubError as exc:
+            self.audit('claim_skipped', issue=issue, reason=f'GitHub unavailable: {exc}')
+            return None
+        payload = authorization_payload(self.c, issue, json.loads(row['spec']))
+        if record_hash(payload) != row['auth_sha256'] or self.revoked(comments) or \
+                not self.authorized(issue, payload, comments):
             self.move(issue, 'needs_authorization')
             return None
         if [c for c in self.active_claims(comments) if c['owner'] != self.owner]:
             self.audit('claim_skipped', issue=issue, reason='active claim by another worker')
+            return None
+        if not self.c.multi_worker and any(d['worker'] != self.c.worker_id for d in self.claim_notes(comments)):
+            self.audit('claim_skipped', issue=issue, reason='another worker has claimed this task; multi_worker is off')
             return None
         lock = FileLock(self.c.state_dir / 'locks' / f'task-{issue}.lock', self.owner, self.c.lease_minutes * 60)
         if not lock.acquire():
             self.audit('claim_skipped', issue=issue, reason='local task lock held')
             return None
         claim_id = f'{self.c.worker_id}-{issue}-{row["attempts"] + 1}-{int(time.time() * 1000)}'
-        mine = self._claim_note(issue, claim_id, text=f'Claimed by `{self.c.worker_id}` (attempt '
-                                                       f'{row["attempts"] + 1}).')
-        # Race resolution: re-read; the earliest active claim wins.
-        active = sorted(self.active_claims(self.gh.comments(issue)), key=lambda d: (d['claimed_at'], d['claim_id']))
+        try:
+            mine = self._claim_note(issue, claim_id, text=f'Claimed by `{self.c.worker_id}` (attempt '
+                                                           f'{row["attempts"] + 1}).')
+            # Race resolution: re-read; the earliest active claim wins.
+            active = sorted(self.active_claims(self.gh.comments(issue)),
+                            key=lambda d: (d['claimed_at'], d['claim_id']))
+        except GitHubError as exc:
+            # Ambiguous: the claim may or may not exist remotely. Do not run. A claim that did land blocks
+            # other workers until its lease expires, which errs toward no overlap.
+            lock.release()
+            self.audit('claim_error', issue=issue, claim_id=claim_id, reason=str(exc))
+            return None
         if active and active[0]['claim_id'] != claim_id:
             self._claim_note(issue, claim_id, release=True, text='Lost the claim race; released.')
             lock.release()
             self.audit('claim_lost', issue=issue)
             return None
         self.move(issue, 'claimed', lease_owner=self.owner, lease_expires=mine['lease_expires'])
-        return lock, claim_id
+        return lock, claim_id, parse_iso(mine['lease_expires'])
 
-    def execute(self, row, lock, claim_id):
+    def execute(self, row, lock, claim_id, lease_expires):
         issue, spec = row['issue'], json.loads(row['spec'])
         ex = self.c.executors[spec['executor']]
         argv = build_argv(ex, spec.get('params', {}))
@@ -555,13 +641,22 @@ class Runner:
         timeout = budget.get('timeout_seconds', self.c.max_timeout_seconds)
         log_path = self.c.state_dir / 'logs' / f'task-{issue}-attempt-{attempt}.log'
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        cwd = self._worktree(issue, spec) if ex.worktree else self.c.repo_dir
+        try:
+            cwd = self._worktree(issue, spec) if ex.worktree else self.c.repo_dir
+        except (TaskError, subprocess.SubprocessError, OSError) as exc:
+            self.audit('revision_rejected', issue=issue, reason=str(exc))
+            self._claim_note(issue, claim_id, release=True, text=f'Not run: revision check failed ({exc}).')
+            lock.release()
+            self.move(issue, 'running', attempts=attempt)
+            self.move(issue, 'failed', last_error=f'revision_rejected: {exc}', lease_owner=None, lease_expires=None)
+            return 'revision_rejected'
         started = self.clock()
         self.db.execute('INSERT OR REPLACE INTO runs (issue, attempt, worker, started_at) VALUES (?,?,?,?)',
                         (issue, attempt, self.c.worker_id, iso(started)))
         self.move(issue, 'running', attempts=attempt)
         self.audit('start', issue=issue, attempt=attempt, argv=argv, cwd=str(cwd), timeout_seconds=timeout)
-        outcome, code = self._run(issue, argv, cwd, log_path, timeout, budget, lock)
+        outcome, code = self._run(issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires,
+                                  spec.get('commit'))
         data = log_path.read_bytes()
         cpu, rss = self._usage_delta
         self.db.execute('UPDATE runs SET ended_at=?, exit_code=?, outcome=?, wall_seconds=?, cpu_seconds=?, '
@@ -574,26 +669,42 @@ class Runner:
             f'Attempt {attempt} on `{self.c.worker_id}`: **{outcome}** (exit {code}, CPU {cpu:.1f} s).\n\n'
             f'```text\n{tail}\n```'))
         lock.release()
-        if outcome == 'cancelled':
+        if outcome == 'lease_lost':
+            self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
+            self._retry_or_fail(issue, attempt, outcome)
+        elif outcome == 'cancelled':
             self.move(issue, 'cancelled', lease_owner=None, lease_expires=None, last_error='revoked')
         elif outcome == 'succeeded':
             self.move(issue, 'done', lease_owner=None, lease_expires=None, last_error=None)
-        else:
+        elif outcome != 'lease_lost':
             self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
             self._retry_or_fail(issue, attempt, outcome)
         return outcome
 
+    def _git(self, *args, cwd=None, check=True):
+        proc = subprocess.run(['git', '-C', str(cwd or self.c.repo_dir), *args], capture_output=True, text=True,
+                              timeout=300)
+        if check and proc.returncode:
+            raise TaskError(f'git {args[0]} failed: {proc.stderr.strip()[:300]}')
+        return proc
+
     def _worktree(self, issue, spec):
+        """Check out exactly the authorized commit in a fresh worktree, or raise (fail closed)."""
+        commit = spec['commit']
         path = self.c.state_dir / 'worktrees' / f'task-{issue}'
-        ref = spec.get('base_ref', self.c.base_ref)
-        if not re.fullmatch(r'[\w./-]+', ref) or ref.startswith('-'):
-            raise TaskError('invalid base_ref')
-        subprocess.run(['git', '-C', str(self.c.repo_dir), 'fetch', '--quiet', 'origin'], check=False, timeout=300)
+        self._git('fetch', '--quiet', 'origin', check=False)
+        if self._git('cat-file', '-e', f'{commit}^{{commit}}', check=False).returncode:
+            raise TaskError(f'commit {commit} is not available locally after fetch')
+        if self.c.require_reviewed_commit and \
+                self._git('merge-base', '--is-ancestor', commit, self.c.reviewed_ref, check=False).returncode:
+            raise TaskError(f'commit {commit} is not contained in {self.c.reviewed_ref}')
         if path.exists():
-            subprocess.run(['git', '-C', str(self.c.repo_dir), 'worktree', 'remove', '--force', str(path)],
-                           check=False, timeout=120)
-        subprocess.run(['git', '-C', str(self.c.repo_dir), 'worktree', 'add', '--detach', str(path), ref],
-                       check=True, capture_output=True, timeout=300)
+            self._git('worktree', 'remove', '--force', str(path), check=False)
+        self._git('worktree', 'add', '--detach', str(path), commit)
+        head = self._git('rev-parse', 'HEAD', cwd=path).stdout.strip()
+        dirty = self._git('status', '--porcelain', '--untracked-files=all', cwd=path).stdout.strip()
+        if head != commit or dirty:
+            raise TaskError(f'checkout mismatch: HEAD {head}, expected {commit}' + (' (dirty)' if dirty else ''))
         return path
 
     def _limits(self, budget):
@@ -613,18 +724,24 @@ class Runner:
                     pass                                     # not enforced on every platform (macOS); documented
         return apply
 
-    def _run(self, issue, argv, cwd, log_path, timeout, budget, lock):
+    def _run(self, issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires, commit):
         before = self._children_usage()
-        env = {k: v for k, v in os.environ.items() if k in ('PATH', 'HOME', 'LANG', 'SYSTEMROOT', 'TEMP', 'TMP',
-                                                             'USERPROFILE', 'PYTHONPATH')}
+        env = {k: v for k, v in os.environ.items() if k in ENV_ALLOWLIST}
         env['CROWDQUANT_TASK'] = str(issue)
+        # Imports must come from the pinned checkout, not from the runner's own installation.
+        env['PYTHONPATH'] = str(Path(cwd).resolve())
+        if commit:
+            env['CROWDQUANT_COMMIT'] = commit
+        renew_every = self.c.lease_minutes * 60 / 3
+        fence_margin = renew_every / 2
+        remote_expiry = lease_expires
         outcome, code = 'failed', None
         with open(log_path, 'wb') as log:
             proc = subprocess.Popen(argv, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                     env=env, preexec_fn=self._limits(budget))
             self.db.execute('UPDATE tasks SET pid=? WHERE issue=?', (proc.pid, issue))
             deadline = time.monotonic() + timeout
-            last_beat = last_check = time.monotonic()
+            last_beat = last_renew = time.monotonic()
             while True:
                 try:
                     code = proc.wait(timeout=min(1.0, self.c.heartbeat_seconds))
@@ -646,12 +763,33 @@ class Runner:
                     self.db.execute('UPDATE tasks SET lease_expires=? WHERE issue=?',
                                     (iso(self.clock() + timedelta(minutes=self.c.lease_minutes)), issue))
                     last_beat = t
-                if t - last_check >= 60:
-                    last_check = t
-                    if self.revoked(self.gh.comments(issue)):
-                        self._kill(proc)
-                        outcome, code = 'cancelled', proc.wait()
-                        break
+                if t - last_renew >= renew_every:
+                    last_renew = t
+                    try:
+                        comments = self.gh.comments(issue)
+                        if self.revoked(comments):
+                            self._kill(proc)
+                            outcome, code = 'cancelled', proc.wait()
+                            break
+                        rival = [c for c in self.active_claims(comments)
+                                 if c['owner'] != self.owner and c['claim_id'] != claim_id]
+                        if rival:
+                            self._kill(proc)
+                            outcome, code = 'lease_lost', proc.wait()
+                            self.audit('fenced', issue=issue, reason='another active claim appeared')
+                            break
+                        note = self._claim_note(issue, claim_id, renew=True)
+                        remote_expiry = parse_iso(note['lease_expires'])
+                        self.audit('lease_renewed', issue=issue, lease_expires=note['lease_expires'])
+                    except GitHubError as exc:
+                        # The renewal may or may not have landed; only a confirmed expiry is relied on.
+                        self.audit('lease_renewal_failed', issue=issue, reason=str(exc))
+                # Fencing: stop before the last renewal we know of could expire for other workers.
+                if self.clock() >= remote_expiry - timedelta(seconds=fence_margin):
+                    self._kill(proc)
+                    outcome, code = 'lease_lost', proc.wait()
+                    self.audit('fenced', issue=issue, reason='remote lease could not be renewed in time')
+                    break
         if outcome == 'failed' and code == 0:
             outcome = 'succeeded'
         if os.name == 'posix' and code is not None and code < 0 and outcome == 'failed':
@@ -705,7 +843,7 @@ class Runner:
 
     def export(self):
         """Task states for status/tasks.json (no logs, no paths outside the repository)."""
-        rows = self.db.execute('SELECT issue, title, state, attempts, spec_sha256, last_error, updated_at '
+        rows = self.db.execute('SELECT issue, title, state, attempts, auth_sha256, last_error, updated_at '
                                'FROM tasks ORDER BY issue').fetchall()
         return [dict(r) for r in rows]
 

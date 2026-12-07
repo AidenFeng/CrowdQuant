@@ -57,8 +57,8 @@ class RunnerTestCase(unittest.TestCase):
     def runner(self, **kw):
         return tr.Runner(replace(self.cfg, **kw), self.gh, clock=self.clock)
 
-    def authorize(self, n, author=HUMAN):
-        digest = tr.spec_sha256(tr.parse_spec(self.gh.issues[n]['body']))
+    def authorize(self, n, author=HUMAN, cfg=None):
+        digest = tr.authorization_digest(cfg or self.cfg, n, tr.parse_spec(self.gh.issues[n]['body']))
         self.gh.add_comment(n, author, f'/authorize sha256:{digest}')
         return digest
 
@@ -70,7 +70,7 @@ class AuthorizationTests(RunnerTestCase):
         self.assertEqual(r.run_once(), [])
         self.assertEqual(r.task(1)['state'], 'needs_authorization')
         self.assertIn('agent:needs-authorization', self.gh.issues[1]['labels'])
-        self.assertIn('Awaiting authorization', self.gh.notes[1][-1]['body'])
+        self.assertIn('Awaiting `/authorize sha256:', self.gh.notes[1][-1]['body'])
 
     def test_authorized_task_runs_once_and_is_audited(self):
         self.gh.add_issue(1, body())
@@ -87,8 +87,7 @@ class AuthorizationTests(RunnerTestCase):
 
     def test_only_authorized_actors_and_never_runner_comments(self):
         self.gh.add_issue(1, body())
-        self.authorize(1, author='someone-else')
-        digest = tr.spec_sha256(tr.parse_spec(self.gh.issues[1]['body']))
+        digest = self.authorize(1, author='someone-else')
         self.gh.add_comment(1, HUMAN, f'<!-- crowdquant-runner -->\n/authorize sha256:{digest}')
         r = self.runner()
         r.run_once()
@@ -132,11 +131,11 @@ class AuthorizationTests(RunnerTestCase):
         pub = (key.parent / 'k.pub').read_text().split()
         signers.write_text(f'researcher namespaces="{signing.NAMESPACE}" {pub[0]} {pub[1]}\n')
         self.gh.add_issue(1, body())
-        digest = self.authorize(1)                                         # unsigned: not enough in signed mode
         r = self.runner(authorization='signed', allowed_signers=signers)
+        digest = self.authorize(1, cfg=r.c)                                 # unsigned: not enough in signed mode
         self.assertEqual(r.run_once(), [])
         msg = Path(self.tmp.name) / 'payload'
-        msg.write_bytes(signing.payload_bytes(tr.authorization_payload('o/r', 1, digest)))
+        msg.write_bytes(signing.payload_bytes(tr.authorization_payload(r.c, 1, tr.parse_spec(body()))))
         subprocess.run(['ssh-keygen', '-q', '-Y', 'sign', '-f', str(key), '-n', signing.NAMESPACE, str(msg)],
                        check=True, capture_output=True)
         sig = (Path(str(msg) + '.sig')).read_text()
@@ -198,9 +197,13 @@ class OverlapTests(RunnerTestCase):
         self.authorize(1)
         other = self.runner(worker_id='w2', state_dir=Path(self.tmp.name) / 'w2')
         other._claim_note(1, 'w2-claim')
-        self.assertEqual(self.runner().run_once(), [])
-        self.clock.offset += timedelta(minutes=31)                             # lease expired
-        self.assertEqual(self.runner().run_once(), [(1, 'succeeded')])
+        multi = dict(multi_worker=True)
+        self.assertEqual(self.runner(**multi).run_once(), [])
+        self.clock.offset += timedelta(minutes=31)                             # lease expired, within skew margin
+        self.assertEqual(self.runner(**multi).run_once(), [])
+        self.clock.offset += timedelta(minutes=5)                              # past expiry plus skew
+        self.assertEqual(self.runner().run_once(), [])                           # single-worker mode still refuses
+        self.assertEqual(self.runner(**multi).run_once(), [(1, 'succeeded')])
 
     def test_claim_race_earliest_wins(self):
         self.gh.add_issue(1, body())
@@ -287,6 +290,10 @@ class RecoveryAndAuditTests(RunnerTestCase):
     def test_committed_config_is_safe(self):
         cfg = tr.load_config('ops/runner.toml', state_dir=self.tmp.name)
         self.assertEqual(cfg.authorization, 'signed')
+        self.assertTrue(cfg.require_reviewed_commit)
+        self.assertFalse(cfg.multi_worker)
+        self.assertTrue(all(e.worktree for e in cfg.executors.values()))
+        self.assertNotIn(Path('.').resolve(), cfg.allowed_signers.resolve().parents)
         self.assertFalse(cfg.executors['claude_code'].enabled)
         self.assertNotIn('nas', json.dumps({k: str(v) for k, v in cfg.__dict__.items()}).lower())
         self.assertTrue(str(cfg.state_dir).startswith(os.path.expanduser('~')) or
