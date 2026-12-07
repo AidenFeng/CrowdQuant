@@ -1,0 +1,431 @@
+{
+ "checks": [
+  {
+   "against": "exact",
+   "backend": "stdlib",
+   "pass": true,
+   "statistic": "risk_mean_loss",
+   "z": -0.18512219394120938
+  },
+  {
+   "against": "exact",
+   "backend": "stdlib",
+   "pass": true,
+   "statistic": "bootstrap_mean",
+   "z": 0.369219565538921
+  },
+  {
+   "against": "exact",
+   "backend": "stdlib",
+   "pass": true,
+   "statistic": "bootstrap_variance",
+   "z": 1.0983920010857675
+  },
+  {
+   "against": "numpy",
+   "backend": "stdlib",
+   "pass": true,
+   "statistic": "risk_cvar95",
+   "z": 1.1963839149904398
+  },
+  {
+   "against": "numpy",
+   "backend": "stdlib",
+   "pass": true,
+   "statistic": "risk_tail_probability",
+   "z": 0.07407710484295855
+  },
+  {
+   "against": "exact",
+   "backend": "numpy",
+   "pass": true,
+   "statistic": "risk_mean_loss",
+   "z": 2.1444862232590207
+  },
+  {
+   "against": "exact",
+   "backend": "numpy",
+   "pass": true,
+   "statistic": "bootstrap_mean",
+   "z": 0.6877320748195681
+  },
+  {
+   "against": "exact",
+   "backend": "numpy",
+   "pass": true,
+   "statistic": "bootstrap_variance",
+   "z": 0.3140956757740272
+  },
+  {
+   "against": "exact",
+   "backend": "torch-cpu",
+   "pass": true,
+   "statistic": "risk_mean_loss",
+   "z": 1.6803805706908996
+  },
+  {
+   "against": "exact",
+   "backend": "torch-cpu",
+   "pass": true,
+   "statistic": "bootstrap_mean",
+   "z": 1.214595433855377
+  },
+  {
+   "against": "exact",
+   "backend": "torch-cpu",
+   "pass": true,
+   "statistic": "bootstrap_variance",
+   "z": -0.5004554996613679
+  },
+  {
+   "against": "numpy",
+   "backend": "torch-cpu",
+   "pass": true,
+   "statistic": "risk_cvar95",
+   "z": 0.002805090664227055
+  },
+  {
+   "against": "numpy",
+   "backend": "torch-cpu",
+   "pass": true,
+   "statistic": "risk_tail_probability",
+   "z": -0.4450260592661583
+  },
+  {
+   "against": "exact",
+   "backend": "torch-mps",
+   "pass": true,
+   "statistic": "risk_mean_loss",
+   "z": 2.1670115815472917
+  },
+  {
+   "against": "exact",
+   "backend": "torch-mps",
+   "pass": true,
+   "statistic": "bootstrap_mean",
+   "z": 1.026569240885657
+  },
+  {
+   "against": "exact",
+   "backend": "torch-mps",
+   "pass": true,
+   "statistic": "bootstrap_variance",
+   "z": 1.9292668243300348
+  },
+  {
+   "against": "numpy",
+   "backend": "torch-mps",
+   "pass": true,
+   "statistic": "risk_cvar95",
+   "z": 0.513802747531948
+  },
+  {
+   "against": "numpy",
+   "backend": "torch-mps",
+   "pass": true,
+   "statistic": "risk_tail_probability",
+   "z": 0.38710029522343997
+  }
+ ],
+ "config": {
+  "backends": [
+   "stdlib",
+   "numpy",
+   "torch-cpu",
+   "torch-mps"
+  ],
+  "batches": 32,
+  "clusters": 60,
+  "p_default": 0.2,
+  "positions": 64,
+  "repeats": 7,
+  "rho": 0.3,
+  "seed": 1,
+  "sims": 1048576,
+  "stdlib_sims": 32768,
+  "z_max": 4.0
+ },
+ "environment": {
+  "machine": "arm64",
+  "mps": true,
+  "numpy": "2.5.5",
+  "platform": "macOS-27.0-arm64-arm-64bit",
+  "processor": "arm",
+  "python": "3.12.16",
+  "torch": "2.15.0"
+ },
+ "estimates": {
+  "numpy": {
+   "bootstrap_mean": {
+    "se": 0.00011907080221106525,
+    "value": 1.1688800581695955
+   },
+   "bootstrap_variance": {
+    "se": 2.5470325421626354e-05,
+    "value": 0.015212625347951503
+   },
+   "risk_cvar95": {
+    "se": 3.134166487833476,
+    "value": 3701.5617311030155
+   },
+   "risk_mean_loss": {
+    "se": 0.8557846675164971,
+    "value": 1145.8352184295654
+   },
+   "risk_tail_probability": {
+    "se": 0.0003883176323258376,
+    "value": 0.31044960021972656
+   },
+   "simulations": 1048576
+  },
+  "stdlib": {
+   "bootstrap_mean": {
+    "se": 0.0006170352951364568,
+    "value": 1.169025990863333
+   },
+   "bootstrap_variance": {
+    "se": 0.0001613943680469816,
+    "value": 0.01538189951175911
+   },
+   "risk_cvar95": {
+    "se": 20.714248902062305,
+    "value": 3726.625991458206
+   },
+   "risk_mean_loss": {
+    "se": 4.5749448517986115,
+    "value": 1143.153076171875
+   },
+   "risk_tail_probability": {
+    "se": 0.0021015212904355726,
+    "value": 0.31060791015625
+   },
+   "simulations": 32768
+  },
+  "torch-cpu": {
+   "bootstrap_mean": {
+    "se": 0.00011839710066685751,
+    "value": 1.1689419739375921
+   },
+   "bootstrap_variance": {
+    "se": 2.0378511296716456e-05,
+    "value": 0.01519442669082266
+   },
+   "risk_cvar95": {
+    "se": 3.3062846815120457,
+    "value": 3701.5745102901064
+   },
+   "risk_mean_loss": {
+    "se": 0.6772709631255559,
+    "value": 1145.1380729675293
+   },
+   "risk_tail_probability": {
+    "se": 0.0003070156238749857,
+    "value": 0.3102293014526367
+   },
+   "simulations": 1048576
+  },
+  "torch-mps": {
+   "bootstrap_mean": {
+    "se": 0.00012214385175219754,
+    "value": 1.1689235584809126
+   },
+   "bootstrap_variance": {
+    "se": 2.198537072319166e-05,
+    "value": 0.015247040875232864
+   },
+   "risk_cvar95": {
+    "se": 3.3591528677084774,
+    "value": 3703.9222567662937
+   },
+   "risk_mean_loss": {
+    "se": 1.154646535845881,
+    "value": 1146.5021324157715
+   },
+   "risk_tail_probability": {
+    "se": 0.0004844039312600168,
+    "value": 0.31068992614746094
+   },
+   "simulations": 1048576
+  }
+ },
+ "exact": {
+  "bootstrap_mean": 1.1687981693597405,
+  "bootstrap_variance": 0.015204625228876013,
+  "risk_mean_loss": 1144.0
+ },
+ "failed_backends": [],
+ "kind": "crowdquant.benchmark.montecarlo/1",
+ "reference": "numpy",
+ "speedup_vs_reference": {
+  "stdlib": {
+   "bootstrap": {
+    "ci95": [
+     0.021171143357751793,
+     0.02121038891242029
+    ],
+    "ratio": 0.021181485746323347
+   },
+   "risk": {
+    "ci95": [
+     0.029209564632093257,
+     0.029299846816595483
+    ],
+    "ratio": 0.029271054390280386
+   }
+  },
+  "torch-cpu": {
+   "bootstrap": {
+    "ci95": [
+     1.4629036580887094,
+     1.4658551754507088
+    ],
+    "ratio": 1.4644436191050816
+   },
+   "risk": {
+    "ci95": [
+     0.6380857605270714,
+     0.6401689051503588
+    ],
+    "ratio": 0.6391597411722778
+   }
+  },
+  "torch-mps": {
+   "bootstrap": {
+    "ci95": [
+     3.0053181534974636,
+     3.0113565681797434
+    ],
+    "ratio": 3.0083436427680152
+   },
+   "risk": {
+    "ci95": [
+     12.171649938893434,
+     13.451867171029718
+    ],
+    "ratio": 13.113492807073827
+   }
+  }
+ },
+ "timings": {
+  "numpy": {
+   "bootstrap": {
+    "median_per_second": 9056389.978775268,
+    "per_second": [
+     9043135.063806517,
+     9051513.70987086,
+     9056859.309465673,
+     9056389.978775268,
+     9068631.451942114,
+     9052493.778514031,
+     9058606.766614066
+    ],
+    "simulations": 1048576
+   },
+   "risk": {
+    "median_per_second": 4287188.809901758,
+    "per_second": [
+     4268100.896943568,
+     4288525.757115554,
+     4287188.809901758,
+     4286551.30444744,
+     4291805.23018968,
+     4287675.280194234,
+     4286329.347566841
+    ],
+    "simulations": 1048576
+   }
+  },
+  "stdlib": {
+   "bootstrap": {
+    "median_per_second": 191827.79524857394,
+    "per_second": [
+     191986.1260324651,
+     192108.1075895937,
+     191827.79524857394,
+     191781.06247748685,
+     191920.86041133778,
+     191758.28975406682,
+     191738.79288512707
+    ],
+    "simulations": 32768
+   },
+   "risk": {
+    "median_per_second": 125490.5368360358,
+    "per_second": [
+     125353.11893498317,
+     125241.12821826205,
+     125588.79328918611,
+     125655.67495342404,
+     125490.5368360358,
+     124976.08308364337,
+     125525.14862753262
+    ],
+    "simulations": 32768
+   }
+  },
+  "torch-cpu": {
+   "bootstrap": {
+    "median_per_second": 13262572.516544648,
+    "per_second": [
+     13249312.614612116,
+     13262572.516544648,
+     13254057.763171192,
+     13269355.664288815,
+     13268208.217277246,
+     13271594.913565926,
+     13248907.989485933
+    ],
+    "simulations": 1048576
+   },
+   "risk": {
+    "median_per_second": 2740198.4900934934,
+    "per_second": [
+     2743974.7655457165,
+     2733024.2563599492,
+     2742079.200418173,
+     2740198.4900934934,
+     2735904.542055862,
+     2739475.1353717083,
+     2751674.4611172955
+    ],
+    "simulations": 1048576
+   }
+  },
+  "torch-mps": {
+   "bootstrap": {
+    "median_per_second": 27244733.21907654,
+    "per_second": [
+     27164653.51212258,
+     27218743.696409687,
+     27264834.27606768,
+     27260286.59833449,
+     27254824.24526993,
+     27244733.21907654,
+     27224190.854665935
+    ],
+    "simulations": 1048576
+   },
+   "risk": {
+    "median_per_second": 56220019.62121411,
+    "per_second": [
+     29173775.385448296,
+     56220019.62121411,
+     57662118.76923114,
+     56790039.43999584,
+     54040676.692505315,
+     52188082.56217104,
+     57992983.131375216
+    ],
+    "simulations": 1048576
+   }
+  }
+ },
+ "unavailable_or_errored": {},
+ "validated_backends": [
+  "numpy",
+  "stdlib",
+  "torch-cpu",
+  "torch-mps"
+ ],
+ "worker": "mac-mini"
+}

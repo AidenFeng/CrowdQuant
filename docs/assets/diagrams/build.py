@@ -472,7 +472,7 @@ def devinfra():
          ('locks', 'lock', 'Locks and leases', 'One runner per state directory; O_EXCL task locks with heartbeat.', 'implemented', None),
          ('execs', 'filter', 'Executor allowlist', 'Typed argv templates, no shell; timeouts, rlimits, daily budgets.', 'implemented', None),
          ('audit', 'layers', 'Audit log', 'Hash-chained JSONL of every transition and run.', 'implemented', None)],
-        [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu.', 'implemented', None),
+        [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu. Benchmark baseline recorded.', 'implemented', None),
          ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; same runner with capability gpu. Not yet run there.', 'proposed', None),
          ('cc_exec', 'ban', 'Claude Code executor', 'Off by default; would push branches only, never merge.', 'disabled', None),
          ('nas', 'ban', 'NAS or shared storage', 'Not used, discovered or mounted. No shared database or broker.', 'disabled', None)],

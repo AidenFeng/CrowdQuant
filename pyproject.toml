@@ -5,6 +5,11 @@ description = "Finite-horizon secondary ticket market research"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+# Optional benchmark backends only (research/benchmarks, issue #30). The crowdquant package stays stdlib-only.
+bench = ["numpy>=2"]
+gpu = ["numpy>=2", "torch>=2.4"]
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

@@ -38,6 +38,11 @@ params = { input = "path", holdout_events = "int" }
 argv = ["{python}", "research/validation/compare_simulation.py", "--trials", "{trials}"]
 params = { trials = "int" }
 
+[executors.benchmark]
+# CPU versus GPU Monte Carlo benchmark (docs/compute_worker.md). Writes a result file inside the task worktree.
+argv = ["{python}", "research/benchmarks/montecarlo.py", "--backends", "{backends}", "--sims", "{sims}", "--repeats", "{repeats}", "--worker", "{worker}", "--out", "{out}"]
+params = { backends = "choice:auto|stdlib|numpy|torch-cpu|torch-cuda|torch-mps", sims = "int", repeats = "int", worker = "choice:mac-mini|win-rtx5090", out = "path" }
+
 [executors.claude_code]
 # Disabled. Enabling it lets an authorized issue start a Claude Code session on a fresh worktree branch.
 # It may push a branch and open a pull request; it can never merge. Requires a separate human decision.
