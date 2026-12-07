@@ -494,11 +494,33 @@ class ModelRegistry:
 
 
 # ------------------------------------------------------ champion vs challenger
-COMPARE_METHOD = 'cluster_bootstrap_t'
+COMPARE_METHOD = 'cluster_bootstrap_t+tail_rule/1'
+# Heavy-tail rule (issue #31, #34 item 3; research/validation/heavy_tail_study.json). Bootstrap-t under-covers
+# when per-cluster differences have a heavy tail on the side the sample has not yet seen: with log-normal
+# effects the false 'challenger_better' rate was ~3x its one-sided nominal level at 30-60 events. When the
+# sample skewness of any challenger's cluster-level differences exceeds TAIL_SKEWNESS, the family is tested at
+# alpha * TAIL_ALPHA_FACTOR and needs at least TAIL_MIN_EVENTS events.
+TAIL_SKEWNESS = 1.0
+TAIL_ALPHA_FACTOR = 0.2
+TAIL_MIN_EVENTS = 60
+
+
+def sample_skewness(values):
+    """Adjusted Fisher-Pearson skewness G1; 0.0 for fewer than three values or zero variance."""
+    v = list(values)
+    n = len(v)
+    if n < 3:
+        return 0.0
+    m = mean(v)
+    m2 = sum((x - m) ** 2 for x in v) / n
+    if m2 <= 0:
+        return 0.0
+    m3 = sum((x - m) ** 3 for x in v) / n
+    return m3 / m2 ** 1.5 * (n * (n - 1)) ** 0.5 / (n - 2)
 
 
 def compare_many(champion_errors, challengers, evidence_class, clusters=None, min_events=30, min_clusters=10,
-                 margin=0.0, n_boot=2000, seed=0, weighting='event', family_size=None, alpha=0.05):
+                 margin=0.0, n_boot=2000, seed=0, weighting='event', family_size=None, alpha=0.05, tail_rule=True):
     """Compare several challengers against one champion on identical labels (issue #22).
 
     challengers: {name: {event: [absolute errors]}}. clusters: {event: cluster id}
@@ -506,7 +528,8 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
     simultaneous over the family (max-t), so picking the best of several
     challengers does not inflate the false-verdict rate. ``family_size`` counts
     every challenger ever evaluated on this holdout, including earlier ones; it
-    must be at least the number compared now. Returns a recommendation only.
+    must be at least the number compared now. ``tail_rule`` (default on, required by the
+    promotion gate) applies the heavy-tail rule above. Returns a recommendation only.
     """
     check_evidence_class(evidence_class)
     if weighting not in ('event', 'label'):
@@ -529,6 +552,18 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
         raise ValueError(f'No cluster for events {missing[:5]}')
     weights = {e: (counts[e] if weighting == 'label' else 1) for e in events}
     alpha_eff = alpha * len(challengers) / family_size
+    ids = sorted({clusters[e] for e in events}, key=str)
+    skew = {}
+    for name in challengers:
+        d = pairs[name][0]
+        sums = {c: [0.0, 0.0] for c in ids}
+        for e in events:
+            sums[clusters[e]][0] += weights[e] * d[e]
+            sums[clusters[e]][1] += weights[e]
+        skew[name] = sample_skewness(a / w for a, w in sums.values())
+    heavy_tail = tail_rule and any(abs(g) > TAIL_SKEWNESS for g in skew.values())
+    if heavy_tail:
+        alpha_eff *= TAIL_ALPHA_FACTOR
     boot = cluster_bootstrap_t([pairs[n][0] for n in challengers], weights, clusters, n_boot, alpha_eff, seed)
     n_clusters = boot['clusters']
     eligible = evidence_class in EMPIRICAL_CLASSES
@@ -537,6 +572,8 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
         lo, hi = res['ci']
         if len(events) < min_events:
             verdict = 'insufficient_events'
+        elif heavy_tail and len(events) < TAIL_MIN_EVENTS:
+            verdict = 'insufficient_events_heavy_tail'
         elif n_clusters < min_clusters:
             verdict = 'insufficient_clusters'
         elif hi < -margin:
@@ -547,14 +584,16 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
             verdict = 'inconclusive'
         diffs = pairs[name][0]
         out[name] = {
-            'method': COMPARE_METHOD, 'events': len(events), 'clusters': n_clusters,
+            'method': COMPARE_METHOD if tail_rule else 'cluster_bootstrap_t', 'events': len(events),
+            'clusters': n_clusters,
             'labels': sum(counts.values()), 'weighting': weighting, 'mae_difference': res['estimate'],
             'mae_difference_event_mean': mean(diffs.values()),
             'mae_difference_label_pooled': sum(diffs[e] * counts[e] for e in events) / sum(counts.values()),
             'se': res['se'], 'ci95': [lo, hi], 'alpha': alpha, 'family_size': family_size,
             'challengers_in_family': len(challengers), 'n_boot': n_boot, 'seed': seed,
             'degenerate_resamples': boot['degenerate_resamples'], 'margin': margin, 'min_events': min_events,
-            'min_clusters': min_clusters, 'verdict': verdict, 'evidence_class': evidence_class,
+            'min_clusters': min_clusters, 'cluster_skewness': skew[name], 'heavy_tail_rule_applied': heavy_tail,
+            'alpha_used': alpha_eff, 'verdict': verdict, 'evidence_class': evidence_class,
             'promotion_eligible_evidence': eligible,
             'note': ('Recommendation only; promotion requires ModelRegistry.promote with a gate report and '
                      'human approval.' if eligible else
@@ -563,7 +602,7 @@ def compare_many(champion_errors, challengers, evidence_class, clusters=None, mi
 
 
 def compare(champion_errors, challenger_errors, evidence_class, min_events=30, margin=0.0, n_boot=2000, seed=0,
-            weighting='event', clusters=None, min_clusters=10, family_size=1):
+            weighting='event', clusters=None, min_clusters=10, family_size=1, tail_rule=True):
     """Single challenger versus champion; see ``compare_many``."""
     return compare_many(champion_errors, {'challenger': challenger_errors}, evidence_class, clusters, min_events,
-                        min_clusters, margin, n_boot, seed, weighting, family_size)['challenger']
+                        min_clusters, margin, n_boot, seed, weighting, family_size, tail_rule=tail_rule)['challenger']
