@@ -58,7 +58,9 @@ def prediction(q, weights):
     return max(0., (q.ask+q.buy_fee)*(1+sum(a*b for a,b in zip(features(q), weights))))
 
 
-def evaluate(quotes):
+def evaluate(quotes, return_event_errors=False):
+    """Expanding event-disjoint folds. return_event_errors adds per-event absolute errors
+    (for event-clustered champion-challenger comparison); default output is unchanged."""
     rows = examples(quotes)
     event_times = {}
     for q in quotes:
@@ -68,6 +70,7 @@ def evaluate(quotes):
         raise ValueError('At least six independent events required')
     folds = []
     errors = {'persistence': [], 'ridge': []}
+    by_event = {'persistence': {}, 'ridge': {}}
     start = max(3, len(ordered)//2)
     step = max(1, (len(ordered)-start)//3)
     for offset in range(start, len(ordered), step):
@@ -83,9 +86,15 @@ def evaluate(quotes):
         model = [abs(prediction(q, weights)-f.ask-f.buy_fee) for q,f,_ in test]
         errors['persistence'].extend(base)
         errors['ridge'].extend(model)
+        for (q, _, _), e_base, e_model in zip(test, base, model):
+            by_event['persistence'].setdefault(q.event_id, []).append(e_base)
+            by_event['ridge'].setdefault(q.event_id, []).append(e_model)
         folds.append({'train_events':len({q.event_id for q,_,_ in train}), 'test_events':len(test_ids),
                       'test_start':boundary.isoformat(),'n':len(test),'baseline_mae':mean(base),'ridge_mae':mean(model)})
     if not folds:
         raise ValueError('Insufficient non-overlapping labeled history')
-    return {'target':'Future displayed all-in ask, not transaction price','horizon_minutes':60,'folds':folds,
+    out = {'target':'Future displayed all-in ask, not transaction price','horizon_minutes':60,'folds':folds,
             'mae':{k:mean(v) for k,v in errors.items()}, 'promotion':'BLOCKED: research prototype; no verified execution or independent validation'}
+    if return_event_errors:
+        out['event_errors'] = by_event
+    return out
