@@ -465,7 +465,7 @@ def devinfra():
          ('claude', 'pen', 'Claude Code sessions', 'Implements focused pull requests on branches. Never merges.', 'implemented', 'Via GitHub'),
          ('keys', 'lock', 'Approver SSH key', 'Touch- or passphrase-protected; no agent can use it. Not set up yet.', 'proposed', None)],
         [('issues', 'list', 'Issues as task queue', 'Task spec pins a full commit SHA; /authorize covers spec, executor, policy.', 'implemented', None),
-         ('claims', 'clock', 'Claim comments', 'Renewed lease with skew margin; earliest active claim wins.', 'implemented', None),
+         ('claims', 'clock', 'Claim comments', 'Runner logins only; renewed lease with skew margin; earliest wins.', 'implemented', None),
          ('prs', 'pull', 'Pull requests and CI', 'One focused change each; tests, integrity and status checks.', 'implemented', None),
          ('status', 'chart', 'Status files', 'Project, roadmap, experiments and task lifecycle JSON.', 'implemented', None)],
         [('state', 'history', 'Task state machine', 'SQLite tasks and runs; retries with backoff; crash recovery.', 'implemented', None),
@@ -473,7 +473,7 @@ def devinfra():
          ('execs', 'filter', 'Executor allowlist', 'Typed argv, no shell; verified checkout of the pinned commit.', 'implemented', None),
          ('audit', 'layers', 'Audit log', 'Hash-chained JSONL of every transition and run.', 'implemented', None)],
         [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu. Benchmark baseline recorded.', 'implemented', None),
-         ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; same runner with capability gpu. Not yet run there.', 'proposed', None),
+         ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; capability gpu. Results return hash-bound via the issue.', 'proposed', None),
          ('cc_exec', 'ban', 'Claude Code executor', 'Off by default; would push branches only, never merge.', 'disabled', None),
          ('nas', 'ban', 'NAS or shared storage', 'Not used, discovered or mounted. No shared database or broker.', 'disabled', None)],
     ]

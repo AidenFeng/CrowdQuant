@@ -31,6 +31,8 @@ Safety properties, each tested in tests/test_taskrunner.py:
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import base64
+import hashlib
 import json
 import os
 import re
@@ -71,6 +73,8 @@ _REVOKE = re.compile(r'^\s*/revoke\b', re.M)
 _PRINCIPAL = re.compile(r'^\s*principal:\s*(\S+)\s*$', re.M)
 _SIG = re.compile(r'(-----BEGIN SSH SIGNATURE-----.*?-----END SSH SIGNATURE-----)', re.S)
 _CLAIM = re.compile(r'<!-- crowdquant-claim (\{.*?\}) -->')
+_ARTIFACT = re.compile(r'<!-- crowdquant-artifact (\{.*?\}) ([A-Za-z0-9+/=]*) -->')
+MAX_ARTIFACT_BYTES = 40_000                     # base64 must fit in one GitHub comment (65,536 characters)
 
 
 class TaskError(ValueError):
@@ -98,6 +102,7 @@ class Executor:
     enabled: bool = True
     worktree: bool = True
     note: str = ''
+    artifacts: tuple = ()                       # names of 'path' params whose files are returned via the issue
 
 
 @dataclass(frozen=True)
@@ -135,7 +140,10 @@ def load_config(path, worker_id=None, state_dir=None):
     execs = {}
     for name, e in raw.pop('executors', {}).items():
         execs[name] = Executor(name, tuple(e['argv']), dict(e.get('params', {})), e.get('enabled', True),
-                               e.get('worktree', True), e.get('note', ''))
+                               e.get('worktree', True), e.get('note', ''), tuple(e.get('artifacts', ())))
+        bad = [a for a in execs[name].artifacts if execs[name].params.get(a) != 'path']
+        if bad:
+            raise TaskError(f'executor {name}: artifacts {bad} must name path parameters')
     worker = raw.pop('worker', {})
     raw.setdefault('worker_id', worker_id or worker.get('id') or socket.gethostname())
     raw['capabilities'] = frozenset(worker.get('capabilities', ()))
@@ -184,7 +192,7 @@ def spec_sha256(spec):
 
 def executor_sha256(ex):
     return record_hash({'name': ex.name, 'argv': list(ex.argv), 'params': ex.params, 'enabled': ex.enabled,
-                        'worktree': ex.worktree})
+                        'worktree': ex.worktree, 'artifacts': list(ex.artifacts)})
 
 
 def policy_sha256(c):
@@ -209,9 +217,15 @@ def authorization_digest(config, issue, spec):
 
 
 def _check_param(kind, value):
-    if kind == 'int':
-        if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 10**9:
-            raise TaskError('integer parameter out of range')
+    if kind == 'int' or kind.startswith('int:'):
+        lo, hi = 0, 10**9
+        if kind != 'int':
+            m = re.fullmatch(r'int:(\d+)\.\.(\d+)', kind)
+            if not m:
+                raise TaskError(f'bad integer range {kind!r}; use int:LO..HI')
+            lo, hi = int(m.group(1)), int(m.group(2))
+        if not isinstance(value, int) or isinstance(value, bool) or not lo <= value <= hi:
+            raise TaskError(f'integer parameter must be between {lo} and {hi}')
         return str(value)
     if kind == 'path':
         p = Path(str(value))
@@ -228,6 +242,25 @@ def _check_param(kind, value):
             raise TaskError(f'parameter must be one of {options}')
         return value
     raise TaskError(f'unknown parameter type {kind}')
+
+
+def fetch_artifact(comments, runner_actors, path=None):
+    """Latest artifact posted by a runner login (optionally for ``path``), verified against its sha256."""
+    found = None
+    for c in comments:
+        if c['author'] not in runner_actors:
+            continue
+        for m in _ARTIFACT.finditer(c['body']):
+            meta = json.loads(m.group(1))
+            if path is None or meta.get('path') == path:
+                found = (meta, m.group(2))
+    if not found:
+        raise TaskError('no artifact from a runner login on this issue')
+    meta, b64 = found
+    data = base64.b64decode(b64, validate=True)
+    if hashlib.sha256(data).hexdigest() != meta['sha256'] or len(data) != meta['bytes']:
+        raise TaskError('artifact content does not match its recorded sha256')
+    return meta, data
 
 
 def build_argv(executor, params):
@@ -684,6 +717,14 @@ class Runner:
         self.audit('start', issue=issue, attempt=attempt, argv=argv, cwd=str(cwd), timeout_seconds=timeout)
         outcome, code = self._run(issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires,
                                   spec.get('commit'))
+        if outcome == 'succeeded' and ex.artifacts:
+            try:
+                self._return_artifacts(issue, attempt, ex, spec.get('params', {}), cwd)
+            except TaskError as exc:
+                self.audit('artifact_error', issue=issue, attempt=attempt, reason=str(exc))
+                with open(log_path, 'ab') as f:
+                    f.write(f'\n[runner] artifact error: {exc}\n'.encode())
+                outcome = 'artifact_error'
         data = log_path.read_bytes()
         cpu, rss = self._usage_delta
         self.db.execute('UPDATE runs SET ended_at=?, exit_code=?, outcome=?, wall_seconds=?, cpu_seconds=?, '
@@ -707,6 +748,40 @@ class Runner:
             self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
             self._retry_or_fail(issue, attempt, outcome)
         return outcome
+
+    def _return_artifacts(self, issue, attempt, ex, params, cwd):
+        """Copy declared result files out of the worktree and post them, hash-bound, on the issue.
+
+        The worktree is replaced on the next attempt, so results are kept under state_dir/artifacts and
+        returned through GitHub (python -m ops fetch-artifact). Files must stay inside the worktree (no
+        symlink escape) and be small UTF-8 text.
+        """
+        root = Path(cwd).resolve()
+        for name in ex.artifacts:
+            rel = params[name]
+            path = (root / rel)
+            if path.is_symlink() or not path.resolve().is_relative_to(root):
+                raise TaskError(f'artifact {rel!r} leaves the worktree')
+            if not path.is_file():
+                raise TaskError(f'artifact {rel!r} was not written')
+            data = path.read_bytes()
+            if len(data) > MAX_ARTIFACT_BYTES:
+                raise TaskError(f'artifact {rel!r} is {len(data)} bytes; the limit is {MAX_ARTIFACT_BYTES}')
+            try:
+                data.decode('utf-8')
+            except UnicodeDecodeError:
+                raise TaskError(f'artifact {rel!r} is not UTF-8 text') from None
+            digest = hashlib.sha256(data).hexdigest()
+            keep = self.c.state_dir / 'artifacts' / f'task-{issue}' / f'attempt-{attempt}'
+            keep.mkdir(parents=True, exist_ok=True)
+            (keep / Path(rel).name).write_bytes(data)
+            meta = {'issue': issue, 'attempt': attempt, 'worker': self.c.worker_id, 'path': rel, 'bytes': len(data),
+                    'sha256': digest, 'encoding': 'base64'}
+            self.gh.comment(issue, f'<!-- crowdquant-artifact {json.dumps(meta, sort_keys=True)} '
+                                   f'{base64.b64encode(data).decode()} -->\n'
+                                   f'Result file `{rel}` ({len(data)} bytes, sha256 `{digest}`). Retrieve with '
+                                   f'`python -m ops fetch-artifact {issue} --path {rel}`.')
+            self.audit('artifact', issue=issue, attempt=attempt, path=rel, sha256=digest, bytes=len(data))
 
     def _git(self, *args, cwd=None, check=True):
         proc = subprocess.run(['git', '-C', str(cwd or self.c.repo_dir), *args], capture_output=True, text=True,

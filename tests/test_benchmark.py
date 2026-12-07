@@ -32,6 +32,16 @@ class BenchmarkValidationTests(unittest.TestCase):
         self.assertLessEqual(r['ci95'][0], 10.0)
         self.assertGreaterEqual(r['ci95'][1], 10.0)
 
+    def test_resource_bounds(self):
+        self.assertGreater(mc.check_bounds(1 << 20, 1 << 15, 7, 2048), 0)
+        for args in ((mc.MAX_SIMS + 1, 1 << 15, 7, 1 << 20), (1 << 20, mc.MAX_STDLIB_SIMS + 1, 7, 1 << 20),
+                     (1 << 20, 1 << 15, 0, 2048), (1 << 20, 1 << 15, mc.MAX_REPEATS + 1, 2048),
+                     (1000, 1 << 15, 7, 2048), (mc.MAX_SIMS, 1 << 15, 7, 300)):   # last: over the memory budget
+            with self.assertRaises(ValueError):
+                mc.check_bounds(*args)
+        with self.assertRaises(SystemExit):
+            mc.main(['--backends', 'stdlib', '--sims', str(1 << 30)])
+
     def test_recorded_results_were_validated(self):
         import json
         from pathlib import Path

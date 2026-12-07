@@ -23,6 +23,10 @@ def main(argv=None):
     pay.add_argument('issue', type=int)
     pay.add_argument('body', type=Path, help='file holding the issue body with the ```task block')
     pay.add_argument('--payload-only', action='store_true', help='print only the bytes to sign')
+    fa = sub.add_parser('fetch-artifact', help='Download a result file a runner posted on an issue; verify sha256')
+    fa.add_argument('issue', type=int)
+    fa.add_argument('--path', help='artifact path as posted (default: the latest artifact)')
+    fa.add_argument('--out', type=Path, help='write here (default: print to stdout)')
     sub.add_parser('audit', help='Verify the audit log hash chain')
     sub.add_parser('tasks', help='Print task states')
     st = sub.add_parser('status', help='Regenerate status/*.json')
@@ -49,6 +53,16 @@ def main(argv=None):
         else:
             print(json.dumps(payload, indent=1, sort_keys=True))
             print(f'/authorize sha256:{taskrunner.record_hash(payload)}')
+        return
+    if args.command == 'fetch-artifact':
+        meta, data = taskrunner.fetch_artifact(GitHubCLI(cfg.repo).comments(args.issue), cfg.runner_actors,
+                                               args.path)
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_bytes(data)
+            print(json.dumps(meta, sort_keys=True), file=sys.stderr)
+        else:
+            sys.stdout.buffer.write(data)
         return
     if args.command == 'audit':
         print(json.dumps(taskrunner.verify_audit(cfg.state_dir / 'audit.jsonl')))

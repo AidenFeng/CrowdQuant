@@ -234,6 +234,34 @@ def ratio_ci(fast, slow, n_boot=2000, seed=0):
     return {'ratio': est, 'ci95': [draws[int(0.025 * n_boot)], draws[int(0.975 * n_boot) - 1]]}
 
 
+# ------------------------------------------------------------ resource bounds
+# Issue #34 item 6. Validation converts each backend's n results to a Python list (about 32 bytes per value)
+# next to the n-value array; generation is chunked (at most 2^18 x 64 float32 values, about 200 MB with
+# temporaries). Peak memory therefore grows about 48 bytes per simulation plus a fixed chunk allowance.
+MAX_SIMS = 1 << 23
+MAX_STDLIB_SIMS = 1 << 17
+MAX_REPEATS = 15
+CHUNK_ALLOWANCE_MB = 256
+
+
+def estimated_peak_mb(sims, stdlib_sims):
+    return CHUNK_ALLOWANCE_MB + 48 * max(sims, stdlib_sims) / 2 ** 20
+
+
+def check_bounds(sims, stdlib_sims, repeats, max_memory_mb):
+    """Raise ValueError unless the run stays inside the hard limits and the memory budget."""
+    if not BATCHES * 1000 <= sims <= MAX_SIMS:
+        raise ValueError(f'sims must be between {BATCHES * 1000} and {MAX_SIMS}')
+    if not BATCHES * 1000 <= stdlib_sims <= MAX_STDLIB_SIMS:
+        raise ValueError(f'stdlib sims must be between {BATCHES * 1000} and {MAX_STDLIB_SIMS}')
+    if not 1 <= repeats <= MAX_REPEATS:
+        raise ValueError(f'repeats must be between 1 and {MAX_REPEATS}')
+    need = estimated_peak_mb(sims, stdlib_sims)
+    if need > max_memory_mb:
+        raise ValueError(f'estimated peak memory {need:.0f} MB exceeds the budget of {max_memory_mb} MB')
+    return need
+
+
 # ---------------------------------------------------------------------- run
 def run(backends, sims, stdlib_sims, repeats, seed):
     estimates, timings, errors = {}, {}, {}
@@ -302,14 +330,18 @@ def main(argv=None):
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--worker', default='unnamed-worker')
     p.add_argument('--out')
+    p.add_argument('--max-memory-mb', type=int, default=2048, help='refuse runs whose estimated peak exceeds this')
     a = p.parse_args(argv)
     backends = available() if a.backends == 'auto' else a.backends.split(',')
-    if min(a.sims, a.stdlib_sims) < BATCHES * 1000:
-        p.error(f'need at least {BATCHES * 1000} simulations per backend for batch-means standard errors')
+    try:
+        peak = check_bounds(a.sims, a.stdlib_sims, a.repeats, a.max_memory_mb)
+    except ValueError as exc:
+        p.error(str(exc))
     result = {'kind': 'crowdquant.benchmark.montecarlo/1', 'worker': a.worker, 'environment': environment(),
               'config': {'backends': backends, 'sims': a.sims, 'stdlib_sims': a.stdlib_sims, 'repeats': a.repeats,
                          'seed': a.seed, 'positions': N_POS, 'rho': RHO, 'p_default': P_DEFAULT,
-                         'clusters': G_CLUSTERS, 'batches': BATCHES, 'z_max': Z_MAX},
+                         'clusters': G_CLUSTERS, 'batches': BATCHES, 'z_max': Z_MAX,
+                         'estimated_peak_mb': round(peak), 'max_memory_mb': a.max_memory_mb},
               **run(backends, a.sims, a.stdlib_sims, a.repeats, a.seed)}
     if a.out:
         import os
