@@ -12,7 +12,7 @@
    "issues": [20, 22, 24], "pull_requests": [26, 27, 28],
    "exit_gate": "PRs #26 to #28 reviewed and merged by a human"},
   {"id": "1.2", "title": "Autonomous development infrastructure and optional GPU worker", "status": "in_progress",
-   "issues": [], "pull_requests": [],
+   "issues": [29, 30, 31], "pull_requests": [32],
    "exit_gate": "Runner dry run on the Mac mini; approver key configured by a human; GPU benchmark run on the Windows worker"},
   {"id": "2", "title": "Baselines and empirical microstructure", "status": "blocked",
    "blocked_by": "Phase 0 exit gate; issues #4, #9 and #8 or #11", "issues": [16],
