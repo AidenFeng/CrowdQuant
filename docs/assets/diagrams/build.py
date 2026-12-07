@@ -259,8 +259,8 @@ def architecture():
          ('dash', 'eye', 'Dashboard and reports', 'Local HTML and weekly Markdown. Read-only.', 'implemented')],
         [('exps', 'book', 'Experiment registry', 'Hash-chained; protocol and dataset hash frozen before results.', 'implemented'),
          ('compare', 'scale', 'Champion-challenger', 'Cluster bootstrap-t; family-wise control. Recommends only.', 'implemented'),
-         ('gate', 'shield', 'Model registry and gate', 'Empirical experiment on the same data; registered thresholds.', 'implemented'),
-         ('approval', 'user-check', 'Human approval', 'Attested approval recorded in full. No automatic path.', 'implemented'),
+         ('gate', 'shield', 'Model registry and gate', 'Recomputes the comparison from a hash-bound evaluation artifact.', 'implemented'),
+         ('approval', 'user-check', 'Human approval', 'SSH signature over model, experiment and artifact hashes.', 'implemented'),
          ('live', 'ban', 'Live execution', 'Scheduling and real orders are not authorized. Requires separate review.', 'disabled')],
     ]
     body = [header('CrowdQuant architecture', f'Phase 1 offline research platform · as of {AS_OF}')]
@@ -414,11 +414,11 @@ def lifecycle():
     body.append(text(gx + 60, gy + 46, 'All checks required, each citing evidence', 11, 500, 'muted'))
     checks = ['Model and experiment empirical, same evidence class and dataset',
               'Challenger linked to a completed experiment, result not negative',
-              'compare() output embedded, verdict challenger_better',
-              'Holdout events and margin meet registered thresholds',
+              'Evaluation artifact hash, experiment, dataset and model version match',
+              'Comparison recomputed with registered parameters: challenger_better',
               'Calibration, risk and compliance reviewed (attested)',
-              'Approval recorded in full, dated after the evidence',
-              'Hash-chained registry; one champion per target']
+              'Approval SSH-signed by an allowed signer, dated after the evidence',
+              'Hash-chained registry, committed heads; one champion per target']
     for k, c in enumerate(checks):
         cx = gx + 20
         cy = gy + 84 + k * 30
@@ -438,8 +438,8 @@ def lifecycle():
     body.append(text(nx + 60, gy + 46, 'Regardless of comparison results', 11, 500, 'muted'))
     for k, line in enumerate(['Models trained on synthetic data (e.g. V0 ridge, EXP-0001)',
                               'Models trained on manual field observations',
-                              'Any model without a registered, completed experiment',
-                              'Any promotion without a recorded human approval']):
+                              'Any model without a completed experiment and bound artifact',
+                              'Any promotion without a signed human approval']):
         cy = gy + 84 + k * 30
         body.append(f'<circle cx="{nx + 26}" cy="{cy - 4}" r="3" fill="var(--disabled)"/>')
         body.append(text(nx + 40, cy, line, 12, 400, 'text'))

@@ -80,19 +80,19 @@
 <text x="714" y="446" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Challenger linked to a completed experiment, result not negative</text>
 <circle cx="700" cy="472" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 472 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">compare() output embedded, verdict challenger_better</text>
+<text x="714" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Evaluation artifact hash, experiment, dataset and model version match</text>
 <circle cx="700" cy="502" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 502 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Holdout events and margin meet registered thresholds</text>
+<text x="714" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Comparison recomputed with registered parameters: challenger_better</text>
 <circle cx="700" cy="532" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 532 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="714" y="536" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Calibration, risk and compliance reviewed (attested)</text>
 <circle cx="700" cy="562" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 562 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="566" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Approval recorded in full, dated after the evidence</text>
+<text x="714" y="566" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Approval SSH-signed by an allowed signer, dated after the evidence</text>
 <circle cx="700" cy="592" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 592 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="596" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Hash-chained registry; one champion per target</text>
+<text x="714" y="596" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Hash-chained registry, committed heads; one champion per target</text>
 <path d="M955 328 L955 212" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M950.5 219 L955 212 L959.5 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="48" y="332" width="562" height="300" rx="14" fill="var(--card-muted)" stroke="var(--border)" stroke-dasharray="5 4"/>
@@ -105,9 +105,9 @@
 <circle cx="74" cy="442" r="3" fill="var(--disabled)"/>
 <text x="88" y="446" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Models trained on manual field observations</text>
 <circle cx="74" cy="472" r="3" fill="var(--disabled)"/>
-<text x="88" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any model without a registered, completed experiment</text>
+<text x="88" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any model without a completed experiment and bound artifact</text>
 <circle cx="74" cy="502" r="3" fill="var(--disabled)"/>
-<text x="88" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any promotion without a recorded human approval</text>
+<text x="88" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any promotion without a signed human approval</text>
 <rect x="48" y="675" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
 <circle cx="59" cy="682" r="3" fill="var(--implemented)"/>
 <text x="78" y="686" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>

@@ -12,12 +12,18 @@ Integrity (PR-19 validation, findings C-1, C-4):
   the allowed lifecycle; invalid histories raise ``GovernanceError``.
 
 Nothing here can promote a model automatically: promotion requires a passing
-gate that embeds the ``compare()`` output, a completed empirical experiment on
-the same dataset, and a recorded human approval. Models or experiments on
-synthetic or unverified manual data are never eligible
-(docs/champion_challenger.md). The approval is attested, not authenticated: the
-code records who the caller says approved; review of the committed registry
-line is the human control.
+gate, a completed empirical experiment on the same dataset, and a human approval.
+Models or experiments on synthetic or unverified manual data are never eligible
+(docs/champion_challenger.md).
+
+Evidence binding (issue #24): an experiment is completed with a content-addressed
+evaluation artifact (crowdquant.artifacts) whose header names the experiment, its
+frozen protocol hash, dataset hash and evidence class, and each model's artifact
+hash. At promotion the registry reloads the artifact, checks every binding and
+recomputes the comparison with the registered parameters; a caller-supplied
+comparison is only accepted if it equals the recomputation. Approvals are SSH
+signatures over a payload naming the model, the experiment and both artifact
+hashes (crowdquant.signing), verified against config/allowed_signers.
 """
 from dataclasses import dataclass, asdict, field, replace
 from datetime import datetime, timezone
@@ -26,6 +32,8 @@ from statistics import mean
 import json
 import re
 from ._compat import utc_now
+from . import artifacts as _artifacts
+from . import signing as _signing
 from .chain import ChainError, append_chained, read_chained
 from .stats import cluster_bootstrap_t, paired_differences
 from .evidence import EMPIRICAL_CLASSES, canonical_json, check_evidence_class, parse_ts, record_hash
@@ -124,6 +132,7 @@ class ExperimentRecord:
     negative_result: bool | None = None
     limitations: str = ''
     note: str = ''
+    evaluation_artifact: dict = field(default_factory=dict)    # {'path', 'sha256'}; set at completion
 
     @classmethod
     def from_json(cls, d):
@@ -157,9 +166,23 @@ class ExperimentRecord:
                 raise GovernanceError('negative_result must be True or False')
             if not _nonempty(self.git_revision) or not _nonempty(self.limitations):
                 raise GovernanceError('a completed experiment needs a git revision and limitations')
+        if self.evaluation_artifact:
+            if self.status != 'completed':
+                raise GovernanceError('an evaluation artifact is recorded only at completion')
+            if not _nonempty(self.evaluation_artifact.get('path')) or \
+                    not _HEX64.fullmatch(self.evaluation_artifact.get('sha256') or ''):
+                raise GovernanceError('evaluation_artifact needs a path and a 64-hex sha256')
         if self.updated_at:
             parse_ts(self.updated_at, 'updated_at')
         return self
+
+
+def check_artifact_header(body, exp):
+    """Raise GovernanceError unless an evaluation artifact belongs to this registered experiment."""
+    for key, want in (('experiment_id', exp.experiment_id), ('protocol_sha256', exp.protocol_sha256),
+                      ('dataset_sha256', exp.dataset_sha256), ('evidence_class', exp.evidence_class)):
+        if body.get(key) != want:
+            raise GovernanceError(f'evaluation artifact {key} does not match {exp.experiment_id}')
 
 
 def _check_experiment_history(rows):
@@ -211,7 +234,10 @@ class ExperimentRegistry:
         return self.log._write(replace(rec, protocol_sha256=record_hash(rec.protocol()),
                                        updated_at=_stamp(at, rec.updated_at)))
 
-    def complete(self, experiment_id, results, negative_result, git_revision, limitations, protocol=None, at=None):
+    def complete(self, experiment_id, results, negative_result, git_revision, limitations, protocol=None, at=None,
+                 evaluation_artifact=None):
+        """Record results. ``evaluation_artifact`` (a path) binds the frozen per-event errors; required for
+        any experiment later cited by a promotion gate."""
         rec = self.get(experiment_id)
         if rec.status != 'registered':
             raise GovernanceError('Results can only be recorded for registered experiments')
@@ -221,8 +247,17 @@ class ExperimentRegistry:
             raise GovernanceError('State whether the result is negative (True/False) and record limitations')
         if not _nonempty(git_revision):
             raise GovernanceError('Record the git revision the results were produced from')
+        bound = {}
+        if evaluation_artifact is not None:
+            digest = _artifacts.file_sha256(evaluation_artifact)
+            try:
+                body = _artifacts.load(evaluation_artifact, digest)
+            except _artifacts.ArtifactError as exc:
+                raise GovernanceError(str(exc)) from None
+            check_artifact_header(body, rec)
+            bound = {'path': str(evaluation_artifact), 'sha256': digest}
         return self.log._write(replace(rec, status='completed', results=results, negative_result=negative_result,
-                                       git_revision=git_revision, limitations=limitations,
+                                       git_revision=git_revision, limitations=limitations, evaluation_artifact=bound,
                                        updated_at=_stamp(at, rec.updated_at)))
 
     def reject(self, experiment_id, reason, at=None):
@@ -239,26 +274,30 @@ class ExperimentRegistry:
 class PromotionGate:
     """Every check must pass and cite evidence.
 
-    ``comparison`` is the dict returned by ``compare()`` on the independent
-    temporal holdout; the registry checks it against the experiment's
-    registered thresholds rather than trusting a verdict string.
+    The comparison is not taken from the caller: the registry recomputes it from
+    the experiment's registered evaluation artifact. ``comparison``, if given, must
+    equal that recomputation (it lets a reviewer state what they reviewed).
     """
     experiment_id: str
-    comparison: dict
     independent_temporal_holdout: bool
     calibration_checked: bool
     risk_review: bool
     compliance_review: bool
     evidence_refs: tuple = ()
+    comparison: dict | None = None
 
 
 @dataclass(frozen=True)
 class HumanApproval:
-    """Attested approval. The registry records it; it cannot verify who typed it."""
+    """Human approval. ``signature`` is an SSH signature (crowdquant.signing) by ``principal`` over
+    ``ModelRegistry.approval_payload(...)``; required unless the registry was built with
+    ``require_signed_approval=False`` (tests only), in which case the line records it as unauthenticated."""
     approver: str
     approved_at: str
     statement: str
     reference: str
+    principal: str = ''
+    signature: str = ''
 
 
 @dataclass(frozen=True)
@@ -275,6 +314,7 @@ class ModelRecord:
     updated_at: str = ''
     note: str = ''
     promotion: dict = field(default_factory=dict)
+    artifact_sha256: str = ''        # hash of the serialized model; binds evaluation errors to this version
 
     @classmethod
     def from_json(cls, d):
@@ -285,6 +325,8 @@ class ModelRecord:
             if not _nonempty(getattr(self, name)):
                 raise GovernanceError(f'{name} is required')
         check_evidence_class(self.evidence_class)
+        if self.artifact_sha256 and not _HEX64.fullmatch(self.artifact_sha256):
+            raise GovernanceError('artifact_sha256 must be 64 hex characters')
         if self.status not in MODEL_STATUSES:
             raise GovernanceError(f'status must be one of {MODEL_STATUSES}')
         if self.status == 'champion' and not ({'gate', 'approval'} <= set(self.promotion or {})):
@@ -327,11 +369,14 @@ class ModelRegistry:
     _ALLOWED = {('experimental', 'candidate'), ('candidate', 'challenger'), ('challenger', 'retired'),
                 ('candidate', 'retired'), ('experimental', 'retired')}
 
-    def __init__(self, path, experiments):
+    def __init__(self, path, experiments, allowed_signers=_signing.DEFAULT_ALLOWED_SIGNERS,
+                 require_signed_approval=True):
         if not isinstance(experiments, ExperimentRegistry):
             raise GovernanceError('ModelRegistry requires an ExperimentRegistry')
         self.log = _Log(path, 'model_id', ModelRecord.from_json, _check_model_history)
         self.experiments = experiments
+        self.allowed_signers = Path(allowed_signers)
+        self.require_signed_approval = require_signed_approval
 
     def get(self, model_id):
         return self.log.get(model_id)
@@ -396,13 +441,61 @@ class ModelRegistry:
                 blockers.append('gate experiment dataset hash differs from the model dataset hash')
             if exp.negative_result is not False:
                 blockers.append('gate experiment did not record a non-negative result')
-        blockers += self._comparison_blockers(rec, gate.comparison, exp)
+        comparison, evidence = self._bound_comparison(rec, gate, exp, blockers)
+        if comparison is not None:
+            blockers += self._comparison_blockers(rec, comparison, exp)
+            if gate.comparison is not None and \
+                    canonical_json(gate.comparison) != canonical_json(comparison):
+                blockers.append('supplied comparison does not match the recomputation from the registered artifact')
         for name in ('independent_temporal_holdout', 'calibration_checked', 'risk_review', 'compliance_review'):
             if getattr(gate, name) is not True:
                 blockers.append(f'{name} not satisfied')
         if not gate.evidence_refs or not all(_nonempty(r) for r in gate.evidence_refs):
             blockers.append('gate cites no evidence')
         return blockers
+
+    def _bound_comparison(self, rec, gate, exp, blockers):
+        """Recompute the comparison from the experiment's registered artifact. Returns (comparison, evidence)."""
+        if exp is None or exp.status != 'completed':
+            return None, None
+        if not exp.evaluation_artifact:
+            blockers.append('gate experiment has no registered evaluation artifact')
+            return None, None
+        try:
+            body = _artifacts.load(exp.evaluation_artifact['path'], exp.evaluation_artifact['sha256'])
+            check_artifact_header(body, exp)
+        except (_artifacts.ArtifactError, GovernanceError, OSError, ValueError) as exc:
+            blockers.append(f'evaluation artifact rejected: {exc}')
+            return None, None
+        if not rec.artifact_sha256:
+            blockers.append('model has no artifact_sha256')
+        if rec.model_id not in body['challengers']:
+            blockers.append('model is not a challenger in the evaluation artifact')
+            return None, None
+        if body['challengers'][rec.model_id] != rec.artifact_sha256:
+            blockers.append('evaluation artifact scored a different version of the model')
+        current = self.champion(rec.target)
+        champ = body['champion']
+        if current is not None:
+            if champ['model_id'] != current.model_id or champ['artifact_sha256'] != current.artifact_sha256:
+                blockers.append(f'evaluation artifact champion is not the current champion {current.model_id}')
+        elif champ['model_id'] != f'baseline:{exp.baseline}':
+            blockers.append(f'with no champion the artifact must compare against baseline:{exp.baseline}')
+        th = exp.thresholds
+        try:
+            results = compare_many(
+                body['event_errors'][champ['model_id']],
+                {m: body['event_errors'][m] for m in body['challengers']}, exp.evidence_class,
+                clusters=body.get('clusters'), min_events=exp.min_independent_events,
+                min_clusters=th.get('min_clusters', 10), margin=th.get('margin', 0.0),
+                n_boot=th.get('n_boot', 2000), seed=exp.seed or 0, weighting=th.get('weighting', 'event'),
+                family_size=max(th.get('family_size', 1), len(body['challengers'])))
+        except (ValueError, KeyError, TypeError) as exc:
+            blockers.append(f'comparison could not be recomputed: {exc}')
+            return None, None
+        evidence = {'evaluation_artifact_sha256': exp.evaluation_artifact['sha256'],
+                    'model_artifact_sha256': rec.artifact_sha256, 'champion': champ}
+        return results[rec.model_id], evidence
 
     @staticmethod
     def _comparison_blockers(rec, comparison, exp):
@@ -432,10 +525,22 @@ class ModelRegistry:
         return out
 
     @staticmethod
-    def _approval_blockers(approval, not_before):
+    def approval_payload(action, approval, **subject):
+        """The exact content a human signs: action, subject (model, experiment, artifact hashes) and the
+        approval fields, without the signature."""
+        fields = asdict(approval) if approval is not None else {}
+        return {'action': action, 'subject': subject,
+                'approval': {k: v for k, v in fields.items() if k != 'signature'}}
+
+    def _approval_blockers(self, approval, not_before, payload=None):
         if approval is None or not all(_nonempty(getattr(approval, n)) for n in
                                        ('approver', 'approved_at', 'statement', 'reference')):
             return ['recorded human approval missing']
+        if self.require_signed_approval:
+            try:
+                _signing.verify(payload, approval.signature, approval.principal, self.allowed_signers)
+            except _signing.SignatureError as exc:
+                return [f'approval signature rejected: {exc}']
         try:
             when = parse_ts(approval.approved_at, 'approved_at')
         except ValueError as exc:
@@ -447,13 +552,25 @@ class ModelRegistry:
             out.append('approval predates the evidence it approves')
         return out
 
+    def promotion_subject(self, model_id, gate):
+        """What a promotion approval must name; pass to approval_payload('promote', approval, **subject)."""
+        rec = self.get(model_id)
+        exp = self._experiment(gate.experiment_id)
+        return {'model_id': model_id, 'target': rec.target, 'model_artifact_sha256': rec.artifact_sha256,
+                'experiment_id': gate.experiment_id,
+                'evaluation_artifact_sha256': (exp.evaluation_artifact or {}).get('sha256', '') if exp else '',
+                'gate_sha256': record_hash({k: v for k, v in asdict(gate).items() if k != 'comparison'})}
+
     def promote(self, model_id, gate, approval, at=None):
         blockers = self.promotion_blockers(model_id, gate)
         exp = self._experiment(gate.experiment_id) if gate else None
-        blockers += self._approval_blockers(approval, exp.updated_at if exp else '')
+        rec = self.get(model_id)
+        comparison, evidence = self._bound_comparison(rec, gate, exp, []) if gate else (None, None)
+        subject = self.promotion_subject(model_id, gate) if gate else {}
+        blockers += self._approval_blockers(approval, exp.updated_at if exp else '',
+                                            self.approval_payload('promote', approval, **subject))
         if blockers:
             raise GovernanceError('Promotion blocked: ' + '; '.join(blockers))
-        rec = self.get(model_id)
         previous = self.champion(rec.target)
         stamp = _stamp(at, rec.updated_at)
         if previous:
@@ -462,13 +579,17 @@ class ModelRegistry:
         return self.log._write(replace(rec, status='champion', updated_at=stamp,
                                        note=f'approved by {approval.approver}: {approval.reference}',
                                        promotion={'gate': json.loads(canonical_json(asdict(gate))),
-                                                  'approval': asdict(approval)}))
+                                                  'comparison': json.loads(canonical_json(comparison)),
+                                                  'evidence': evidence, 'subject': subject,
+                                                  'approval': asdict(approval),
+                                                  'approval_authenticated': self.require_signed_approval}))
 
     def retire_champion(self, model_id, approval, reason, at=None):
         rec = self.get(model_id)
         if rec.status != 'champion':
             raise GovernanceError(f'{model_id} is not a champion')
-        blockers = self._approval_blockers(approval, '')
+        blockers = self._approval_blockers(approval, '', self.approval_payload(
+            'retire', approval, model_id=model_id, target=rec.target, reason=reason))
         if blockers or not _nonempty(reason):
             raise GovernanceError('Retiring a champion needs a reason and recorded approval: ' + '; '.join(blockers))
         return self.log._write(replace(rec, status='retired', note=reason, updated_at=_stamp(at, rec.updated_at),
@@ -480,7 +601,8 @@ class ModelRegistry:
         past = [r for r in self.log.history(to_model_id) if r.status == 'champion']
         if old.status != 'retired' or not past or old.target != target:
             raise GovernanceError(f'{to_model_id} was never a champion for {target} or is not retired')
-        blockers = self._approval_blockers(approval, '')
+        blockers = self._approval_blockers(approval, '', self.approval_payload(
+            'rollback', approval, model_id=to_model_id, target=target, reason=reason))
         if blockers or not _nonempty(reason):
             raise GovernanceError('Rollback needs a reason and recorded approval: ' + '; '.join(blockers))
         stamp = _stamp(at, old.updated_at)
