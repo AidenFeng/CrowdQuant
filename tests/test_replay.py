@@ -47,6 +47,8 @@ class ReplayTests(unittest.TestCase):
         r = self.run_policy(Always(), ExecutionScenario('perfect', 1.0, 0.0), budget=100)
         self.assertLessEqual(r.metrics['peak_capital_at_risk'], 100)
         self.assertIn('insufficient_cash', r.metrics['order_status'])
+        self.assertEqual(r.metrics['pre_trade_rejections'], r.metrics['order_status']['insufficient_cash'])
+        self.assertEqual(r.metrics['simulated_fill_rate'], 1.0)   # rejections excluded from the denominator
 
     def test_execution_uncertainty_is_reproducible_and_monotone(self):
         pol = lambda: InventoryRoundTripPolicy(self.face, max_entry_to_face=2.0)

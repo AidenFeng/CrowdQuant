@@ -44,6 +44,10 @@ SCENARIOS = {
 }
 
 
+MARKET_STATUSES = ('simulated_fill', 'not_filled', 'no_quote_within_limit', 'missed_cutoff')
+PRE_TRADE_STATUSES = ('insufficient_cash', 'inventory_limit', 'fee_unknown', 'nothing_to_sell')
+
+
 @dataclass(frozen=True)
 class Order:
     side: str          # 'buy' takes the best ask; 'sell' hits the best bid
@@ -287,8 +291,12 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
     for o in orders:
         status[o['status']] = status.get(o['status'], 0) + 1
     fills = [o for o in orders if o['status'] == 'simulated_fill']
+    # Fill rate counts only orders that reached the simulated market; pre-trade rejections
+    # (cash, inventory limit, unknown fee) are reported separately.
+    reached = [o for o in orders if o['status'] in MARKET_STATUSES]
     m = {'tiers': len(by_key), 'orders': len(orders), 'order_status': status,
-         'simulated_fill_rate': len(fills) / len(orders) if orders else None,
+         'pre_trade_rejections': sum(o['status'] in PRE_TRADE_STATUSES for o in orders),
+         'simulated_fill_rate': len(fills) / len(reached) if reached else None,
          'fees_paid': sum(o.get('fee', 0) for o in fills), 'peak_capital_at_risk': peak_at_risk,
          'peak_locked_proceeds': peak_locked}
     if policy.objective == 'consumer':
