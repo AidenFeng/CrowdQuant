@@ -14,6 +14,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests -v
+      - run: python docs/assets/diagrams/build.py --check
       - run: python -m crowdquant demo
       - run: python -m crowdquant research --input data/synthetic.csv
       - run: python -m crowdquant replay --events 12

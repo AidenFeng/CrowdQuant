@@ -2,22 +2,29 @@
 
 Design decisions: [ADR-0004](../research/decisions/0004_phase1_data_architecture.md). Access constraints: [ADR-0003](../research/decisions/0003_phase0_1_feasibility_assessment.md).
 
-```
- sources                     adapters (one interface)         local stores (data/, Git-ignored)
- ───────                     ────────────────────────         ─────────────────────────────────
- synthetic generator  ──►  SyntheticAdapter          ─┐
- field journal        ──►  ManualObservationAdapter  ─┤──►  SnapshotStore (append-only JSONL,
- own receipts / grant ──►  HistoricalImportAdapter   ─┤      one evidence class, hash-checked)
- (none approved)      ──►  AuthorizedLiveAdapter     ─┘      │
-                           (refuses to run)                    ▼
- registries: Registry (venues, DJs, events, tiers) · CutoffRegistry · CostModel · ExternalFeatureStore
-                                                               │
-                                                               ▼
-                         features.build_panel (point-in-time)  ·  replay.replay (event time)
-                                                               │
-                                                               ▼
-               governance: ExperimentRegistry · ModelRegistry · compare() (research/registry/)
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/architecture.dark.svg">
+  <img alt="CrowdQuant architecture: five lanes from sources to governance, with implemented, proposed and disabled components distinguished." src="assets/diagrams/architecture.light.svg">
+</picture>
+
+Solid cards are implemented on this branch with tests. Dashed cards are **proposed** (amber) or **disabled by policy** (red): the CrowdVolt live feed and live adapter (no permission, ADR-0003), external data providers (terms review pending), and scheduling or live execution (not authorized).
+
+## Data pipeline
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/data-pipeline.dark.svg">
+  <img alt="Data pipeline: observe, validate, append, point-in-time panel, replay and evaluate, record; with the six evidence classes and whether each can support empirical findings." src="assets/diagrams/data-pipeline.light.svg">
+</picture>
+
+## Implemented versus proposed
+
+| Component | Status |
+|---|---|
+| Synthetic, field journal, historical import adapters; snapshot store; registries; cutoff, cost and external feature stores; feature library; event-time replay; correlated risk; experiment and model registries | Implemented |
+| External data adapter and providers (weather, DJ popularity, event listings) | Proposed (issue #12) |
+| Authorized historical import of a granted dataset | Implemented path; no grant exists (issues #2, #11) |
+| CrowdVolt live data and authorized live connector | Disabled by policy (ADR-0003, ADR-0004) |
+| Scheduling and live execution | Disabled by policy; outside current research authorization |
 
 ## Evidence classes
 
@@ -48,6 +55,10 @@ Mixing classes in one store, adapter output or replay raises an error.
 | `replay.py` | Event-time replay, execution scenarios, correlated inventory risk |
 | `governance.py` | Experiment and model registries, promotion gate, champion-challenger comparison |
 | `lab.py` | EXP-0002 synthetic study runner |
+
+## Diagrams are part of the change
+
+Any change to modules, adapters, stores, evidence rules or permission status updates `docs/assets/diagrams/build.py` and the generated assets in the same pull request ([visual design specification](visual_design.md), section 9).
 
 ## Adding a data source
 

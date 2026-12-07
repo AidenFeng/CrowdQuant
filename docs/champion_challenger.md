@@ -2,6 +2,11 @@
 
 Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/research-workflow.dark.svg">
+  <img alt="Research workflow: observe and read, hypothesis registry, propose, register and freeze, run, complete or reject, then notes feed new hypotheses." src="assets/diagrams/research-workflow.light.svg">
+</picture>
+
 ## Experiment lifecycle
 
 1. **Propose** an `ExperimentRecord`: canonical hypothesis ids (H001 style), evidence class, split policy, baseline, primary metric, thresholds, minimum independent events, seed.
@@ -9,6 +14,11 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 3. **Complete** with results, an explicit `negative_result` flag, the git revision and limitations, or **reject** with a reason. Write the narrative note in `research/experiments/`.
 
 ## Model lifecycle
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/model-lifecycle.dark.svg">
+  <img alt="Model lifecycle: experimental, candidate, challenger, champion, retired; champion only through the promotion gate with human approval; synthetic and manual-observation models never eligible." src="assets/diagrams/model-lifecycle.light.svg">
+</picture>
 
 `experimental -> candidate -> challenger -> champion -> retired`
 

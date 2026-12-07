@@ -9,6 +9,7 @@
 - Phase 1 infrastructure (ADR-0004): evidence classes; venue, DJ, event and tier registries; cutoff evidence registry with point-in-time and interval-censored cutoffs; order book snapshots preserving empty, one-sided, closed and unknown states; transaction cost schema without defaults; synthetic, manual observation, historical import and (disabled) authorized live adapters; append-only snapshot store; structured field observation journal and CLI; point-in-time feature library (18 features); event-time replay with execution scenarios, fees, expiry and payout lock-up; correlated inventory risk; experiment and model registries with a human-approved promotion gate and event-clustered champion-challenger comparison.
 - EXP-0002 (synthetic, preregistered): simulated inventory net P&L negative in all six assumption cells; payout lock-up and execution assumptions dominate; correlation raises CVaR95 by 19-34% at unchanged mean. Negative results recorded.
 - `research.evaluate` gains an opt-in per-event error output; default output and EXP-0001 results unchanged.
+- Visual design standard (`docs/visual_design.md`) and generated card-based SVG diagrams (architecture, data pipeline, research workflow, model lifecycle) in light, dark and adaptive variants with PNG exports; replaces the ASCII architecture sketch. Diagram updates are part of the Definition of Done and checked in CI.
 
 ## 0.1.0 — 2026-12-05
 

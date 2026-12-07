@@ -6,6 +6,13 @@ Version 0.1.0 | Research prototype | Initial universe: NYC | Initial platform: C
 
 CrowdQuant investigates whether financial market microstructure, finite-horizon pricing, optimal execution and inventory risk models transfer to a consumption-driven ticket market. The consumer track seeks affordable admission; the trading lab tests liquidity provision and inventory hypotheses in simulation; the research track maintains reproducible experiments and controlled model evolution.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/architecture.dark.svg">
+  <img alt="CrowdQuant architecture: sources, adapters, stores and registries, research engine and governance. Live CrowdVolt data and live execution are disabled by policy; external data providers are proposed." src="docs/assets/diagrams/architecture.light.svg">
+</picture>
+
+Solid cards are implemented; dashed cards are proposed or disabled by policy. More diagrams: [data pipeline](docs/assets/diagrams/data-pipeline.light.svg), [research workflow](docs/assets/diagrams/research-workflow.light.svg), [model lifecycle](docs/assets/diagrams/model-lifecycle.light.svg). Design rules: [visual design specification](docs/visual_design.md).
+
 ## Quick start (macOS, Linux, Windows)
 
 Python 3.11+ is required. The initial offline implementation uses only the standard library. From the repository root:
@@ -57,7 +64,7 @@ Launch Claude Code from the repository root using `claude` (if installed). `CLAU
 
 - `crowdquant/`: V0 quote ingestion, synthetic generator, chronological model evaluation, quote replay, inventory stress, paper basket risk, report generation. Phase 1 (see [architecture](docs/architecture.md)): evidence classes, venue/DJ/event/tier registries, cutoff evidence registry, order book snapshots, transaction cost schema, data adapters and snapshot store, field observation journal, feature library, event-time replay, experiment and model registries.
 - `research/`: charter, field journal, research notes, hypotheses, experiments, model cards, weekly reports, decisions and machine-readable registries (`research/registry/`).
-- `docs/`: feasibility checklist, schema, architecture, feature library, backtesting, champion-challenger protocol, roadmap and model lifecycle.
+- `docs/`: feasibility checklist, schema, architecture, feature library, backtesting, champion-challenger protocol, roadmap, model lifecycle and [visual design specification](docs/visual_design.md); generated diagrams in `docs/assets/diagrams/`.
 - `config/`: proposed governance settings; not automatically enforced unless explicitly noted.
 - `tests/`: regression tests; `.github/workflows/ci.yml`: CI configuration.
 - `data/`, `artifacts/`: local data and generated outputs, excluded from Git by default.
