@@ -27,15 +27,16 @@ Machine-readable: `status/task_lifecycle.json`. States: `discovered → needs_au
    ````markdown
    ```task
    {"executor": "compare_simulation", "params": {"trials": 400},
+    "commit": "<full 40-character SHA you reviewed>",
     "paths": ["research/validation/"], "requires": ["cpu"],
     "budget": {"timeout_seconds": 1800, "max_attempts": 2}}
    ```
    ````
 
-   Fields: `executor` (allowlisted in `ops/runner.toml`), `params` (typed: `int`, relative `path`, `str`, `choice:a|b`), `requires` (worker capabilities), `paths` (scope for conflict detection), `budget` (bounded by configuration), `base_ref`.
-2. **Authorize.** The researcher comments `/authorize sha256:<spec hash>` (hash from `python -m ops spec-hash body.md`, or from the runner's "awaiting authorization" comment). In the default `signed` mode the comment also contains `principal: <name>` and an SSH signature, made with the approver key, over `python -m ops authorization-payload <issue> <hash>`. Any edit of the spec changes the hash and voids the authorization. `/revoke` withdraws it and cancels a running task at its next check.
-3. **Claim.** The runner posts a claim comment with a lease, re-reads the issue, and backs off unless its claim is the earliest active one.
-4. **Execute** in a fresh detached `git worktree` of `base_ref`, with a minimal environment, no shell, and budgets.
+   Fields: `executor` (allowlisted in `ops/runner.toml`), `params` (typed: `int`, relative `path`, `str`, `choice:a|b`), `commit` (required: a full commit SHA; branch names, tags and short SHAs are refused because they can move or be ambiguous), `requires` (worker capabilities), `paths` (scope for conflict detection), `budget` (bounded by configuration).
+2. **Authorize.** `python -m ops authorization-payload <issue> body.md` prints the payload and its digest. The payload names the repository, the issue, the spec hash, the commit, the executor definition hash and the runner policy hash (limits, environment allowlist, reviewed ref, policy version). The runner's "awaiting" comment shows the same payload. The researcher reviews the commit and comments `/authorize sha256:<digest>`. In the default `signed` mode the comment also contains `principal: <name>` and an SSH signature over `authorization-payload --payload-only`, made with the approver key. Editing the spec, pointing it at another commit, changing the executor definition or changing the runner policy changes the digest and voids the authorization. `/revoke` withdraws it and cancels a running task at its next check.
+3. **Claim.** The runner posts a claim comment with a lease, re-reads the issue, and backs off unless its claim is the earliest active one. If posting or re-reading fails, the task is not run. A claim that did land then blocks others until it expires.
+4. **Execute.** Before checkout, the runner verifies that the commit exists and is contained in `reviewed_ref`, then checks it out in a fresh detached `git worktree`. It confirms that `HEAD` equals the commit and the tree is clean; any mismatch fails the task closed (`revision_rejected`, no retry). The process gets a minimal environment with no tokens, `PYTHONPATH` pointing at the worktree so imports come from the pinned revision, `CROWDQUANT_COMMIT`, no shell, and the budgets. While it runs, the GitHub lease is renewed every third of the lease. If renewal cannot be confirmed, the process is killed (fenced) a sixth of a lease before the last confirmed expiry.
 5. **Report.** A release comment with the outcome, exit code, CPU time and the log tail. Failures retry with backoff up to the attempt limit.
 
 ## Safety mechanisms
@@ -43,7 +44,8 @@ Machine-readable: `status/task_lifecycle.json`. States: `discovered → needs_au
 | Requirement | Mechanism |
 |---|---|
 | Explicit authorization | `/authorize` for the exact spec hash from an actor in `authorized_actors`; SSH-signed in `signed` mode against `config/allowed_signers`. Runner-posted comments are marked and can never authorize; `ops.github` refuses to post `/authorize` or `/revoke` |
-| No overlapping agent work | One runner per state directory (`runner.lock`); per-task `O_EXCL` lock files with heartbeat; GitHub claim with lease (earliest active claim wins, so two machines cannot both run a task); path-scope conflicts; `max_concurrent` |
+| Revision binding | The authorization digest covers the full commit SHA, the executor definition hash and the policy hash. The checkout is verified before running (fails closed). Imports resolve from the worktree |
+| No overlapping agent work | One runner per state directory (`runner.lock`); per-task `O_EXCL` lock files with heartbeat; GitHub claim with lease, where the earliest active claim wins; lease renewal while running, fencing on unconfirmed renewal, and a `max_clock_skew_seconds` margin before a lease counts as expired; ambiguous claim failures do not run; path-scope conflicts; `max_concurrent`. `multi_worker = false` (default) refuses any task another worker has claimed |
 | Allowlisted execution | Executors are argv templates with typed whole-argument parameters; paths must be relative and inside the worktree; no shell; the Claude Code executor is `enabled = false` |
 | Retry limits | `max_attempts` (configuration cap, optionally lower per task); backoff `retry_backoff_minutes × attempt` |
 | Resource budgets | Wall-clock timeout (process group killed); `RLIMIT_CPU`; memory limit (best effort: not enforced by macOS; not available on Windows); output size; runs and CPU hours per rolling day |
@@ -51,6 +53,18 @@ Machine-readable: `status/task_lifecycle.json`. States: `discovered → needs_au
 | Audit | Every transition, start and end appended to a hash-chained `audit.jsonl` (`python -m ops audit` verifies) |
 
 State lives in `~/.crowdquant/runner` (SQLite, logs, worktrees, audit). Nothing there is committed.
+
+## Activation prerequisites and limits (review of PR #32)
+
+The runner is offline scaffolding until all of these hold. **Do not run it against real issues before then.**
+
+1. **Separate identity.** Run the runner as a dedicated macOS user with its own clone of the repository. That user has no access to your SSH keys, GitHub tokens other than a fine-grained token limited to this repository's issues, password managers, or unrelated directories. A worktree and a minimal environment are not an operating-system sandbox. Code run by a task can read anything that user can read and can open network connections.
+2. **Trust files outside agents' reach.** `allowed_signers` and `ops/runner.local.toml` live outside the repository (the runner refuses an `allowed_signers` path inside it), owned by the runner user and not writable by the account agents use. An agent that can edit them can authorize itself.
+3. **Approver key** configured as in `docs/approvals.md`. In `comment` mode, authorization is only as strong as the GitHub account, which agents share.
+4. **`reviewed_ref` is not a review guarantee.** The private repository cannot enable branch protection on its current plan, so the same account could push to `main`. The binding that matters is the human signature over the exact commit SHA; containment in `reviewed_ref` is an extra check.
+5. **Single worker** (`multi_worker = false`) until the Windows worker has been exercised. The lease protocol assumes clock skew below `max_clock_skew_seconds` (5 minutes) and GitHub comment ordering. Both are tested with fakes, not against GitHub.
+6. **Network access is not restricted** by the runner. Limit it with the dedicated user's firewall rules if tasks may run code you have not reviewed.
+7. The Claude Code executor stays disabled until a separate explicit approval.
 
 ## Running on the Mac mini
 

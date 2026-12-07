@@ -2,10 +2,13 @@
 # Copy to ops/runner.local.toml (git-ignored) to change worker-specific values.
 repo = "AidenFeng/CrowdQuant"
 state_dir = "~/.crowdquant/runner"          # outside the repository; never on a NAS or network share
-base_ref = "origin/main"
+reviewed_ref = "origin/main"                # a task's pinned commit must be contained in this ref
+require_reviewed_commit = true
+max_clock_skew_seconds = 300
+multi_worker = false                        # single-worker until multi-worker leasing has been exercised
 authorization = "signed"                    # SSH-signed /authorize comments; see docs/autonomy.md
 authorized_actors = ["AidenFeng"]           # GitHub logins whose /authorize or /revoke comments are read
-allowed_signers = "config/allowed_signers"
+allowed_signers = "~/.crowdquant/trust/allowed_signers"   # outside the repository, which agents edit
 max_concurrent = 1
 lease_minutes = 30
 heartbeat_seconds = 30

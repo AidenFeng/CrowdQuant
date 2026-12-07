@@ -34,7 +34,9 @@ id = "win-rtx5090"
 capabilities = ["cpu", "gpu"]
 ```
 
-Then `python -m ops sync` and `python -m ops run-once`. Leave it unscheduled until the first benchmark has been reviewed.
+Then `python -m ops sync` and `python -m ops run-once`. Leave it unscheduled until the first benchmark has been reviewed. The activation prerequisites in `docs/autonomy.md` apply: a dedicated Windows user, trust files outside the repository, and single-worker operation (stop the Mac mini runner, or keep `multi_worker = false` on both, which makes each refuse tasks the other has claimed).
+
+The result file is written inside the task worktree and is not uploaded. Only the log tail reaches the issue. Copy the JSON out of `~/.crowdquant/runner/worktrees/task-<n>/` before the next run of that task replaces the worktree.
 
 Platform notes: resource limits other than the wall-clock timeout are POSIX-only and are not enforced on Windows; the lock files use heartbeats rather than process probes, because `os.kill` terminates processes on Windows.
 
@@ -48,7 +50,8 @@ Run on the Windows worker through an authorized task, for example:
 
 ````markdown
 ```task
-{"executor": "benchmark", "params": {"backends": "auto", "sims": 4194304, "repeats": 7,
+{"executor": "benchmark", "commit": "<full SHA of the reviewed revision>",
+ "params": {"backends": "auto", "sims": 4194304, "repeats": 7,
  "worker": "win-rtx5090", "out": "research/benchmarks/results/win-rtx5090.json"}, "requires": ["gpu"],
  "paths": ["research/benchmarks/results/"], "budget": {"timeout_seconds": 1800, "max_attempts": 1}}
 ```

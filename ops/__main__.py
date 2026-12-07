@@ -18,11 +18,11 @@ def main(argv=None):
     loop.add_argument('--interval', type=int, default=300)
     loop.add_argument('--max-passes', type=int, default=0)
     sub.add_parser('sync', help='Discover tasks and check authorization; run nothing')
-    h = sub.add_parser('spec-hash', help='Print the hash to authorize for an issue body file')
-    h.add_argument('body', type=Path)
-    pay = sub.add_parser('authorization-payload', help='Print the payload to SSH-sign for /authorize')
+    pay = sub.add_parser('authorization-payload',
+                         help='Print the payload to review and SSH-sign, and its /authorize digest')
     pay.add_argument('issue', type=int)
-    pay.add_argument('spec_sha256')
+    pay.add_argument('body', type=Path, help='file holding the issue body with the ```task block')
+    pay.add_argument('--payload-only', action='store_true', help='print only the bytes to sign')
     sub.add_parser('audit', help='Verify the audit log hash chain')
     sub.add_parser('tasks', help='Print task states')
     st = sub.add_parser('status', help='Regenerate status/*.json')
@@ -38,14 +38,17 @@ def main(argv=None):
         for x in problems:
             print('STALE', x)
         sys.exit(1 if problems else 0)
-    if args.command == 'spec-hash':
-        print(taskrunner.spec_sha256(taskrunner.parse_spec(args.body.read_text(encoding='utf-8'))))
-        return
     cfg = _config(args)
     if args.command == 'authorization-payload':
         from crowdquant.signing import payload_bytes
-        sys.stdout.buffer.write(payload_bytes(taskrunner.authorization_payload(cfg.repo, args.issue,
-                                                                               args.spec_sha256)))
+        spec = taskrunner.parse_spec(args.body.read_text(encoding='utf-8'))
+        taskrunner.validate_spec(spec, cfg)
+        payload = taskrunner.authorization_payload(cfg, args.issue, spec)
+        if args.payload_only:
+            sys.stdout.buffer.write(payload_bytes(payload))
+        else:
+            print(json.dumps(payload, indent=1, sort_keys=True))
+            print(f'/authorize sha256:{taskrunner.record_hash(payload)}')
         return
     if args.command == 'audit':
         print(json.dumps(taskrunner.verify_audit(cfg.state_dir / 'audit.jsonl')))

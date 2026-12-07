@@ -46,12 +46,18 @@ def lifecycle():
             'transitions': {k: sorted(v) for k, v in taskrunner.TRANSITIONS.items()},
             'labels': {'task': taskrunner.TASK_LABEL, **taskrunner.STATE_LABELS},
             'authorization': {
-                'command': '/authorize sha256:<spec hash> (issue comment by an authorized actor)',
-                'signed_mode': 'comment also carries "principal: <name>" and an SSH signature over '
-                               'authorization_payload(repo, issue, spec hash), namespace crowdquant-approval',
+                'command': '/authorize sha256:<authorization digest> (issue comment by an authorized actor)',
+                'digest_covers': ['repo', 'issue', 'spec_sha256', 'commit (full SHA)', 'executor_sha256',
+                                  'policy_sha256'],
+                'signed_mode': 'comment also carries "principal: <name>" and an SSH signature over the '
+                               'authorization payload, namespace crowdquant-approval',
+                'checkout_verified': True,
+                'remote_lease': 'renewed every lease/3 while running; killed before the last confirmed lease '
+                                'minus lease/6; others treat leases as active for max_clock_skew_seconds longer',
+                'multi_worker_default': False,
                 'revocation': '/revoke (stops a running task at the next check)',
                 'runner_never_authorizes': True, 'spec_edit_voids_authorization': True},
-            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, base_ref'}
+            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit'}
 
 
 def project(root=Path('.')):

@@ -464,13 +464,13 @@ def devinfra():
          ('chatgpt', 'eye', 'ChatGPT planner', 'Reads status JSON; drafts issues and task specs. Cannot authorize.', 'implemented', 'Via GitHub'),
          ('claude', 'pen', 'Claude Code sessions', 'Implements focused pull requests on branches. Never merges.', 'implemented', 'Via GitHub'),
          ('keys', 'lock', 'Approver SSH key', 'Touch- or passphrase-protected; no agent can use it. Not set up yet.', 'proposed', None)],
-        [('issues', 'list', 'Issues as task queue', 'agent:task label, fenced task spec, /authorize sha256 comment.', 'implemented', None),
-         ('claims', 'clock', 'Claim comments', 'Lease with expiry; the earliest active claim wins.', 'implemented', None),
+        [('issues', 'list', 'Issues as task queue', 'Task spec pins a full commit SHA; /authorize covers spec, executor, policy.', 'implemented', None),
+         ('claims', 'clock', 'Claim comments', 'Renewed lease with skew margin; earliest active claim wins.', 'implemented', None),
          ('prs', 'pull', 'Pull requests and CI', 'One focused change each; tests, integrity and status checks.', 'implemented', None),
          ('status', 'chart', 'Status files', 'Project, roadmap, experiments and task lifecycle JSON.', 'implemented', None)],
         [('state', 'history', 'Task state machine', 'SQLite tasks and runs; retries with backoff; crash recovery.', 'implemented', None),
-         ('locks', 'lock', 'Locks and leases', 'One runner per state directory; O_EXCL task locks with heartbeat.', 'implemented', None),
-         ('execs', 'filter', 'Executor allowlist', 'Typed argv templates, no shell; timeouts, rlimits, daily budgets.', 'implemented', None),
+         ('locks', 'lock', 'Locks and leases', 'O_EXCL locks; fenced if a lease renewal is not confirmed.', 'implemented', None),
+         ('execs', 'filter', 'Executor allowlist', 'Typed argv, no shell; verified checkout of the pinned commit.', 'implemented', None),
          ('audit', 'layers', 'Audit log', 'Hash-chained JSONL of every transition and run.', 'implemented', None)],
         [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu. Benchmark baseline recorded.', 'implemented', None),
          ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; same runner with capability gpu. Not yet run there.', 'proposed', None),
@@ -493,7 +493,7 @@ def devinfra():
     for a, b in zip(lanes_x, lanes_x[1:]):
         body.append(connector([(a + lane_w, mid), (b, mid)]))
     body.append(legend(MARGIN, H - 34))
-    body.append(text(W - MARGIN, H - 34, 'Nothing runs without a human /authorize of the exact spec hash', 12, 400,
+    body.append(text(W - MARGIN, H - 34, 'Nothing runs without a human /authorize of the exact authorization digest', 12, 400,
                      'subtle', anchor='end'))
     return W, H, '\n'.join(body), 'CrowdQuant development infrastructure', (
         'Four lanes: people and planners, GitHub, the Mac mini task runner, and compute workers. '
