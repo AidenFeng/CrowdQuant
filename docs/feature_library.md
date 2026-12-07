@@ -2,12 +2,14 @@
 
 Implementation: `crowdquant/features.py`. A feature receives a `FeatureContext` and may use only: the current snapshot; strictly earlier snapshots of the same event tier; cutoff evidence with `observed_at <= as_of`; registry metadata; external observations with `available_at <= as_of`. Missing inputs return `None`; nothing is imputed as zero. Report `coverage()` alongside any model.
 
+`compute()` and `build_panel()` use `default_features()`, which excludes features that read unversioned registry fields (`time_to_doors_hours`, `competing_events_same_night`); requesting them needs `allow_unversioned=True` and is exploratory only (validation finding A-3). Panels refuse synthetic external or cutoff inputs for non-synthetic snapshots. Known limitation: rows are ordered by `available_at`, so a delayed observation can be older than its own history (finding A-8, open).
+
 | Feature | Family | Definition | Point-in-time rule | Hypotheses |
 |---|---|---|---|---|
 | `time_to_cutoff_hours` | time | Hours to the effective trading cutoff minus buffer (default 15 min) | `CutoffRegistry.effective_cutoff(as_of)` | H011, H001, H012 |
 | `log_time_to_cutoff` | time | log(1 + max(0, above)) | as above | H011 |
 | `cutoff_uncertain` | time | 1 if censored or conflicting evidence | as above | H011 |
-| `time_to_doors_hours` | time | Hours to scheduled doors | registry (scheduled time; revisions need versioning, see open issue) | H011, H001 |
+| `time_to_doors_hours` | time | Hours to scheduled doors | registry (scheduled time). Excluded by default until event fields are versioned (#9) | H011, H001 |
 | `imbalance_l1` | imbalance | (bid qty - ask qty)/(total) at best level | snapshot | H002, H015 |
 | `imbalance_l3` | imbalance | Same over three levels | snapshot | H002, H003 |
 | `spread_relative` | liquidity | Spread / mid, two-sided uncrossed only | snapshot | H003, H008 |
@@ -20,7 +22,7 @@ Implementation: `crowdquant/features.py`. A feature receives a `FeatureContext` 
 | `dj_popularity_max` | popularity | Max `popularity_index` across billed DJs | latest reading with `available_at <= as_of` | H004, H009 |
 | `precip_probability` | weather | Precipitation probability for the event night | latest forecast vintage, never realized weather | H013 |
 | `temperature_forecast_c` | weather | Temperature forecast for doors | latest forecast vintage | H013 |
-| `competing_events_same_night` | competition | Other events, same city, doors within 4 h, announced by as_of | `None` if any candidate lacks `announced_at` | H007, H013 |
+| `competing_events_same_night` | competition | Other events, same city, doors within 4 h, announced by as_of | `None` if any candidate lacks `announced_at`. Excluded by default until status and doors are versioned (#9) | H007, H013 |
 
 ## Adding a feature
 

@@ -4,7 +4,7 @@ Design decisions: [ADR-0004](../research/decisions/0004_phase1_data_architecture
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/architecture.dark.svg">
-  <img alt="CrowdQuant architecture: five lanes from sources to governance, with implemented, proposed and disabled components distinguished." src="assets/diagrams/architecture.light.svg">
+  <img alt="CrowdQuant architecture: five lanes from sources to governance. Disabled by policy: CrowdVolt live data, the authorized live adapter and live execution. Proposed: external data providers and adapter." src="assets/diagrams/architecture.light.svg">
 </picture>
 
 Solid cards are implemented on this branch with tests. Dashed cards are **proposed** (amber) or **disabled by policy** (red): the CrowdVolt live feed and live adapter (no permission, ADR-0003), external data providers (terms review pending), and scheduling or live execution (not authorized).
@@ -20,7 +20,7 @@ Solid cards are implemented on this branch with tests. Dashed cards are **propos
 
 | Component | Status |
 |---|---|
-| Synthetic, field journal, historical import adapters; snapshot store; registries; cutoff, cost and external feature stores; feature library; event-time replay; correlated risk; experiment and model registries | Implemented |
+| Synthetic, field journal, historical import adapters; snapshot store; registries; cutoff and cost registries; in-memory external as-of lookup; feature library; event-time replay; correlated risk; experiment and model registries | Implemented |
 | External data adapter and providers (weather, DJ popularity, event listings) | Proposed (issue #12) |
 | Authorized historical import of a granted dataset | Implemented path; no grant exists (issues #2, #11) |
 | CrowdVolt live data and authorized live connector | Disabled by policy (ADR-0003, ADR-0004) |
@@ -37,7 +37,7 @@ Solid cards are implemented on this branch with tests. Dashed cards are **propos
 | `authorized_import` | Historical data under a recorded grant | Yes |
 | `authorized_live` | Live data under a recorded grant | Yes; no implementation exists |
 
-Mixing classes in one store, adapter output or replay raises an error.
+Mixing classes in one store, adapter output, external lookup, panel or replay raises an error, and synthetic cutoff, fee or external inputs are refused for non-synthetic data. The historical import adapter refuses records whose source marks them as synthetic or field-journal data. Registries, the snapshot store and the field journal are hash-chained (`chain.py`).
 
 ## Modules
 
@@ -49,6 +49,7 @@ Mixing classes in one store, adapter output or replay raises an error.
 | `orderbook.py` | `BookSnapshot` with states, levels, hidden quantities, price basis; `from_quote` bridge from V0 |
 | `costs.py` | `FeeRecord` evidence, point-in-time `CostModel` (no defaults), labeled `CostScenario` |
 | `adapters/` | `MarketDataAdapter` interface, `DataPermission`, four adapters |
+| `chain.py` | Hash-chained append-only JSON Lines used by registries, the store and the journal |
 | `store.py` | Append-only snapshot store and manifest |
 | `fieldobs.py` | Field observation schema, journal and CLI |
 | `features.py` | Feature registry and point-in-time panel |

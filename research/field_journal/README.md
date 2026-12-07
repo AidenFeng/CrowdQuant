@@ -2,7 +2,7 @@
 
 Firsthand observations of the electronic music secondary ticket market by the researcher. Two layers:
 
-1. **Raw structured journal** (local, Git-ignored): `data/field_observations.jsonl`, managed by `python -m crowdquant.fieldobs`. Append-only and hash-checked.
+1. **Raw structured journal** (local, Git-ignored): `data/field_observations.jsonl`, managed by `python -m crowdquant.fieldobs`. Append-only and hash-chained: edits, deletions and reordering are detected on read. `summary` prints a `head_sha256`; record it (for example in a dated note) to detect later truncation. The CLI refuses journal paths inside the repository outside `data/`.
 2. **Curated entries** (committed): de-identified narrative notes in this folder, such as `FO-001.md`.
 
 Existing entries are never edited to fit later results. Corrections are new entries with `corrects` set to the earlier id.
@@ -36,6 +36,6 @@ Record uneventful markets and non-purchases too; selective recording biases the 
 ## Rules
 
 - Observe only as an ordinary user in a normal browser. No scripts, scrapers, browser automation or saved page dumps (ADR-0003 section 6).
-- No personal identifiers: no names, emails, phone numbers, order or account numbers, card details, or other attendees' information. Validation rejects common patterns, but the researcher remains responsible.
+- No personal identifiers: no names, emails, phone numbers, order or account numbers, card details, or other attendees' information. Validation scans every text field, including DJ names and ids, and rejects common patterns (emails, handles, phone numbers, long digit runs, order or ticket references, card details, IP and street addresses). It is a backstop: names cannot be detected, some harmless strings are rejected on purpose, and the researcher reviews every entry before curation.
 - Treat a disappearing listing as disappearance, not a sale.
 - Recollections stay in the journal but are excluded from market panels.

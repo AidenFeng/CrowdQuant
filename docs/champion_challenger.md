@@ -10,7 +10,7 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 ## Experiment lifecycle
 
 1. **Propose** an `ExperimentRecord`: canonical hypothesis ids (H001 style), evidence class, split policy, baseline, primary metric, thresholds, minimum independent events, seed.
-2. **Register** before seeing results. This freezes the dataset hash and the protocol hash. A changed protocol cannot be completed; register a new experiment instead.
+2. **Register** before seeing results. This freezes the 64-hex dataset hash and the protocol hash. The registry recomputes the protocol hash on every read and at completion, so a changed protocol cannot be completed; register a new experiment instead. The log is hash-chained; edited, deleted or reordered lines and invalid lifecycles fail on read. Removing the newest lines is detectable only against Git history.
 3. **Complete** with results, an explicit `negative_result` flag, the git revision and limitations, or **reject** with a reason. Write the narrative note in `research/experiments/`.
 
 ## Model lifecycle
@@ -24,7 +24,9 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 
 - `candidate` requires at least one completed, registered experiment linked to the model.
 - `champion` is reachable only through `ModelRegistry.promote(model, gate, approval)`. There is no automatic path.
-- The previous champion is retired with a note naming its replacement, so rollback is a recorded transition.
+- `ModelRegistry` requires an `ExperimentRegistry`.
+- The previous champion is retired with a note naming its replacement. Retiring a champion otherwise needs `retire_champion()` with approval, and `rollback()` restores a previously approved champion as a recorded transition.
+- The champion line embeds the full gate (including the `compare()` output) and approval. At most one champion per target.
 
 ## Promotion gate (all required)
 
@@ -32,16 +34,15 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 |---|---|
 | Training evidence | `own_transaction_record`, `authorized_import` or `authorized_live`. Synthetic and manual observation data are never eligible. |
 | Status | Model is a challenger |
-| Experiment | Gate cites a completed experiment linked to the model |
-| Independent temporal holdout | Used, with at least the preregistered minimum number of events |
-| Comparison | `compare()` verdict is `challenger_better` |
-| Calibration, risk, compliance | Each reviewed |
-| Evidence | Gate cites documents |
-| Human approval | Approver, timestamp, statement and reference recorded |
+| Experiment | Gate cites a completed experiment linked to the model, with an empirical evidence class equal to the model's, the same dataset hash, and `negative_result` False |
+| Comparison | The gate embeds the `compare()` output: verdict `challenger_better`, same evidence class, events, `min_events` and margin at least the registered values, interval consistent with the verdict |
+| Independent temporal holdout, calibration, risk, compliance | Each attested `True` |
+| Evidence | Gate cites non-empty document references |
+| Human approval | Approver, statement and reference non-empty; dated after the experiment completed and not in the future. Attested, not authenticated: review of the committed line is the human control |
 
 ## Comparison statistic
 
-`compare(champion_errors, challenger_errors, evidence_class, min_events, margin)` takes absolute errors per event on identical labels and bootstraps events, not snapshots. It reports the pooled MAE difference (challenger minus champion) with a 95% interval. Verdicts:
+`compare(champion_errors, challenger_errors, evidence_class, min_events, margin, weighting='event')` takes absolute errors per event on identical labels and resamples events, not snapshots. Each event has equal weight by default (`weighting='label'` gives the label-pooled estimate; both are reported). The 95% interval is the union of a percentile bootstrap (`n_boot` at least 1,000) and a small-sample t interval on per-event differences. In a null simulation with 30 events the false-verdict rate is about 5% for symmetric effects and about 9% for strongly skewed effects (validation finding A-4). Verdicts:
 
 - `challenger_better`: upper bound below `-margin`.
 - `challenger_worse`: lower bound above 0.

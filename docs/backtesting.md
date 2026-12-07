@@ -10,19 +10,23 @@ Two layers coexist:
 | Aspect | Rule |
 |---|---|
 | Ordering | All snapshots from all events in one global `available_at` order |
-| Decision information | Current snapshot, point-in-time effective cutoff (buffered), own holdings and cash |
+| Missing observations | Pending orders are not evaluated on `unknown` snapshots; a `closed` book resolves them as `market_closed`; optional `max_order_age_minutes` resolves stale orders as `expired_unfilled`; orders open at the tier's cutoff are logged as `cancelled_at_cutoff` |
+| Decision information | Current snapshot, point-in-time effective cutoff for its tier (buffered), own holdings, and cash net of the limit notional of pending buys |
 | Decision deadline | No new orders once the buffered effective cutoff has passed |
 | Execution | Evaluated at the first same-tier snapshot at least `latency_minutes` later; needs a visible quote within the limit; fills with `take_fill_probability` (seeded) at that later price |
 | Transaction costs | From a `CostModel` (evidence) or a labeled `CostScenario` (assumption); an unknown fee blocks the order |
-| Capital | Budget; buyer all-in cost debited at fill; seller proceeds locked until doors (or cutoff) + `payout_delay_hours` |
-| Inventory expiry | At the ex-post settlement cutoff, unsold inventory recovers `recovery_rate` of cost (default 0) |
-| Consumer objective | Acquisition rate, mean all-in cost, utility = WTP - cost, minus missed-event loss |
-| Inventory objective | Net P&L, sold, expired, expiry loss, sell-through, peak capital at risk, peak locked proceeds |
+| Capital | Budget; buyer all-in cost debited at fill; seller proceeds locked until max(sale time, event end) + `payout_delay_hours`. Event end is `ends_at`, else doors + `assumed_event_hours` (6), else the settlement cutoff; with no anchor, proceeds stay locked. `cash_identity_error` checks budget + net P&L = final cash + unreleased proceeds |
+| Inventory expiry | At the tier's ex-post settlement cutoff (`settlement_bound`: earliest bound by default, or latest), unsold inventory recovers `recovery_rate` of cost (default 0), credited to cash. Inventory whose cutoff is never known closes at the end as `unsettled_unknown_cutoff` with zero recovery |
+| Consumer objective | One ticket per event; acquisition rate over events (not tiers), mean all-in cost, utility = WTP - cost, minus missed-event loss |
+| Inventory objective | Net P&L, sold, expired, unsettled, expiry loss, sell-through; peak capital at risk, peak locked proceeds and peak committed capital, sampled after every state change |
 | Fill rate | Over orders that reached the simulated market; pre-trade rejections counted separately |
-| Correlated risk | `correlated_inventory_risk`: one-factor Gaussian copula with market and group factors; marginals preserved |
+| Evidence | Snapshots of one class; synthetic cutoff or fee evidence is refused for non-synthetic snapshots; input classes are reported in `input_evidence` |
+| Correlated risk | `correlated_inventory_risk`: two-factor (market and group) Gaussian copula; marginals preserved |
 
-Execution scenarios (`SCENARIOS`) bracket assumptions: optimistic (0.9, 0 min), central (0.7, 15 min), pessimistic (0.4, 30 min). None is estimated from data. Always report results for all scenarios.
+Execution scenarios (`SCENARIOS`) are labeled assumption sets: optimistic (0.9, 0 min), central (0.7, 15 min), pessimistic (0.4, 30 min). None is estimated from data, and they are **not** an ordering: fill draws are shared across orders in global time order, so outcomes need not be monotone in fill probability or latency (validation finding B-10). Report results for all scenarios and over several replay seeds.
+
+Semantics revised after the PR #19 independent validation ([report](../research/validation/PR-19_validation.md)); EXP-0002 was produced by the earlier version and its net P&L is unchanged.
 
 ## Known simplifications
 
-Quote-taking only (no passive quoting, queue position, partial fills or offer expiry); limit price equals the decision-time quote; one working order per tier; recovery is a constant; ex-post cutoffs are used for settlement. Each is tracked as a GitHub issue.
+Quote-taking only (no passive quoting, queue position, partial fills, or offer authorizations held against a card); limit price equals the decision-time quote; one working order per tier; recovery is a constant; ex-post cutoffs are used for settlement; fill draws are not common random numbers across scenarios. Each is tracked as a GitHub issue.

@@ -14,7 +14,7 @@ Implement authorized adapter; append-only raw snapshots; event discovery; normal
 
 ## Phase 2 — Baselines and empirical microstructure
 
-Test H001–H019, starting with H011, H002, H003 and H012. Compare time-to-doors and cutoff. Build event-disjoint forward splits, artist/venue partial pooling, quote and transaction targets separately, imbalance and quote-flow features, quantile forecasts and calibration. Track missing data and selection bias. Use event-level clustered bootstrap intervals and multiple-testing controls. Do not treat synthetic results as evidence.
+Test H001–H021, starting with H011, H002, H003 and H012. Compare time-to-doors and cutoff. Build event-disjoint forward splits, artist/venue partial pooling, quote and transaction targets separately, imbalance and quote-flow features, quantile forecasts and calibration. Track missing data and selection bias. Use event-level clustered bootstrap intervals and multiple-testing controls. Do not treat synthetic results as evidence.
 
 ## Phase 3 — Consumer execution
 
