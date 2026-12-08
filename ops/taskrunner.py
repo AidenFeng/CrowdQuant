@@ -142,11 +142,18 @@ class Config:
                                   '.gitattributes', 'CLAUDE.md', 'AGENTS.md', 'pyproject.toml', 'uv.lock')
     dev_max_changed_files: int = 40
     dev_max_diff_lines: int = 1500
-    dev_validation: tuple = (('{python}', '-m', 'unittest', 'discover', '-s', 'tests'),
-                             ('{python}', '-m', 'crowdquant.integrity', 'check'),
-                             ('{python}', '-m', 'crowdquant.holdout', 'check'),
-                             ('{python}', 'docs/assets/diagrams/build.py', '--check'),
-                             ('{python}', '-m', 'ops', 'status', '--check'))
+    # Validation (PR #38 review, immutable inputs). Every check reads read-only trees and writes only to its own
+    # fresh scratch directory. Placeholders: {python}, {trusted} (reviewed checkout at the pinned commit), {base}.
+    # Trusted controls run reviewed code with python -I against the candidate tree as data.
+    dev_controls: tuple = (('{python}', '-I', '{trusted}/ops/run_trusted.py', 'crowdquant.integrity', 'check',
+                            '--since', '{base}'),
+                           ('{python}', '-I', '{trusted}/ops/run_trusted.py', 'crowdquant.holdout', 'check'))
+    # Independent regression: the reviewed tests/ run against the candidate's code (candidate tree + reviewed tests).
+    dev_regression: tuple = (('{python}', '-m', 'unittest', 'discover', '-s', 'tests'),)
+    # Candidate checks: candidate-authored tests and generated-file checks; required, reported separately.
+    dev_candidate_checks: tuple = (('{python}', '-m', 'unittest', 'discover', '-s', 'tests'),
+                                   ('{python}', 'docs/assets/diagrams/build.py', '--check'),
+                                   ('{python}', '-m', 'ops', 'status', '--check'))
     dev_max_blob_bytes: int = 1_000_000
     dev_isolation: str = 'seatbelt'             # enforced OS sandbox for untrusted code; 'none' refuses development
     repo_dir: Path = Path('.')
@@ -170,8 +177,11 @@ def load_config(path, worker_id=None, state_dir=None):
         raw[key] = tuple(raw.get(key, ()))
     if 'dev_forbidden_paths' in raw:
         raw['dev_forbidden_paths'] = tuple(raw['dev_forbidden_paths'])
+    for key in ('dev_controls', 'dev_regression', 'dev_candidate_checks'):
+        if key in raw:
+            raw[key] = tuple(tuple(a) for a in raw[key])
     if 'dev_validation' in raw:
-        raw['dev_validation'] = tuple(tuple(a) for a in raw['dev_validation'])
+        raise TaskError('dev_validation was split into dev_controls, dev_regression and dev_candidate_checks')
     if raw.get('dev_isolation', 'seatbelt') not in ('seatbelt', 'none'):
         raise TaskError("dev_isolation must be 'seatbelt' or 'none' (development executors then refuse to run)")
     if not raw['runner_actors']:
@@ -204,7 +214,7 @@ def parse_spec(body):
         raise TaskError(f'task block is not JSON: {exc.msg}') from None
     if not isinstance(spec, dict) or not isinstance(spec.get('executor'), str):
         raise TaskError('task spec needs an "executor"')
-    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'commit', 'priority'}
+    allowed = {'executor', 'params', 'requires', 'paths', 'budget', 'commit', 'priority', 'allow_regression_changes'}
     if set(spec) - allowed:
         raise TaskError(f'unknown spec fields {sorted(set(spec) - allowed)}')
     return spec
@@ -229,7 +239,9 @@ def policy_sha256(c):
                         'max_output_bytes': c.max_output_bytes, 'max_attempts': c.max_attempts,
                         'dev_base_branch': c.dev_base_branch, 'dev_forbidden_paths': list(c.dev_forbidden_paths),
                         'dev_max_changed_files': c.dev_max_changed_files, 'dev_max_diff_lines': c.dev_max_diff_lines,
-                        'dev_validation': [list(a) for a in c.dev_validation],
+                        'dev_controls': [list(a) for a in c.dev_controls],
+                        'dev_regression': [list(a) for a in c.dev_regression],
+                        'dev_candidate_checks': [list(a) for a in c.dev_candidate_checks],
                         'dev_max_blob_bytes': c.dev_max_blob_bytes, 'dev_isolation': c.dev_isolation})
 
 
@@ -324,6 +336,10 @@ def validate_spec(spec, config):
             p.rstrip('/') + '/') for f in config.dev_forbidden_paths)]
         if forbidden:
             raise TaskError(f'authorized paths {forbidden} overlap forbidden paths')
+    if not isinstance(spec.get('allow_regression_changes', False), bool):
+        raise TaskError('allow_regression_changes must be true or false')
+    if spec.get('allow_regression_changes') and not ex.development:
+        raise TaskError('allow_regression_changes applies to development tasks only')
     if spec.get('priority', 'normal') not in PRIORITIES:
         raise TaskError(f'priority must be one of {list(PRIORITIES)}')
     commit = spec.get('commit')
@@ -792,7 +808,8 @@ class Runner:
         with open(log_path, 'wb') as log:
             sup = _Supervision(self, issue, claim_id, lease_expires, lock, budget, timeout, log)
             env = self._task_env(issue, cwd, spec.get('commit'), ex.development, ws_root)
-            run_argv = sandbox.wrap(argv, ws_root, network=ex.network, name='session') if ex.development else argv
+            run_argv = sandbox.wrap(argv, [ws_root / 'session', ws_root / 'home', ws_root / 'tmp'],
+                                    network=ex.network, name='session') if ex.development else argv
             outcome, code = sup.step(run_argv, cwd, env)
             if outcome == 'succeeded' and ex.development:
                 outcome, report = self._develop(issue, attempt, spec, ws_root, sup, sandbox, log)
@@ -866,7 +883,8 @@ class Runner:
         export.mkdir(parents=True, exist_ok=True)
         log.write(b'\n[runner] export\n')
         outcome, code = sup.step(sandbox.wrap([py, '-I', '-c', devloop.EXPORT, base, str(export / 'session.bundle')],
-                                          ws_root, name='export'), session,
+                                              [session, export, ws_root / 'home', ws_root / 'tmp'], name='export'),
+                                 session,
                                  self._task_env(issue, session, base, True, ws_root))
         if outcome in stop:
             return outcome, f'Not published: {outcome} during export.\n\n'
@@ -881,31 +899,69 @@ class Runner:
         problems = devloop.check_scope(ch, spec.get('paths', []), self.c)
         if problems:
             return reject(problems)
-        # Validate a clean checkout of exactly the inspected tree, made by the runner from its own repository.
+        # Validation inputs are built by the runner from its own repository and mounted read-only by the sandbox:
+        # the candidate tree, the reviewed revision (trusted controls) and candidate code with reviewed tests.
         try:
-            vws = devloop.prepare_workspace(self.c.repo_dir, head, ws_root / 'validate')
+            trees = {'candidate': devloop.prepare_workspace(self.c.repo_dir, head, ws_root / 'candidate'),
+                     'trusted': devloop.prepare_workspace(self.c.repo_dir, base, ws_root / 'trusted')}
+            expected = {'candidate': head, 'trusted': base}
+            regression_commit = None
+            if self.c.dev_regression:
+                regression_commit = devloop.regression_tree(self.c.repo_dir, base, head)
+                trees['regression'] = devloop.prepare_workspace(self.c.repo_dir, regression_commit,
+                                                                ws_root / 'regression')
+                expected['regression'] = regression_commit
         except devloop.DevError as exc:
             return reject([str(exc)], 'Validation setup failed')
-        env = self._task_env(issue, vws, base, True, ws_root)
+        tree = devloop._git(self.c.repo_dir, 'rev-parse', f'{head}^{{tree}}').strip()
+        allow_regression = bool(spec.get('allow_regression_changes'))
         checks = []
-        for k, argv in enumerate(self.c.dev_validation):
-            argv = [py if a == '{python}' else a for a in argv]
-            log.write(f"\n[runner] validation: {' '.join(argv)}\n".encode())
-            outcome, code = sup.step(sandbox.wrap(argv, ws_root, name=f'validate-{k}'), vws, env)
-            if outcome in stop:
-                self.audit('dev_stopped', issue=issue, attempt=attempt, outcome=outcome, step=' '.join(argv))
-                return outcome, f'Not published: {outcome} during validation (`{" ".join(argv)}`).\n\n'
-            checks.append((' '.join(argv), code))
-        self.audit('dev_validated', issue=issue, attempt=attempt, checks=[list(c) for c in checks], **ch.summary())
-        failed = [c for c in checks if c[1] != 0]
+        groups = (('control', self.c.dev_controls, trees['candidate']),
+                  ('regression', self.c.dev_regression, trees.get('regression')),
+                  ('candidate', self.c.dev_candidate_checks, trees['candidate']))
+        k = 0
+        for kind, commands, cwd in groups:
+            for template in commands:
+                k += 1
+                argv = [py if a == '{python}' else a.replace('{trusted}', str(trees['trusted']))
+                        .replace('{base}', base) for a in template]
+                scratch = ws_root / 'scratch' / f'{k:02d}-{kind}'
+                if scratch.exists():
+                    shutil.rmtree(scratch)
+                scratch.mkdir(parents=True)
+                env = self._task_env(issue, trees['trusted'] if kind == 'control' else cwd, base, True, ws_root,
+                                     scratch)
+                log.write(f"\n[runner] {kind}: {' '.join(argv)}\n".encode())
+                outcome, code = sup.step(sandbox.wrap(argv, [scratch], name=f'validate-{k:02d}',
+                                                      readable=list(trees.values())), cwd, env)
+                if outcome in stop:
+                    self.audit('dev_stopped', issue=issue, attempt=attempt, outcome=outcome, step=' '.join(argv))
+                    return outcome, f'Not published: {outcome} during validation (`{" ".join(argv)}`).\n\n'
+                checks.append({'kind': kind, 'argv': ' '.join(template), 'exit': code,
+                               **({'allowed': True} if kind == 'regression' and code != 0 and allow_regression
+                                  else {})})
+        # Bind the results to the bytes: every tree must be exactly its commit after all checks ran.
+        changed = [f'{name}: {p}' for name, path in trees.items()
+                   for p in devloop.verify_checkout(self.c.repo_dir, expected[name], path)]
+        if changed:
+            return reject(changed, 'A validation input changed during validation')
+        report, report_sha = devloop.validation_report(issue, attempt, base, head, tree, regression_commit, checks,
+                                                       True)
+        reports = self.c.state_dir / 'reports'
+        reports.mkdir(parents=True, exist_ok=True)
+        (reports / f'task-{issue}-attempt-{attempt}.json').write_text(json.dumps(report, indent=1, sort_keys=True))
+        self.audit('dev_validated', issue=issue, attempt=attempt, report_sha256=report_sha, candidate_tree=tree,
+                   checks=checks, **ch.summary())
+        failed = [c for c in checks if c['exit'] != 0 and not c.get('allowed')]
         if failed:
             return 'validation_failed', 'Not published. Validation failed:\n' + ''.join(
-                f'- `{c}`: {r}\n' for c, r in failed) + '\n'
+                f'- {c["kind"]} `{c["argv"]}`: exit {c["exit"]}\n' for c in failed) + '\n'
         branch = f'agent/task-{issue}-{attempt}'
         try:
-            tree = devloop.squash(self.c.repo_dir, base, head, '')[1]
-            published, _ = devloop.squash(self.c.repo_dir, base, head,
-                                          devloop.commit_message(issue, attempt, ch, tree))
+            published, published_tree = devloop.squash(self.c.repo_dir, base, head,
+                                                       devloop.commit_message(issue, attempt, ch, tree, report_sha))
+            if published_tree != report['candidate_tree']:
+                raise devloop.DevError('published tree differs from the tree named in the validation report')
         except devloop.DevError as exc:
             return 'publish_failed', f'Validated but not published: {exc}\n\n'
         # Last check before anything leaves the machine: still authorized, still our lease, within budget.
@@ -917,12 +973,12 @@ class Runner:
             pushed = devloop.push_branch(self.c.repo_dir, published, branch)
             pr = self.gh.find_pull(branch) or self.gh.create_draft_pull(
                 self.c.dev_base_branch, branch, f'Agent task #{issue}: {self.task(issue)["title"]}'[:120],
-                devloop.pull_body(issue, spec, ch, checks, self.c.worker_id, published, tree))
+                devloop.pull_body(issue, spec, ch, checks, self.c.worker_id, published, tree, report, report_sha))
         except (devloop.DevError, GitHubError) as exc:
             self.audit('dev_publish_failed', issue=issue, attempt=attempt, reason=str(exc))
             return 'publish_failed', f'Validated but not published: {exc}\n\n'
         self.audit('dev_published', issue=issue, attempt=attempt, branch=branch, session_head=head,
-                   published=published, tree=tree, push=pushed, pull=pr.get('url'))
+                   published=published, tree=tree, report_sha256=report_sha, push=pushed, pull=pr.get('url'))
         return 'succeeded', (f'Draft pull request: {pr.get("url")} (branch `{branch}`, commit `{published[:12]}` '
                              f'built from the validated tree).\n\n')
 
@@ -1006,7 +1062,7 @@ class Runner:
                     pass                                     # not enforced on every platform (macOS); documented
         return apply
 
-    def _task_env(self, issue, cwd, commit, development=False, ws_root=None):
+    def _task_env(self, issue, cwd, commit, development=False, ws_root=None, scratch=None):
         env = {k: v for k, v in os.environ.items() if k in ENV_ALLOWLIST}
         env['CROWDQUANT_TASK'] = str(issue)
         # Imports must come from the pinned checkout, not from the runner's own installation.
@@ -1016,7 +1072,7 @@ class Runner:
         if development:
             # Defence in depth; the enforced boundary is the sandbox (devloop.Isolation). No Git or GitHub
             # configuration, credential helper, prompts or tokens; home and temporary files inside the workspace.
-            home, tmp = ws_root / 'home', ws_root / 'tmp'
+            home, tmp = (scratch / 'home', scratch / 'tmp') if scratch else (ws_root / 'home', ws_root / 'tmp')
             home.mkdir(parents=True, exist_ok=True)
             tmp.mkdir(parents=True, exist_ok=True)
             env.update({'HOME': str(home), 'USERPROFILE': str(home), 'TMPDIR': str(tmp), 'TEMP': str(tmp),
@@ -1024,6 +1080,8 @@ class Runner:
                         'GIT_TERMINAL_PROMPT': '0', 'GIT_ASKPASS': '', 'SSH_ASKPASS': '',
                         'GIT_AUTHOR_NAME': 'CrowdQuant agent', 'GIT_AUTHOR_EMAIL': 'agent@example.invalid',
                         'GIT_COMMITTER_NAME': 'CrowdQuant agent', 'GIT_COMMITTER_EMAIL': 'agent@example.invalid'})
+            if scratch:
+                env['PYTHONDONTWRITEBYTECODE'] = '1'           # validation trees are read-only
         return env
 
     @staticmethod

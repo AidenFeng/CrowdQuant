@@ -27,3 +27,18 @@ jobs:
       - run: python -m crowdquant evaluate --input data/synthetic.csv --holdout-events 6
       - run: python -m crowdquant replay --events 12
       - run: python -m crowdquant.fieldobs --journal data/ci_journal.jsonl summary
+  macos-isolation:
+    # The development sandbox is macOS Seatbelt (docs/claude_executor.md). These tests fail instead of
+    # skipping here, so an unusable sandbox on the runner cannot pass as isolation evidence.
+    runs-on: macos-latest
+    env:
+      CROWDQUANT_REQUIRE_SEATBELT: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1, pinned by commit (#17)
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0, pinned by commit (#17)
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v tests.test_isolation_macos tests.test_devloop_e2e tests.test_preflight

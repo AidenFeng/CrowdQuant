@@ -91,28 +91,43 @@ class Isolation:
             return sys.platform == 'darwin' and shutil.which('sandbox-exec') is not None
         return self.mode == 'unsafe-test'
 
-    def profile(self, workspace, network):
+    def profile(self, writable, network, readable=()):
+        """Seatbelt profile: only ``writable`` may be written; ``readable`` are read-only exceptions to ``denied``.
+
+        Validation passes the candidate, reviewed and regression trees as ``readable`` and a fresh scratch
+        directory as the only ``writable`` path, so checks cannot alter what later checks read.
+        """
         rules = ['(version 1)', '(allow default)']
-        if not network:
+        if network == 'none' or network is False:
             rules.append('(deny network*)')
+        elif isinstance(network, int) and not isinstance(network, bool):
+            # Only the runner's local model proxy (docs/claude_executor.md, credential delivery).
+            rules.append('(deny network*)')
+            rules.append(f'(allow network-outbound (remote tcp "localhost:{network}"))')
         rules.append('(deny file-write* (subpath "/"))')
         rules.append('(deny file-read* file-write* ' + ' '.join(f'(subpath {_sb(d)})' for d in self.denied) + ')')
-        if self.readable:
-            rules.append('(allow file-read* ' + ' '.join(f'(subpath {_sb(d)})' for d in self.readable) + ')')
-        rules.append(f'(allow file-read* file-write* (subpath {_sb(workspace)}))')
+        exceptions = tuple(self.readable) + tuple(readable)
+        if exceptions:
+            rules.append('(allow file-read* ' + ' '.join(f'(subpath {_sb(d)})' for d in exceptions) + ')')
+        rules.append('(allow file-read* file-write* ' + ' '.join(f'(subpath {_sb(w)})' for w in writable) + ')')
+        # Path resolution (realpath, sqlite) stats each ancestor; allow metadata only, never listing or contents.
+        ancestors = sorted({str(q) for w in (*writable, *exceptions) for q in Path(w).resolve().parents})
+        rules.append('(allow file-read-metadata ' + ' '.join(f'(literal {_sb(q)})' for q in ancestors) + ')')
         rules.append('(allow file-write* (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") '
                      '(regex #"^/dev/fd/"))')
         rules.append('(deny mach-lookup ' + ' '.join(f'(global-name "{s}")' for s in _KEYCHAIN_SERVICES) + ')')
         return '\n'.join(rules) + '\n'
 
-    def wrap(self, argv, workspace, network=False, name='step'):
+    def wrap(self, argv, writable, network=False, name='step', readable=()):
+        """``writable``: a directory or a list of directories. ``network``: False, True or a local proxy port."""
         if self.mode == 'unsafe-test':
             return list(argv)
         if not self.available():
             raise DevError(f'isolation {self.mode!r} is not available on this machine; refusing untrusted code')
+        writable = [writable] if isinstance(writable, (str, Path)) else list(writable)
         self.profile_dir.mkdir(parents=True, exist_ok=True)
         path = self.profile_dir / f'{name}.sb'
-        path.write_text(self.profile(workspace, network))
+        path.write_text(self.profile(writable, network, readable))
         return ['sandbox-exec', '-f', str(path), *argv]
 
 
@@ -151,7 +166,7 @@ def self_test(isolation, workspace, private_dir, python=sys.executable):
         listener.bind(('127.0.0.1', 0))
         listener.listen(1)
         argv = isolation.wrap([python, '-I', '-c', SELF_TEST, str(canary), str(runner_file),
-                               str(listener.getsockname()[1])], workspace, network=False, name='selftest')
+                               str(listener.getsockname()[1])], [workspace], network=False, name='selftest')
         try:
             proc = subprocess.run(argv, cwd=workspace, capture_output=True, text=True, timeout=60,
                                   env={'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(workspace)})
@@ -331,6 +346,94 @@ def check_scope(ch, authorized_paths, config):
     return problems
 
 
+# ------------------------------------------------------------------ validation inputs and report (trusted)
+
+def regression_tree(repo_dir, base, head):
+    """A commit whose tree is the candidate's tree with ``tests/`` replaced by the reviewed revision's tests.
+
+    Built with a temporary index in the runner's repository; nothing in a workspace is consulted.
+    """
+    index = Path(tempfile.mkdtemp(prefix='regress-')) / 'index'
+    env = {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_INDEX_FILE': str(index)}
+    try:
+        _git(repo_dir, 'read-tree', head, env=env)
+        _git(repo_dir, 'rm', '-r', '-q', '--cached', '--ignore-unmatch', 'tests', env=env)
+        if subprocess.run(['git', '-C', str(repo_dir), 'cat-file', '-e', f'{base}:tests'],
+                          capture_output=True).returncode == 0:
+            _git(repo_dir, 'read-tree', '--prefix=tests/', f'{base}:tests', env=env)
+        tree = _git(repo_dir, 'write-tree', env=env).strip()
+    finally:
+        shutil.rmtree(index.parent, ignore_errors=True)
+    env = {**os.environ, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_AUTHOR_NAME': 'CrowdQuant runner',
+           'GIT_AUTHOR_EMAIL': 'runner@example.invalid', 'GIT_COMMITTER_NAME': 'CrowdQuant runner',
+           'GIT_COMMITTER_EMAIL': 'runner@example.invalid', 'GIT_AUTHOR_DATE': '2000-01-01T00:00:00Z',
+           'GIT_COMMITTER_DATE': '2000-01-01T00:00:00Z'}
+    proc = subprocess.run(['git', '-C', str(repo_dir), 'commit-tree', tree, '-p', head, '-m', 'regression tree'],
+                          capture_output=True, text=True, env=env, timeout=60)
+    if proc.returncode:
+        raise DevError(f'regression tree failed: {proc.stderr.strip()[:300]}')
+    return proc.stdout.strip()
+
+
+def _blob_sha(data):
+    import hashlib
+    return hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+
+
+def verify_checkout(repo_dir, commit, path):
+    """Problems if the files under ``path`` differ in any way from ``commit``'s tree (trusted re-hash).
+
+    Reads the expected entries from the runner's repository and hashes the checkout with Python, never with
+    Git inside the checkout. Extra, missing or changed files, modes and symlinks are all reported.
+    """
+    path = Path(path)
+    expected = {}
+    for line in _git(repo_dir, 'ls-tree', '-r', '-z', '--full-tree', commit).split('\0'):
+        if not line:
+            continue
+        meta, rel = line.split('\t', 1)
+        mode, kind, sha = meta.split()
+        expected[rel] = (mode, sha)
+    problems, seen = [], set()
+    for root, dirs, files in os.walk(path):
+        dirs[:] = [d for d in dirs if not (Path(root) == path and d == '.git')]
+        for name in files + [d for d in dirs if (Path(root) / d).is_symlink()]:
+            full = Path(root) / name
+            rel = full.relative_to(path).as_posix()
+            seen.add(rel)
+            if rel not in expected:
+                problems.append(f'{rel}: file appeared during validation')
+                continue
+            mode, sha = expected[rel]
+            if full.is_symlink():
+                actual_mode, data = '120000', os.readlink(full).encode()
+            else:
+                actual_mode = '100755' if os.access(full, os.X_OK) else '100644'
+                data = full.read_bytes()
+            if actual_mode != mode or _blob_sha(data) != sha:
+                problems.append(f'{rel}: changed during validation')
+    problems += [f'{rel}: removed during validation' for rel in sorted(set(expected) - seen)
+                 if expected[rel][0] != '160000']
+    return problems
+
+
+def validation_report(issue, attempt, base, head, tree, regression_commit, checks, verified):
+    """The validation record, bound to the exact candidate tree that is published. Returns (report, sha256)."""
+    from crowdquant.evidence import record_hash
+    report = {'schema': 'crowdquant.validation/1', 'issue': issue, 'attempt': attempt,
+              'trusted_revision': base, 'candidate_head': head, 'candidate_tree': tree,
+              'regression_commit': regression_commit, 'trees_verified_unchanged': verified,
+              'checks': [dict(c) for c in checks]}
+    return report, record_hash(report)
+
+
+CHECK_KINDS = {
+    'control': 'Trusted control: reviewed code reads the candidate tree as data; candidate code is not executed',
+    'regression': 'Independent regression: reviewed tests run against candidate code (candidate code executes)',
+    'candidate': 'Candidate check: candidate-authored tests and generators (reported, not independent evidence)',
+}
+
+
 # ------------------------------------------------------------------ publication (trusted)
 
 def squash(repo_dir, base, head, message):
@@ -363,14 +466,20 @@ def push_branch(repo_dir, head, branch, remote='origin'):
     return 'pushed'
 
 
-def commit_message(issue, attempt, ch, tree):
+def commit_message(issue, attempt, ch, tree, report_sha=''):
     subjects = '\n'.join(f'- {s[:100]}' for _, s, _ in ch.commits[:30])
+    trailer = f'\nValidated-Tree: {tree}\nValidation-Report: sha256:{report_sha}\n' if report_sha else ''
     return (f'Agent task #{issue}, attempt {attempt}\n\nValidated tree {tree}, built by the runner from '
-            f'{len(ch.commits)} session commit(s) on {ch.base}.\n\nSession commit subjects:\n{subjects}\n')
+            f'{len(ch.commits)} session commit(s) on {ch.base}.\n\nSession commit subjects:\n{subjects}\n{trailer}')
 
 
-def pull_body(issue, spec, ch, checks, worker, published, tree):
-    rows = '\n'.join(f'| `{cmd}` | {"pass" if code == 0 else code} |' for cmd, code in checks)
+def pull_body(issue, spec, ch, checks, worker, published, tree, report=None, report_sha=''):
+    rows = '\n'.join(f'| {c["kind"]} | `{c["argv"]}` | {"pass" if c["exit"] == 0 else c["exit"]}'
+                     f'{" (allowed by spec)" if c.get("allowed") else ""} |' for c in checks)
+    kinds = '\n'.join(f'- **{k}**: {v}' for k, v in CHECK_KINDS.items())
+    binding = (f'\nValidation report `sha256:{report_sha}` binds these results to candidate tree `{tree}`, which is '
+               f'exactly the published tree; every checked tree was re-hashed unchanged after validation.\n'
+               f'```json\n{json.dumps(report, indent=1, sort_keys=True)[:6000]}\n```\n' if report else '')
     files = '\n'.join(f'- `{p}`' for p in ch.paths[:60])
     return (f'Automated development task from #{issue} on `{worker}`. **Draft: human review required; the runner '
             f'never merges.**\n\n'
@@ -378,4 +487,5 @@ def pull_body(issue, spec, ch, checks, worker, published, tree):
             f'runner from {len(ch.commits)} inspected session commit(s), +{ch.added}/-{ch.deleted} lines '
             f'cumulative\n- Authorized paths: {", ".join(f"`{p}`" for p in spec["paths"])}\n'
             f'- Session and validation ran in an enforced sandbox (no runner files, no Keychain, no network for '
-            f'validation)\n\n| Validation | Result |\n|---|---|\n{rows}\n\nPaths touched:\n{files}\n')
+            f'validation)\n\n| Kind | Check | Result |\n|---|---|---|\n{rows}\n\n{kinds}\n{binding}\n'
+            f'Paths touched:\n{files}\n')

@@ -26,9 +26,11 @@ Every step marked **(human)** requires the researcher. Steps marked *(check)* ar
    cp ops/runner.toml ops/runner.local.toml && chmod 600 ops/runner.local.toml
    ```
    In `ops/runner.local.toml`, set `runner_actors` to the machine account's login if you created one. Keep `authorization = "signed"`, `multi_worker = false` and `max_concurrent = 1`.
-4. *(check)* `python3 -m ops preflight`. It changes nothing persistent. It checks the configuration, trust files, local state directory, tools, `reviewed_ref` and the authenticated GitHub login. It also runs the development-sandbox self-test in a temporary directory. Every line must be `OK`. Two `WARN` lines are acceptable for a supervised first run:
+4. *(check)* `python3 -m ops preflight`. It changes nothing persistent. It checks the configuration, trust files, local state directory, tools, `reviewed_ref` and the authenticated GitHub login. It also runs the development-sandbox self-test in a temporary directory. Every line must be `OK`. These `WARN` lines are acceptable for a supervised first run, because the Claude Code executor stays disabled:
    - `separate runner identity`, when no machine account was created;
-   - `worker-local config`.
+   - `worker-local config`;
+   - `development network egress`: the disabled executor sets `network = true`, which is not domain-restricted until the model proxy exists;
+   - `trusted validation controls`, until `reviewed_ref` contains `ops/run_trusted.py` (after PR #38 merges).
 
 ## 2. Mac mini: first supervised task
 
@@ -64,6 +66,8 @@ Every step marked **(human)** requires the researcher. Steps marked *(check)* ar
 3. *(check)* `python -m ops preflight` on Windows. Two extra `WARN` lines are expected:
    - CPU and memory limits do not apply there; only the timeout does.
    - `development isolation`: no enforced sandbox exists on Windows, so development tasks are refused there. This does not affect `cuda_check` or `benchmark`.
+
+   The `development network egress` and `trusted validation controls` warnings from step 1.4 may also appear.
 4. **(human, supervised)** Authorize and run, one at a time:
    - `cuda_check` with `"requires": ["gpu"]`;
    - then `benchmark` with `backends = "torch-cuda"` and `worker = "win-rtx5090"`.
@@ -73,9 +77,10 @@ Every step marked **(human)** requires the researcher. Steps marked *(check)* ar
 
 - **Autonomous development (the Claude Code executor).** This is a separate decision and is not part of this procedure. It fails closed by construction:
   - session and validation code runs only in an enforced sandbox, demonstrated by a canary self-test before every task (`isolation_failed` otherwise);
-  - `preflight` reports `FAIL` if a development executor is enabled without a passing self-test;
+  - `preflight` reports `FAIL` if a development executor is enabled without a passing self-test, with unrestricted network, or without trusted validation controls at `reviewed_ref`;
+  - validation runs on read-only trees with trusted controls from the reviewed revision, and the published tree must equal the tree in the validation report;
   - Windows and Linux refuse development tasks.
 
-  Neither an empty `HOME` nor where a token is stored is relied on. A separate OS user for untrusted code is recommended as an additional layer. How the model credential reaches the sandboxed session is not implemented. Prerequisites: `docs/claude_executor.md`.
+  Neither an empty `HOME` nor where a token is stored is relied on. A separate OS user for untrusted code is recommended as an additional layer. Model credential delivery through a runner-side proxy, with sandbox egress only to the proxy port, is designed but not implemented (`docs/claude_executor.md` section 5). Prerequisites: `docs/claude_executor.md`.
 - **Multiple workers at once** (`multi_worker = true`). Leave it off until single-worker operation on both machines has been observed.
 - **Market data collection, model promotion and live trading.** Not authorized by this procedure.
