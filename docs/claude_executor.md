@@ -148,7 +148,7 @@ Validated now with harmless fixtures (`tests/test_isolation_macos.py`): with a p
   - re-hashing detects changed, added and removed files;
   - reviewed regression tests catch a behaviour change unless the signed spec allows it.
 
-`tests/test_isolation_macos.py` checks the Seatbelt profile directly: read-only trees, writable scratch, denied secrets and listings, sqlite under a denied ancestor, no network, and proxy-port-only egress. CI runs these tests and the end-to-end suite on `macos-latest` with `CROWDQUANT_REQUIRE_SEATBELT=1`, so an unusable sandbox fails instead of skipping. The Ubuntu jobs skip them.
+`tests/test_isolation_macos.py` checks the Seatbelt profile directly: read-only trees, writable scratch, denied secrets and listings, sqlite under a denied ancestor, no network, and proxy-port-only egress. CI runs these tests and the end-to-end suite on `macos-latest` with `CROWDQUANT_REQUIRE_SEATBELT=1`, so an unusable sandbox fails instead of skipping, and with the temporary-keychain canary enabled. The first run on the GitHub-hosted macOS runner passed, which reproduces the isolation results independently of the author's machine. The Ubuntu jobs skip them.
 
 The repository's own test suite also passes inside the validation sandbox with read-only trees; fixtures that need sockets skip there.
 
