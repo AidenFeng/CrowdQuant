@@ -41,6 +41,15 @@ closure reaches the policy:
     ('missed_cutoff'). Holdings and recovery are booked when the policy's
     deadline passes (or at the end), with closed_at at the latent closure.
 `trace=True` adds every policy.decide() call (inputs and order) to the result.
+
+Fill randomness (EXP-0003, validation finding B-10). `fill_draws='stream'` (default,
+unchanged output) takes fill draws from one seeded stream in execution order, so
+any change to one order (an earlier expiry, a skipped decision) shifts the draws
+every later order sees. `fill_draws='keyed'` gives each order its own uniform draw,
+keyed by (seed, event, tier, side, decision time): common random numbers across
+settlement modes, closure mechanisms and execution scenarios. An order that exists
+in two runs gets the same draw in both, and with fill probabilities p1 >= p2 it
+fills under p1 whenever it fills under p2.
 Unsold inventory at the cutoff recovers `recovery_rate` of cost, credited to
 cash. Inventory whose cutoff is never known is closed at the end as 'unsettled_unknown_cutoff' with zero recovery.
 Seller proceeds are locked until max(sale time, event end) plus
@@ -86,6 +95,12 @@ MARKET_STATUSES = ('simulated_fill', 'not_filled', 'no_quote_within_limit', 'mis
 PRE_TRADE_STATUSES = ('insufficient_cash', 'inventory_limit', 'fee_unknown', 'nothing_to_sell')
 SETTLEMENT_BOUNDS = ('earliest', 'latest', 'sampled')
 CLOSURE_OBSERVATION = ('observed', 'latent')
+FILL_DRAWS = ('stream', 'keyed')
+
+
+def keyed_uniform(seed, key, side, decided_at):
+    """The fill draw of one order under fill_draws='keyed' (independent of every other order)."""
+    return Random(f'fill:{seed}:{key[0]}:{key[1]}:{side}:{decided_at.isoformat()}').random()
 
 
 def settlement_point(eff, bound='earliest', seed=0):
@@ -222,7 +237,7 @@ def _input_classes(cutoffs, cost):
 def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150.0, max_inventory_per_tier=1,
            decision_buffer_minutes=15, seed=7, consumer_missed_event_loss=0.0, wtp=None,
            settlement_bound='earliest', assumed_event_hours=6.0, settlement_seed=0, closure_observation='observed',
-           trace=False):
+           trace=False, fill_draws='stream'):
     classes = {s.evidence_class for s in snapshots}
     if len(classes) != 1:
         raise ValueError('Replay requires exactly one evidence class')
@@ -231,6 +246,8 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
     if closure_observation not in CLOSURE_OBSERVATION:
         raise ValueError(f'closure_observation must be one of {CLOSURE_OBSERVATION}')
     latent = closure_observation == 'latent'
+    if fill_draws not in FILL_DRAWS:
+        raise ValueError(f'fill_draws must be one of {FILL_DRAWS}')
     decisions = [] if trace else None
     snapshot_class = next(iter(classes))
     inputs = _input_classes(cutoffs, cost)
@@ -241,6 +258,11 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
     for s in snaps:
         by_key.setdefault(s.key, []).append(s)
     rng = Random(seed)
+
+    def fill_draw(p):
+        if fill_draws == 'keyed':
+            return keyed_uniform(seed, p.key, p.order.side, p.decided_at)
+        return rng.random()
     payout_delay = getattr(cost, 'payout_delay_hours', 48.0)
     settle_cache = {}
 
@@ -337,7 +359,7 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
                 rec['status'] = 'insufficient_cash'
             elif len(holdings.get(p.key, [])) >= max_inventory_per_tier:
                 rec['status'] = 'inventory_limit'
-            elif rng.random() >= scenario.take_fill_probability:
+            elif fill_draw(p) >= scenario.take_fill_probability:
                 rec['status'] = 'not_filled'
             else:
                 cash -= price + fee
@@ -357,7 +379,7 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
                 rec['status'] = 'no_quote_within_limit'
             elif fee is None:
                 rec['status'] = 'fee_unknown'
-            elif rng.random() >= scenario.take_fill_probability:
+            elif fill_draw(p) >= scenario.take_fill_probability:
                 rec['status'] = 'not_filled'
             else:
                 lot = held.pop(0)

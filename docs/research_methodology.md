@@ -107,6 +107,7 @@ See the [study and limitations](../research/validation/settlement_bounds_study.m
 | EXP-0002 | Synthetic replay | Inventory scenario losses and correlated tail sensitivity demonstrate why fees, settlement and expiry matter; no strategy profitability claim. |
 | Heavy-tail study | Simulated paired errors | Conservative inference reduces but does not remove extreme-tail false verdicts. |
 | Cutoff sensitivity study | Synthetic replay with censored deadlines | Earlier settlement is not always adverse; scenario ranges are conditional on generator and assumptions. |
+| EXP-0003 | Synthetic replay, common random numbers | The shared fill stream changed outcomes of events whose cutoff did not move; order-keyed draws remove this. Settlement effects survive, and the 'earliest is not worst-case' result strengthens. |
 | Mac mini benchmark | Synthetic computation and measured local timing | Hardware throughput for benchmark workloads only, not market performance. |
 | RTX 5090 benchmark | Proposed real-device run | CUDA and benchmark code exist; actual GPU result not yet recorded. |
 
