@@ -133,18 +133,18 @@ Orthogonal routes with 10 px rounded corners, 1.5 px stroke, open chevron arrowh
 | `research-workflow` | Hypothesis to registered experiment to recorded outcome | Experiment protocol or registry rules change |
 | `model-lifecycle` | Model states, promotion gate, ineligible evidence | Model registry, gate or promotion rules change |
 | `dev-infrastructure` | People and planners, GitHub, task runner, compute workers | Runner, authorization, worker or coordination rules change |
-
 | `terminal-regimes` | Conceptual liquidation and demand squeeze trajectories; no empirical prices | Research hypothesis framing changes |
 | `inference-diagnostics` | Synthetic heavy-tail false verdict rates and power trade-off | The recorded validation study changes |
-
-Research figures use the same neutral theme and accessible SVG format. Conceptual paths must be labeled hypothetical; measured diagnostics must cite the underlying record and distinguish synthetic from empirical evidence.
-
 | `collaboration-overview` | Reader-first vertical overview of research coordination and target compute infrastructure | Roles or activation status change |
 | `parallel-workstreams` | Academic research and engineering tracks converge on evidence and governance | Research mandate changes |
 | `strategy-hypotheses` | Four conceptual consumer and inventory strategies, not observed trades | Strategy hypotheses or scope change |
 | `activation-roadmap` | Six human-controlled deployment gates | Activation prerequisites or dependencies change |
+| `autonomous-development-system` | Reader-first nested runner, three validation groups, report and publication boundaries | Validation controls, credential design or deployment status change |
+| `cutoff-sensitivity` | Recorded synthetic mean P&L and within-seed scenario ranges | The settlement study JSON or interpretation changes |
 
-The high-level collaboration diagram complements, rather than replaces, the detailed infrastructure diagram. Keep both synchronized with operational evidence.
+Research figures use the neutral theme and accessible SVG format. Conceptual paths must be labeled hypothetical; numerical diagnostics must cite the underlying record and distinguish synthetic from empirical evidence. The cutoff chart is a snapshot of `research/validation/settlement_bounds_study.json`; update its definition and exports when that record changes.
+
+Use a reader-first layered overview with large neutral cards, outline icons, short subtitles and a single vertical reading path. Show nested details only when necessary to explain a trust boundary. The collaboration overview, layered autonomous system, and detailed infrastructure diagram complement each other; keep all synchronized with operational evidence. Keep implemented, pending and disabled states explicit even when the overall architecture is a target design.
 
 ## 9. Workflow and Definition of Done
 
