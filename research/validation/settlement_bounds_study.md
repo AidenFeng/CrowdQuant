@@ -8,6 +8,13 @@ PYTHONPATH=. python3 research/validation/settlement_bounds_study.py > research/v
 
 **Synthetic data only.** The quotes, cutoffs and censoring intervals are generated. These numbers describe the replay and the synthetic generator, not any real electronic music ticket market, and are not market evidence.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/diagrams/cutoff-sensitivity.dark.svg">
+  <img alt="Recorded synthetic cutoff sensitivity: central execution mean P&L at earliest, latest and sampled cutoff times, and mean within-seed scenario ranges for three execution assumptions. Earliest is not a worst-case bound." src="../../docs/assets/diagrams/cutoff-sensitivity.light.svg">
+</picture>
+
+*Figure: a visualization of the existing recorded JSON, not a new simulation or independent replication. The plotted extrema are evaluated scenario ranges, not guaranteed P&L bounds.*
+
 ## Question
 
 The replay settles expiry at the earliest bound of the ex-post cutoff by default. When the cutoff is only known to lie in an interval, how much do simulated outcomes move between the earliest and latest bounds as the interval widens?
@@ -64,3 +71,7 @@ Optimistic and central are unchanged at every width. Pessimistic: true 0.797; ea
 - Ten fill seeds per cell; no confidence intervals are claimed. The consumer and $150 inventory results rest on few events or positions.
 - Conflicting evidence (union of disagreeing bounds) is supported by `settlement_sensitivity` and covered by unit tests but not studied here.
 - Decisions use the announced deadline. If only interval evidence exists, the point-in-time cutoff is unknown until the closure is observed, and the policies do not trade at all; that case is not studied.
+
+## Independent reading note (review pending)
+
+The same announced cutoff and policy rule do not imply identical realized decisions: settlement changes holdings, cash, pending orders and which policy calls occur. The [independent PR #40 review](https://github.com/AidenFeng/CrowdQuant/pull/40#issuecomment-7506478643) requests decision-trace tests and clarification of the closure-observation mechanism. The original study text and recorded results are retained; the figure does not resolve that finding. The earliest/latest and sampled runs provide scenario extrema only, and the uniform cutoff draw is not a calibrated probability model.
