@@ -504,6 +504,81 @@ DIAGRAMS = {'architecture': architecture, 'data-pipeline': pipeline, 'research-w
             'model-lifecycle': lifecycle, 'dev-infrastructure': devinfra}
 
 
+def terminal_regimes():
+    body = """<g>
+<text x="48" y="62" font-size="30" font-weight="650" fill="var(--text)">Two competing terminal regimes</text>
+<text x="48" y="96" font-size="19" fill="var(--muted)">Conceptual hypotheses only · neither trajectory is measured market data</text>
+<g transform="translate(48 132)">
+<rect x="0" y="0" width="740" height="440" rx="16" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="28" y="45" font-size="25" font-weight="650" fill="var(--text)">Terminal liquidation</text>
+<text x="28" y="77" font-size="18" fill="var(--muted)">Seller urgency and approaching expiry</text>
+<g transform="translate(12 100)">
+<path d="M 76 20 V 280 H 668" fill="none" stroke="var(--line)" stroke-width="2"/>
+<path d="M 76 85 H 668 M 76 150 H 668 M 76 215 H 668" fill="none" stroke="var(--border)" stroke-width="1"/>
+<path d="M 640 20 V 280" stroke="var(--muted)" stroke-dasharray="7 6" stroke-width="2"/>
+<path d="M 90 90 L 185 100 L 280 85 L 375 150 L 465 180 L 545 232 L 615 262" stroke="var(--text)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="615" cy="262" r="6" fill="var(--text)"/>
+<text x="76" y="14" font-size="16" fill="var(--muted)">Relative quote level</text>
+<text x="76" y="310" font-size="16" fill="var(--muted)">Earlier</text>
+<text x="640" y="310" font-size="16" text-anchor="end" fill="var(--muted)">Trading cutoff</text>
+<text x="370" y="310" font-size="16" text-anchor="middle" fill="var(--muted)">Time advancing</text>
+</g>
+</g>
+<g transform="translate(812 132)">
+<rect x="0" y="0" width="740" height="440" rx="16" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="28" y="45" font-size="25" font-weight="650" fill="var(--text)">Terminal demand squeeze</text>
+<text x="28" y="77" font-size="18" fill="var(--muted)">Buyer urgency and declining availability</text>
+<g transform="translate(12 100)">
+<path d="M 76 20 V 280 H 668" fill="none" stroke="var(--line)" stroke-width="2"/>
+<path d="M 76 85 H 668 M 76 150 H 668 M 76 215 H 668" fill="none" stroke="var(--border)" stroke-width="1"/>
+<path d="M 640 20 V 280" stroke="var(--muted)" stroke-dasharray="7 6" stroke-width="2"/>
+<path d="M 90 220 L 185 235 L 280 200 L 375 210 L 465 150 L 545 110 L 615 62" stroke="var(--text)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="615" cy="62" r="6" fill="var(--text)"/>
+<text x="76" y="14" font-size="16" fill="var(--muted)">Relative quote level</text>
+<text x="76" y="310" font-size="16" fill="var(--muted)">Earlier</text>
+<text x="640" y="310" font-size="16" text-anchor="end" fill="var(--muted)">Trading cutoff</text>
+<text x="370" y="310" font-size="16" text-anchor="middle" fill="var(--muted)">Time advancing</text>
+</g>
+</g>
+<text x="48" y="612" font-size="17" fill="var(--muted)">Schematic paths, not observed prices. The cutoff is event- and tier-specific; disappearing quotes do not establish fills.</text>
+</g>"""
+    return 1600, 650, body, 'Two competing terminal regimes', 'Two conceptual quote paths approaching a trading cutoff: seller liquidation and a demand squeeze. Not market observations.'
+
+
+def inference_diagnostics():
+    body = """<g>
+<text x="48" y="62" font-size="30" font-weight="650" fill="var(--text)">Heavy-tail inference: a remaining model risk</text>
+<text x="48" y="96" font-size="19" fill="var(--muted)">Synthetic null simulations · 60 events per trial · 2,000 trials per cell</text>
+<rect x="48" y="128" width="1032" height="430" rx="16" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76" y="168" font-size="22" font-weight="650" fill="var(--text)">False favorable verdicts (%)</text>
+<path d="M 306 500 H 1040" stroke="var(--border)" stroke-width="1"/><text x="288" y="506" text-anchor="end" font-size="17" fill="var(--muted)">0%</text>
+<path d="M 306 427.5 H 1040" stroke="var(--border)" stroke-width="1"/><text x="288" y="433.5" text-anchor="end" font-size="17" fill="var(--muted)">2.5%</text>
+<path d="M 306 355 H 1040" stroke="var(--border)" stroke-width="1"/><text x="288" y="361" text-anchor="end" font-size="17" fill="var(--muted)">5%</text>
+<path d="M 306 282.5 H 1040" stroke="var(--border)" stroke-width="1"/><text x="288" y="288.5" text-anchor="end" font-size="17" fill="var(--muted)">7.5%</text>
+<path d="M 306 210 H 1040" stroke="var(--border)" stroke-width="1"/><text x="288" y="216" text-anchor="end" font-size="17" fill="var(--muted)">10%</text>
+<rect x="390" y="349.2" width="96" height="150.8" rx="5" fill="var(--icon)"/><rect x="498" y="439.1" width="96" height="60.900000000000006" rx="5" fill="var(--tile)" stroke="var(--icon)" stroke-width="2"/><text x="438" y="336.2" text-anchor="middle" font-size="18" font-weight="600" fill="var(--text)">5.2%</text><text x="546" y="426.1" text-anchor="middle" font-size="18" font-weight="600" fill="var(--text)">2.1%</text><text x="492" y="536" text-anchor="middle" font-size="18" fill="var(--text)">Log-normal sigma = 1</text>
+<rect x="760" y="236.10000000000002" width="96" height="263.9" rx="5" fill="var(--icon)"/><rect x="868" y="386.9" width="96" height="113.1" rx="5" fill="var(--tile)" stroke="var(--icon)" stroke-width="2"/><text x="808" y="223.10000000000002" text-anchor="middle" font-size="18" font-weight="600" fill="var(--text)">9.1%</text><text x="916" y="373.9" text-anchor="middle" font-size="18" font-weight="600" fill="var(--text)">3.9%</text><text x="862" y="536" text-anchor="middle" font-size="18" fill="var(--text)">Log-normal sigma = 1.5</text>
+<path d="M306 427.5 H1040" stroke="var(--muted)" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="76" y="434" font-size="16" fill="var(--muted)">Nominal 2.5%</text>
+<rect x="1104" y="128" width="448" height="430" rx="16" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="1132" y="170" font-size="24" font-weight="650" fill="var(--text)">Interpretation</text>
+<rect x="1132" y="192" width="18" height="18" rx="3" fill="var(--icon)"/><text x="1164" y="208" font-size="18" fill="var(--text)">Original comparison</text>
+<rect x="1132" y="225" width="18" height="18" rx="3" fill="var(--tile)" stroke="var(--icon)" stroke-width="2"/><text x="1164" y="241" font-size="18" fill="var(--text)">Conservative tail rule</text>
+<path d="M1132 267 H1524" stroke="var(--border)" stroke-width="2"/>
+<text x="1132" y="309" font-size="38" font-weight="650" fill="var(--text)">85% to 64%</text>
+<text x="1132" y="341" font-size="18" fill="var(--muted)">Power under skewed noise</text>
+<text x="1132" y="373" font-size="18" fill="var(--muted)">True improvement: 0.5 SD</text>
+<circle cx="1138" cy="414" r="4" fill="var(--proposed)"/>
+<text x="1152" y="420" font-size="18" font-weight="600" fill="var(--text)">Residual risk remains</text>
+<text x="1132" y="455" font-size="18" fill="var(--muted)">Extreme-tail false favorable verdicts</text>
+<text x="1132" y="482" font-size="18" fill="var(--muted)">still exceed the nominal rate.</text>
+<text x="48" y="612" font-size="17" fill="var(--muted)">Source: research/validation/heavy_tail_study.md · statistical method diagnostic, not empirical market evidence.</text>
+</g>"""
+    return 1600, 650, body, 'Heavy-tail inference diagnostics', 'Synthetic false favorable verdict rates at 60 events, comparing the original and conservative tail rule, with remaining extreme-tail risk and reduced power.'
+
+DIAGRAMS.update({'terminal-regimes': terminal_regimes, 'inference-diagnostics': inference_diagnostics})
+
+
 def render_all():
     out = {}
     for name, fn in DIAGRAMS.items():
