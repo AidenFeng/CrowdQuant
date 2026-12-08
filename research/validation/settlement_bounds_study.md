@@ -83,3 +83,5 @@ Optimistic and central are unchanged at every width. Pessimistic: true 0.797; ea
 ## Independent reading note (review pending)
 
 The same announced cutoff and policy rule do not imply identical realized decisions: settlement changes holdings, cash, pending orders and which policy calls occur. The [independent PR #40 review](https://github.com/AidenFeng/CrowdQuant/pull/40#issuecomment-7506478643) requests decision-trace tests and clarification of the closure-observation mechanism. The original study text and recorded results are retained; the figure does not resolve that finding. The earliest/latest and sampled runs provide scenario extrema only, and the uniform cutoff draw is not a calibrated probability model.
+
+**Resolution (PR #40, commit 9a83fe6).** Decision-trace tests now assert the actual decision calls and orders. The closure-observation mechanism is explicit (`observed` by default; `latent` records attempted orders rejected after the closure), and the design and findings above were corrected accordingly. A latent-closure rerun leaves every summary unchanged (finding 5). The shared fill-draw stream remains, and EXP-0003 addresses it.

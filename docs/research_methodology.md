@@ -95,7 +95,7 @@ Quote-taking replay is not a passive market-making simulator. Queue position, pa
 
 The recorded synthetic study varies interval width, settlement mode and execution scenario. It uses 36 generated events, 10 fill seeds and 10 sampled settlement seeds per cell. Earliest settlement is not necessarily the most adverse P&L outcome: expiry can remove both future sales and future entries. The plotted ranges are extrema of the evaluated scenarios, not confidence intervals or identified worst-case bounds. Uniform draws inside the interval are modeling assumptions, not calibrated probabilities.
 
-Point-in-time decision information and policy rules can remain fixed while realized holdings, cash, fills and subsequent actions change. The independent [PR #40 review](https://github.com/AidenFeng/CrowdQuant/pull/40#issuecomment-7506478643) flags the stronger decision-invariance claim for correction; closure observation and shared fill-draw effects remain open validation questions.
+Point-in-time decision information and policy rules can remain fixed while realized holdings, cash, fills and subsequent actions change. The independent [PR #40 review](https://github.com/AidenFeng/CrowdQuant/pull/40#issuecomment-7506478643) flagged the stronger decision-invariance claim. It was corrected in PR #40 with decision-trace tests and an explicit closure-observation mechanism; a latent-closure rerun changes no summary. Shared fill-draw effects remain open and are the subject of EXP-0003 (common random numbers).
 
 See the [study and limitations](../research/validation/settlement_bounds_study.md).
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Export light and dark PNGs (2x) from the generated SVGs using headless Chrome or Chromium.
-# Usage: docs/assets/diagrams/export_png.sh   (set CHROME=/path/to/chrome to override)
+# Usage: docs/assets/diagrams/export_png.sh [DIR]   (default: this directory; set CHROME=/path/to/chrome to override)
 # Uses a throwaway browser profile; nothing in the user's browser profile is touched.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "${1:-$(dirname "$0")}"
 CHROME="${CHROME:-}"
 if [[ -z "$CHROME" ]]; then
   for c in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
