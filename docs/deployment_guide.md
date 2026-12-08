@@ -70,7 +70,7 @@ The matrix describes the documented development stack, not a live status monitor
 | Repository protection | Main ruleset verified on GitHub; required CI; secret scanning and push protection enabled; human approval boundaries reviewed |
 | Reviewed baseline | Stacked development changes reviewed and merged by the owner in dependency order; CI rechecked after retargeting |
 | Trust setup | Dedicated OS identity, isolated credentials, external signer and policy files; human approver key configured |
-| Offline smoke test | One explicitly authorized task completes; audit chain and artifact hash verify; no overlapping worker |
+| Offline smoke test | `python -m ops preflight` passes; one explicitly authorized task completes under supervision ([activation procedure](activation.md)); audit chain and artifact hash verify; no overlapping worker |
 | GPU validation | CUDA check and benchmark on the actual RTX 5090; validated numerical agreement before timing |
 | Autonomous development | Isolation self-test passes on the runner; post-session validation and restricted publication independently re-reviewed; model credential path designed; supervised run; separate approval to enable |
 | Ongoing operation | Bounded task budgets, recovery, logging and a documented stop procedure; multi-worker leases tested before enabling concurrent workers |
@@ -102,6 +102,7 @@ Use the Windows worker only when the task benefits from CUDA and the numerical c
 - [Authenticated approvals](approvals.md): key ownership and signature semantics.
 - [Autonomous infrastructure](autonomy.md): setup, lease, limits and audit behavior.
 - [Claude executor design](claude_executor.md): disabled controls and activation prerequisites.
+- [Supervised activation](activation.md): minimal human procedure for the Mac mini and RTX 5090, with the read-only preflight.
 - [Visual design](visual_design.md): reproducible diagrams and English-only documentation.
 
 No operational setting, authorization, production model or trading permission is changed by this documentation.

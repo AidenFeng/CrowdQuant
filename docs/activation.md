@@ -6,7 +6,7 @@ Every step marked **(human)** requires the researcher. Steps marked *(check)* ar
 
 ## 0. Preconditions (human)
 
-1. Merge the open stack in order, after review: #19 → #26 → #27 → #28 → #32 → #33 → #35 → #36 → #38 → #39.
+1. Merge the open stack in order, after review: #19 → #26 → #27 → #28 → #32 → #33 → #35 → #37 → #36 → #38 → #39. #37, the reader guides and figures, is already merged into #36 and above, so merging it first keeps every later diff to its own change.
 2. Apply the `main` ruleset and enable secret scanning and push protection (`docs/security/public_readiness.md`). Without branch protection, `reviewed_ref = "origin/main"` does not guarantee review.
 3. Create the approver SSH key and register it in `config/allowed_signers` in a PR of its own (`docs/approvals.md`).
 
