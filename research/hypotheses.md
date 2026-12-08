@@ -39,3 +39,11 @@ Motivated by EXP-0002, where payout lock-up rejected 124 to 296 simulated invent
 |---|---|---|
 | H020 | **Capital efficiency.** Net value of inventory strategies per dollar-day of committed capital is negative or indistinguishable from zero once settlement lock-up and outstanding offer authorizations are counted, even where per-trade margins are positive. | Report net P&L divided by time-weighted committed capital (open inventory cost + locked proceeds + outstanding offer authorizations), by regime and budget, with event-clustered intervals. Falsified if the lower confidence bound of return on committed capital is positive under conservative execution and fee assumptions on authorized or own-transaction data. |
 | H021 | **Settlement latency.** The delay between sale and usable proceeds (and between purchase and verified delivery) is event- and provider-dependent and materially changes feasible inventory turnover and expiry exposure. | Record sale, delivery and payout timestamps from own transaction records; estimate the distribution of payout and delivery delays by provider and time-to-event; rerun replay with the empirical delay distribution versus the 48-hour documented assumption. Falsified if delays are approximately constant across providers and events and turnover is insensitive to the observed range. |
+
+## Regime-aware inventory exits (added 2026-12-08)
+
+Motivated by Research Note 001 (terminal regimes, H018) and registered with EXP-0006 (synthetic). Proposed and untested on market data.
+
+| ID | Hypothesis | Proposed test and falsification criterion |
+|---|---|---|
+| H024 | **Regime-aware exits.** Terminal regime posteriors computed point in time at horizon h reduce the expected shortfall (CVaR95) of inventory exit losses compared with regime-blind exits. | Event-disjoint chronological split; one classifier per horizon on features available at h (trend, spread, depth, time to cutoff); compare a posterior-weighted exit planner with the same planner on base rates. Falsified at a horizon if the upper bound of the 95% event-cluster bootstrap interval of CVaR95(aware) − CVaR95(blind) is not below zero. A synthetic result bounds the method only; an empirical test needs authorized data, verified fills and a predefined observable regime label. |
