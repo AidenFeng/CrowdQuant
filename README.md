@@ -72,6 +72,13 @@ Do not substitute real platform data without recorded permission. Keep raw data,
 ## Development architecture
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/collaboration-overview.dark.svg">
+  <img alt="Target architecture: ChatGPT research director, GitHub coordination hub, Mac mini autonomous runner and optional RTX 5090 compute worker; activation pending." src="docs/assets/diagrams/collaboration-overview.light.svg">
+</picture>
+
+The simplified collaboration map above explains the intended research loop. The detailed infrastructure view below shows its components and implementation status.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/dev-infrastructure.dark.svg">
   <img alt="Human researcher, agents, GitHub, a local task runner and optional compute workers; Claude Code executor disabled and GPU worker not verified." src="docs/assets/diagrams/dev-infrastructure.light.svg">
 </picture>
