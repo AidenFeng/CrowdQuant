@@ -3,6 +3,8 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
+import shutil
+import sys
 import subprocess
 import unittest
 from ops import preflight, taskrunner as tr
@@ -36,6 +38,7 @@ class PreflightTests(unittest.TestCase):
 
     def results(self, cfg=None, **kw):
         kw.setdefault('gh_login', 'runner-bot')
+        kw.setdefault('isolation', [])
         return {n: (s, d) for s, n, d in preflight.check(cfg or self.cfg, self.conf, run=ok_run, **kw)}
 
     def test_good_configuration_passes(self):
@@ -82,8 +85,23 @@ class PreflightTests(unittest.TestCase):
 
     def test_unresolvable_reviewed_ref_fails(self):
         bad = lambda *a, **k: subprocess.CompletedProcess(a, 1, '', '')
-        r = {n: s for s, n, _ in preflight.check(self.cfg, self.conf, offline=True, run=bad)}
+        r = {n: s for s, n, _ in preflight.check(self.cfg, self.conf, offline=True, run=bad, isolation=[])}
         self.assertEqual(r['reviewed_ref resolves'], 'fail')
+
+    def test_development_isolation_fails_closed(self):
+        broken = ['sandboxed code could read a runner resource']
+        self.assertEqual(self.results(isolation=broken)['development isolation'][0], 'warn')
+        enabled = replace(self.cfg, executors={'claude_code': replace(self.cfg.executors['claude_code'], enabled=True)})
+        self.assertEqual(self.results(enabled, isolation=broken)['development isolation'][0], 'fail')
+        self.assertEqual(self.results(replace(self.cfg, dev_isolation='none'), isolation=None)
+                         ['development isolation'][0], 'warn')
+
+    @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('sandbox-exec'), 'macOS sandbox only')
+    def test_real_sandbox_self_test(self):
+        problems = preflight.isolation_problems(self.cfg)
+        if problems and 'did not run' in problems[0]:
+            self.skipTest('nested sandbox')
+        self.assertEqual(problems, [])
 
 
 if __name__ == '__main__':

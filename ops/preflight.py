@@ -3,7 +3,8 @@
 ``python -m ops preflight`` checks the local runner configuration against the
 activation prerequisites and prints one line per check. It changes nothing, runs
 no task, starts no executor and writes nothing to GitHub. The only network call is
-an optional read of the authenticated GitHub login (skipped with ``--offline``).
+an optional read of the authenticated GitHub login (skipped with ``--offline``). The
+development-isolation check runs the sandbox self-test in a temporary directory that it removes.
 
 A check is ``fail`` (activation must not proceed), ``warn`` (acceptable for a
 supervised first run, but note it) or ``ok``. Exit status 1 if anything failed.
@@ -14,6 +15,7 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from crowdquant import signing
 
 # Path prefixes that indicate removable or network storage. This is a string check on the configured
@@ -32,7 +34,21 @@ def _inside(child, parent):
     return child == parent or parent in child.parents
 
 
-def check(cfg, config_path, offline=False, gh_login=None, run=subprocess.run):
+def isolation_problems(cfg):
+    """Run the development sandbox self-test in a throw-away directory (ops/devloop.py). [] if it holds."""
+    from . import devloop
+    root = Path(tempfile.mkdtemp(prefix='crowdquant-preflight-'))
+    try:
+        private = root / 'private'
+        denied = tuple(str(Path(d).expanduser().resolve()) for d in
+                       (Path.home(), cfg.state_dir, cfg.repo_dir, private))
+        iso = devloop.Isolation(cfg.dev_isolation, root / 'profiles', denied)
+        return devloop.self_test(iso, root / 'workspace', private)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def check(cfg, config_path, offline=False, gh_login=None, run=subprocess.run, isolation=None):
     """[(status, name, detail)] for the configuration ``cfg`` loaded from ``config_path``."""
     out = []
 
@@ -65,6 +81,12 @@ def check(cfg, config_path, offline=False, gh_login=None, run=subprocess.run):
     enabled_dev = sorted(n for n, e in cfg.executors.items() if e.development and e.enabled)
     add(not enabled_dev, 'development executors disabled',
         f'enabled: {enabled_dev}; enabling one needs a separate explicit approval' if enabled_dev else 'none enabled')
+    # Autonomous development fails closed without an enforced, demonstrated sandbox (review of PR #38, finding 3).
+    problems = isolation_problems(cfg) if isolation is None else isolation
+    add(not problems, 'development isolation',
+        f'dev_isolation = {cfg.dev_isolation!r}: ' + ('sandbox self-test passed' if not problems else
+        '; '.join(problems) + ('' if enabled_dev else ' (autonomous development unavailable; other tasks unaffected)')),
+        'fail' if enabled_dev else 'warn')
     overlap = sorted(set(cfg.runner_actors) & set(cfg.authorized_actors))
     add(not overlap, 'separate runner identity',
         f'{overlap} both authorize and post claims; prefer a machine account for runner_actors' if overlap
