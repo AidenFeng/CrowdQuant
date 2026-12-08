@@ -22,7 +22,7 @@ The target is a small, auditable research system, not a distributed trading plat
 | --- | --- | --- |
 | Researcher | Set research direction, authorize tasks, review and approve changes | Owns approval keys; no delegated live-trading permission |
 | ChatGPT | Review pushed code and evidence; propose research and tasks | No access to unpushed local work; no self-authorization or merge |
-| Claude Code | Implement scoped changes in a development branch | Autonomous executor remains disabled |
+| Claude Code | Implement scoped changes in a development branch | Autonomous executor remains disabled; if enabled, sessions run in an enforced sandbox and never hold GitHub credentials |
 | GitHub | Issues, PRs, review and CI history | Public comments are untrusted; identity alone is not signed approval |
 | Mac mini | Local task orchestration and bounded offline work | Service not deployed; separate OS identity and trust controls required |
 | RTX 5090 | Optional CUDA computation and benchmarks | Actual device run pending; no code-pushing or autonomous Claude execution |
@@ -34,7 +34,12 @@ The target is a small, auditable research system, not a distributed trading plat
 3. A runner verifies identity and signature, claims a lease and checks out the pinned revision in a local worktree.
 4. The runner executes an allowlisted command, renews its lease and enforces available limits. Ambiguous claims or revision mismatches fail closed.
 5. Results and audit records are returned for review; declared benchmark artifacts can be retrieved and hash-checked.
-6. A future Claude implementation path needs post-run validation, restricted branch push and draft PR creation. These steps are not yet implemented in the documented revision.
+6. For development tasks (the disabled Claude Code executor), the runner validates and publishes; the session never does (PR #38, pending review):
+   - Untrusted code runs only in an enforced macOS sandbox, proven by a canary self-test before each task.
+   - Every session commit is inspected for scope, forbidden paths, content and size.
+   - Validation runs on a clean checkout of exactly that tree.
+   - The lease and revocation state are re-confirmed.
+   - The runner pushes one commit it builds from the validated tree and opens a draft PR. It never merges.
 
 See [autonomy](autonomy.md) for the task state machine and [Claude executor](claude_executor.md) for the disabled executor design. A signed task is not a model approval or a grant of market data access.
 
@@ -48,7 +53,7 @@ See [autonomy](autonomy.md) for the task state machine and [Claude executor](cla
 | Benchmark and artifact transfer | Implemented | Actual Windows worker trial pending |
 | CUDA device check | Implemented | Actual RTX 5090 run pending |
 | Sandboxed Claude Code execution | Disabled configuration and design | Not authorized or deployed |
-| Post-session test and path validation, push and draft PR | Proposed | Not implemented |
+| Sandboxed post-session validation, restricted push and draft PR | Implemented (PR #38, pending review) | Not activated; executor disabled |
 | Live market collection or trading | Disabled | Not authorized |
 
 The matrix describes the documented development stack, not a live status monitor. Inspect [status/project.json](../status/project.json), the latest PRs and deployment logs for actual operational evidence.
@@ -67,10 +72,10 @@ The matrix describes the documented development stack, not a live status monitor
 | Trust setup | Dedicated OS identity, isolated credentials, external signer and policy files; human approver key configured |
 | Offline smoke test | One explicitly authorized task completes; audit chain and artifact hash verify; no overlapping worker |
 | GPU validation | CUDA check and benchmark on the actual RTX 5090; validated numerical agreement before timing |
-| Autonomous development | Post-session validation and restricted PR publication implemented and independently reviewed; supervised run; separate approval to enable |
+| Autonomous development | Isolation self-test passes on the runner; post-session validation and restricted publication independently re-reviewed; model credential path designed; supervised run; separate approval to enable |
 | Ongoing operation | Bounded task budgets, recovery, logging and a documented stop procedure; multi-worker leases tested before enabling concurrent workers |
 
-Do not run real tasks until the relevant gates are met. The default is single-worker operation. The design does not treat a worktree or Bash allowlist as a complete security boundary.
+Do not run real tasks until the relevant gates are met. The default is single-worker operation. The design does not treat a worktree, an empty `HOME` or a Bash allowlist as a security boundary. For untrusted code, the boundary is the enforced sandbox, which must be demonstrated before each task.
 
 ## 05 / Choose compute by evidence
 
