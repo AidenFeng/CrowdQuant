@@ -39,9 +39,61 @@ class SettlementModeTests(unittest.TestCase):
         # Latest bound: the sale at 19:00 is inside the open market (bid 50 - fee 5 - cost 55).
         self.assertEqual([lot['outcome'] for lot in runs['latest'].lots], ['sold'])
         self.assertAlmostEqual(runs['latest'].metrics['net_pnl'], -10.0)
-        # Decisions use point-in-time evidence only: the 19:00 order was decided in both runs.
         for r in runs.values():
             self.assertAlmostEqual(r.metrics['cash_identity_error'], 0.0)
+
+    # -- independent validation of PR #40: decision information versus endogenous action paths
+    def traced(self, bound, closure):
+        snaps, cuts = censored_world()
+        return replay(snaps, BuyOnce(sell_at='19:00'), cuts, COST, PERFECT, budget=1000, settlement_bound=bound,
+                      closure_observation=closure, trace=True)
+
+    def test_observed_closure_changes_the_decision_path(self):
+        # With an observed closure the same rule and point-in-time information produce different action paths:
+        # under the earliest bound the tier is closed at 18:00 and the policy is never asked again.
+        early, late = self.traced('earliest', 'observed'), self.traced('latest', 'observed')
+        before = lambda r: [d for d in r.decisions if d['time'] < T.format('18:00')]
+        self.assertEqual(before(early), before(late))                 # identical up to the closure
+        self.assertEqual([d['time'] for d in early.decisions if d['time'] >= T.format('18:00')], [])
+        sells = [d for d in late.decisions if d['order'] and d['order']['side'] == 'sell']
+        self.assertEqual([d['time'] for d in sells], [T.format('19:00')])
+        self.assertEqual([o['side'] for o in early.orders], ['buy'])  # no sell order exists in the earliest run
+        self.assertEqual([(o['side'], o['status']) for o in late.orders],
+                         [('buy', 'simulated_fill'), ('sell', 'simulated_fill')])
+
+    def test_latent_closure_keeps_decisions_and_records_rejection(self):
+        # With a latent closure the decision traces are identical up to and including the first order whose
+        # market outcome differs: the 19:00 sale is attempted in both runs and rejected only after the latent
+        # closure. After that the paths diverge endogenously (the rejected run still holds the ticket).
+        early, late = self.traced('earliest', 'latent'), self.traced('latest', 'latent')
+        upto = lambda r: [d for d in r.decisions if d['time'] <= T.format('19:00')]
+        self.assertEqual(upto(early), upto(late))
+        after = lambda r: [d['holding'] for d in r.decisions if d['time'] > T.format('19:00')]
+        self.assertEqual((after(early), after(late)), ([1], [0]))
+        self.assertIn({'side': 'sell', 'limit': 50.0},
+                      [d['order'] for d in early.decisions if d['time'] == T.format('19:00')])
+        status = lambda r: [(o['side'], o['status']) for o in r.orders]
+        self.assertEqual(status(early), [('buy', 'simulated_fill'), ('sell', 'missed_cutoff')])
+        self.assertEqual(status(late), [('buy', 'simulated_fill'), ('sell', 'simulated_fill')])
+        self.assertEqual([(lot['outcome'], lot['closed_at']) for lot in early.lots],
+                         [('expired', T.format('18:00'))])
+        self.assertAlmostEqual(early.metrics['net_pnl'], -55.0)
+        self.assertAlmostEqual(late.metrics['net_pnl'], -10.0)
+        for r in (early, late):
+            self.assertAlmostEqual(r.metrics['cash_identity_error'], 0.0)
+
+    def test_trace_is_opt_in_and_closure_mode_validated(self):
+        snaps, cuts = censored_world()
+        self.assertNotIn('decisions', replay(snaps, BuyOnce(), cuts, COST, PERFECT).to_json())
+        with self.assertRaises(ValueError):
+            replay(snaps, BuyOnce(), cuts, COST, PERFECT, closure_observation='psychic')
+
+    def test_sensitivity_reports_extrema_not_bounds(self):
+        snaps, cuts = censored_world()
+        rep = settlement_sensitivity(snaps, lambda: BuyOnce(sell_at='19:00'), cuts, COST, [PERFECT], budget=1000,
+                                     closure_observation='latent')
+        self.assertEqual(rep['closure_observation'], 'latent')
+        self.assertIn('not identified worst-case bounds', rep['disclaimer'])
 
     def test_sensitivity_report_ranges(self):
         snaps, cuts = censored_world()

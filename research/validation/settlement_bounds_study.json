@@ -40,7 +40,8 @@
   4.0,
   8.0
  ],
- "design": "Announced exact cutoff kept for decisions; ex-post evidence is an interval of the given width containing the true cutoff at a uniform seeded position. Summaries are over replay (fill) seeds; sampled_mean averages the sampled-settlement runs within each seed.",
+ "closure_observation": "observed",
+ "design": "Announced exact cutoff kept as point-in-time decision information; ex-post evidence is an interval of the given width containing the true cutoff at a uniform seeded position. The decision rule and information are the same in every run; the action path is endogenous (observed closure: the tier closes for the policy at the settlement time; latent closure: orders after it are attempted and rejected). Fill draws share one stream (no common random numbers), so part of each difference is path dependence. Summaries are over replay (fill) seeds; sampled_mean averages the sampled-settlement runs within each seed; ranges are scenario extrema, not worst-case bounds.",
  "cells": [
   {
    "width_hours": 0.0,
