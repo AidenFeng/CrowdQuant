@@ -143,8 +143,8 @@
 <text x="1263" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Mac mini CPU worker</text>
 <circle cx="1266.5" cy="214.5" r="3" fill="var(--implemented)"/>
 <text x="1274" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<text x="1219" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Default worker with capability cpu. Benchmark</text>
-<text x="1219" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">baseline recorded.</text>
+<text x="1219" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Capability cpu. Not yet activated: supervised</text>
+<text x="1219" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">procedure with preflight.</text>
 </g>
 <g data-id="win">
 <rect x="1205" y="310" width="339" height="118" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>

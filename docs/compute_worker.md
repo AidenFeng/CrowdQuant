@@ -34,7 +34,7 @@ id = "win-rtx5090"
 capabilities = ["cpu", "gpu"]
 ```
 
-Then `python -m ops sync` and `python -m ops run-once`. Leave it unscheduled until the first benchmark has been reviewed. The activation prerequisites in `docs/autonomy.md` apply: a dedicated Windows user, trust files outside the repository, and single-worker operation (stop the Mac mini runner, or keep `multi_worker = false` on both, which makes each refuse tasks the other has claimed).
+Then `python -m ops preflight`, `python -m ops sync` and `python -m ops run-once`, following the supervised procedure in `docs/activation.md`. Leave it unscheduled until the first benchmark has been reviewed. The activation prerequisites in `docs/autonomy.md` apply: a dedicated Windows user, trust files outside the repository, and single-worker operation (stop the Mac mini runner, or keep `multi_worker = false` on both, which makes each refuse tasks the other has claimed).
 
 **Retrieving results (#34 item 7).** After a successful run the runner copies each declared result file (for `benchmark`: `out`) to `state_dir/artifacts/task-<n>/attempt-<k>/` and posts it on the issue as a base64 block with its size and SHA-256. Fetch and verify it from any machine with:
 

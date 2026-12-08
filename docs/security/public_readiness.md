@@ -64,6 +64,6 @@ After step 1, `reviewed_ref = "origin/main"` in the runner becomes meaningful: a
 | 2 | Enable secret scanning and push protection | Leak prevention on a public repository |
 | 3 | Review and merge PRs #19, #26, #27, #28, #32, #33 and this one, in order | Everything below |
 | 4 | Create the approver SSH key and add it to `config/allowed_signers` in a PR of its own (`docs/approvals.md`) | Signed approvals, signed task authorization |
-| 5 | Create the runner's macOS user and trust files (`docs/autonomy.md`, activation prerequisites) | Running the task runner |
+| 5 | Create the runner's macOS user and trust files, then follow the supervised procedure (`docs/activation.md`) | Running the task runner |
 | 6 | Decide on a machine account for agents | Required reviews, separated identities |
 | 7 | Decide on the Claude Code executor (`docs/claude_executor.md`); it stays disabled until then | Autonomous implementation tasks |

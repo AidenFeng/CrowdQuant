@@ -22,6 +22,7 @@
   }
  },
  "runner": {
+  "activation": "not activated; supervised procedure in docs/activation.md (python -m ops preflight)",
   "authorization": "signed",
   "development_executors": [
    "claude_code"
@@ -49,5 +50,5 @@
   "status/tasks.json"
  ],
  "summary": "Research platform for electronic music (EDM) event ticket market microstructure. Offline research only.",
- "tests": 231
+ "tests": 238
 }

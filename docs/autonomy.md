@@ -56,7 +56,7 @@ State lives in `~/.crowdquant/runner` (SQLite, logs, worktrees, audit). Nothing 
 
 ## Activation prerequisites and limits (review of PR #32)
 
-The runner is offline scaffolding until all of these hold. **Do not run it against real issues before then.**
+The runner is offline scaffolding until all of these hold. **Do not run it against real issues before then.** The step-by-step supervised procedure, with the read-only `python -m ops preflight` check, is `docs/activation.md`.
 
 1. **Separate identity.** Run the runner as a dedicated macOS user with its own clone of the repository. That user has no access to your SSH keys, GitHub tokens other than a fine-grained token limited to this repository's issues, password managers, or unrelated directories. A worktree and a minimal environment are not an operating-system sandbox. Code run by a task can read anything that user can read and can open network connections.
 2. **Trust files outside agents' reach.** `allowed_signers` and `ops/runner.local.toml` live outside the repository (the runner refuses an `allowed_signers` path inside it), owned by the runner user and not writable by the account agents use. An agent that can edit them can authorize itself.
@@ -82,6 +82,7 @@ python -m ops sync              # discover tasks and check authorization; runs n
 python -m ops run-once          # recover, sync, run at most one authorized task
 python -m ops run --interval 300
 python -m ops status            # regenerate status/*.json (CI checks freshness)
+python -m ops preflight         # read-only activation checks for this machine (docs/activation.md)
 ```
 
 To start it at login, use a user `launchd` agent that runs `python -m ops run`. This is not installed automatically.

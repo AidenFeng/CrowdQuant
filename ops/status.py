@@ -90,7 +90,9 @@ def project(root=Path('.')):
             'experiment_counts': dict(sorted(counts.items())),
             'champions': [],
             'approvers_configured': len(signing.allowed_principals(signing.DEFAULT_ALLOWED_SIGNERS)),
-            'runner': {'authorization': cfg.get('authorization'), 'workers_documented': ['mac-mini', 'windows-rtx5090'],
+            'runner': {'activation': 'not activated; supervised procedure in docs/activation.md '
+                                     '(python -m ops preflight)',
+                       'authorization': cfg.get('authorization'), 'workers_documented': ['mac-mini', 'windows-rtx5090'],
                        'executors': {k: v.get('enabled', True) for k, v in sorted(cfg.get('executors', {}).items())},
                        'development_executors': sorted(k for k, v in cfg.get('executors', {}).items()
                                                        if v.get('development'))},
