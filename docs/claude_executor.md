@@ -96,6 +96,8 @@ Residual: the regression group executes candidate code with read access to the c
 
 ### 5. Model credential delivery and restricted egress (design, not implemented)
 
+Implementation plan, tests and approval steps: [`docs/security/model_proxy_plan.md`](security/model_proxy_plan.md).
+
 The session cannot authenticate today: the sandbox denies the runner's home and Keychain, and the environment allowlist passes no API key. The design for activation:
 
 1. **No key inside the sandbox.** A runner-side local proxy holds a dedicated, spending-limited model API key (separate workspace or project, monthly cap, no other scopes), stored readable only by the runner's user. The sandboxed session gets `ANTHROPIC_BASE_URL=http://localhost:<port>` and a per-task random token that the proxy accepts for that task only and revokes at the end.

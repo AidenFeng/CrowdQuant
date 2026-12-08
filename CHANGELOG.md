@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Model credential proxy implementation plan (`docs/security/model_proxy_plan.md`): threat model, components, harmless-fixture tests and a rollout with explicit owner approvals. Plan only; nothing implemented, no credential created, executor disabled.
 - Immutable validation after the follow-up review of PR #38. A candidate test that rewrote a later check's input was reproduced first (`test_followup_*`, fails with writable inputs).
   - **Read-only inputs.** Validation now runs on runner-made, read-only checkouts with a fresh writable scratch directory per check (Seatbelt profile).
   - **Three groups, reported separately.** Trusted controls run from the reviewed revision (`dev_controls`, `ops/run_trusted.py`); the reviewed tests run against the candidate's code (`dev_regression`, overridable only by a signed `allow_regression_changes`); candidate-authored checks run last (`dev_candidate_checks`). `dev_validation` was removed.
