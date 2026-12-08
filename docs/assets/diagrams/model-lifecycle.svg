@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="720" viewBox="0 0 1600 720" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="750" viewBox="0 0 1600 750" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
 <title id="t">CrowdQuant model lifecycle</title>
 <desc id="d">Five states from experimental to retired. Champion only through a promotion gate with human approval. Synthetic and manual-observation models are never eligible.</desc>
 <style>svg{--bg:#FAFAFA;--lane:#F4F4F5;--lane-border:#E4E4E7;--card:#FFFFFF;--border:#E4E4E7;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--tile:#F4F4F5;--icon:#3F3F46;--line:#A1A1AA;--implemented:#2F855A;--proposed:#B7791F;--disabled:#B4534F;--chip:#F4F4F5;--card-muted:#FCFCFC}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}}</style>
-<rect width="1600" height="720" fill="var(--bg)"/>
+<rect width="1600" height="750" fill="var(--bg)"/>
 <text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Model lifecycle</text>
 <text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">No automatic promotion · synthetic and manual-observation data are never eligible · as of 2026-12-07</text>
 <g data-id="experimental">
@@ -67,7 +67,7 @@
 <path d="M1240 209 L1296 209" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M1289 204.5 L1296 209 L1289 213.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1268" y="138" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="middle">replaced, retired, rolled back</text>
-<rect x="674" y="332" width="562" height="300" rx="14" fill="var(--card)" stroke="var(--border)"/>
+<rect x="674" y="332" width="562" height="330" rx="14" fill="var(--card)" stroke="var(--border)"/>
 <rect x="690" y="348" width="32" height="32" rx="8" fill="var(--tile)"/>
 <g transform="translate(696 354) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></g>
 <text x="734" y="362" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Promotion gate</text>
@@ -83,19 +83,22 @@
 <text x="714" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Evaluation artifact hash, experiment, dataset and model version match</text>
 <circle cx="700" cy="502" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 502 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Comparison recomputed with registered parameters: challenger_better</text>
+<text x="714" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Scored on exactly the events of one recorded holdout opening</text>
 <circle cx="700" cy="532" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 532 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="536" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Calibration, risk and compliance reviewed (attested)</text>
+<text x="714" y="536" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Comparison recomputed with registered parameters: challenger_better</text>
 <circle cx="700" cy="562" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 562 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="566" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Approval SSH-signed by an allowed signer, dated after the evidence</text>
+<text x="714" y="566" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Calibration, risk and compliance reviewed (attested)</text>
 <circle cx="700" cy="592" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
 <path d="M697 592 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="714" y="596" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Hash-chained registry, committed heads; one champion per target</text>
+<text x="714" y="596" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Approval SSH-signed by an allowed signer, dated after the evidence</text>
+<circle cx="700" cy="622" r="6" fill="none" stroke="var(--implemented)" stroke-width="1.5"/>
+<path d="M697 622 l2 2 l4 -4" fill="none" stroke="var(--implemented)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="714" y="626" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Hash-chained registry, committed heads; one champion per target</text>
 <path d="M955 328 L955 212" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
 <path d="M950.5 219 L955 212 L959.5 219" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="48" y="332" width="562" height="300" rx="14" fill="var(--card-muted)" stroke="var(--border)" stroke-dasharray="5 4"/>
+<rect x="48" y="332" width="562" height="330" rx="14" fill="var(--card-muted)" stroke="var(--border)" stroke-dasharray="5 4"/>
 <rect x="64" y="348" width="32" height="32" rx="8" fill="var(--tile)"/>
 <g transform="translate(70 354) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g>
 <text x="108" y="362" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Never promotion-eligible</text>
@@ -108,13 +111,13 @@
 <text x="88" y="476" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any model without a completed experiment and bound artifact</text>
 <circle cx="74" cy="502" r="3" fill="var(--disabled)"/>
 <text x="88" y="506" font-size="12" font-weight="400" fill="var(--text)" text-anchor="start">Any promotion without a signed human approval</text>
-<rect x="48" y="675" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
-<circle cx="59" cy="682" r="3" fill="var(--implemented)"/>
-<text x="78" y="686" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
-<rect x="169" y="675" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
-<circle cx="180" cy="682" r="3" fill="var(--proposed)"/>
-<text x="199" y="686" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
-<rect x="269" y="675" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
-<circle cx="280" cy="682" r="3" fill="var(--disabled)"/>
-<text x="299" y="686" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Disabled by policy</text>
+<rect x="48" y="705" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="59" cy="712" r="3" fill="var(--implemented)"/>
+<text x="78" y="716" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<rect x="169" y="705" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
+<circle cx="180" cy="712" r="3" fill="var(--proposed)"/>
+<text x="199" y="716" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
+<rect x="269" y="705" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
+<circle cx="280" cy="712" r="3" fill="var(--disabled)"/>
+<text x="299" y="716" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Disabled by policy</text>
 </svg>

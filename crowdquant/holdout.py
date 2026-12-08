@@ -158,6 +158,27 @@ class HoldoutLedger:
         if data_hash != exp.dataset_sha256 or classes != {exp.evidence_class}:
             raise HoldoutError(f'{experiment_id}: quotes do not match the registered dataset and evidence class')
         ids = holdout_event_ids(quotes, config)
+        record = self.record(experiment_id, ids, data_hash, config.sha256(), opened_by, purpose, at=at)
+        return HoldoutAccess(self.path, experiment_id, record['holdout_sha256'], data_hash, record['config_sha256'],
+                             record_hash(record))
+
+    def record(self, experiment_id, event_ids, dataset_sha256, config_sha256, opened_by, purpose, at=None):
+        """Append one opening for ``event_ids`` (the sealed holdout) after every rule check; returns the line.
+
+        ``open`` derives the events from quotes; evaluations that are not built from quotes (for example
+        model artifacts scored on the holdout) call this directly.
+        """
+        if self.experiments is None:
+            raise HoldoutError('an experiment registry is required to open a holdout')
+        exp = self.experiments.get(experiment_id)
+        if exp.status != 'registered':
+            raise HoldoutError(f'{experiment_id} is {exp.status}; only a registered experiment may open its '
+                               'holdout')
+        if dataset_sha256 != exp.dataset_sha256:
+            raise HoldoutError(f'{experiment_id}: quotes do not match the registered dataset and evidence class')
+        ids = list(event_ids)
+        if not ids or len(set(ids)) != len(ids):
+            raise HoldoutError('holdout event ids must be non-empty and distinct')
         when = at or utc_now()
         if not isinstance(when, datetime):
             raise HoldoutError('at must be a datetime')
@@ -165,8 +186,9 @@ class HoldoutLedger:
             raise HoldoutError('a holdout cannot be opened before the experiment was registered')
         record = {'kind': 'holdout_opening', 'experiment_id': experiment_id, 'holdout_sha256': record_hash(ids),
                   'event_sha256s': sorted({event_sha256(e) for e in ids}), 'events': len(ids),
-                  'dataset_sha256': data_hash, 'config_sha256': config.sha256(), 'evidence_class': exp.evidence_class,
-                  'opened_by': opened_by, 'purpose': purpose, 'opened_at': when.isoformat()}
+                  'dataset_sha256': dataset_sha256, 'config_sha256': config_sha256,
+                  'evidence_class': exp.evidence_class, 'opened_by': opened_by, 'purpose': purpose,
+                  'opened_at': when.isoformat()}
         rows = self.openings()
         self._validate_line('new', record)
         self._check_rules(rows + [record])
@@ -174,8 +196,11 @@ class HoldoutLedger:
             append_chained(self.path, [record])
         except ChainError as exc:
             raise HoldoutError(str(exc)) from None
-        return HoldoutAccess(self.path, experiment_id, record['holdout_sha256'], data_hash, record['config_sha256'],
-                             record_hash(record))
+        return record
+
+    def find(self, opening_sha256):
+        """The ledger line whose record hash is ``opening_sha256``, or None."""
+        return next((r for r in self.openings() if record_hash(r) == opening_sha256), None)
 
 
 def main(argv=None):

@@ -31,13 +31,23 @@ def gate(**kw):
     return PromotionGate(**base)
 
 
-def evaluation(tmp, frozen, champion=None, challengers=None, errors=None):
-    """Write the frozen per-event errors for ``frozen`` (a registered record) and return the path."""
+def evaluation(tmp, frozen, champion=None, challengers=None, errors=None, reg=None, open_holdout=True,
+               opened_events=None, opening_sha=None):
+    """Open the holdout for ``frozen`` (a registered record), write its per-event errors and return the path."""
     champion = champion or (f'baseline:{frozen.baseline}', None)
     challengers = challengers or {'M1-v1': MODEL_SHA['M1-v1']}
     errors = errors or {champion[0]: CHAMP, **{m: BETTER for m in challengers}}
+    opening = None
+    if open_holdout:
+        from crowdquant.evidence import record_hash
+        from crowdquant.holdout import HoldoutLedger
+        line = HoldoutLedger(Path(tmp) / 'holdout_openings.jsonl', reg).record(
+            frozen.experiment_id, opened_events or sorted(errors[champion[0]]), frozen.dataset_sha256, '0' * 64, 'Researcher',
+            'final holdout', at=at(2) + (at(3) - at(2)) / 2)
+        opening = record_hash(line)
+    opening = opening_sha or opening
     path = Path(tmp) / 'artifacts' / f'{frozen.experiment_id}.json'
-    artifacts.write(path, artifacts.build(frozen, champion, challengers, errors))
+    artifacts.write(path, artifacts.build(frozen, champion, challengers, errors, holdout_opening_sha256=opening))
     return path
 
 
@@ -45,6 +55,7 @@ def experiments(tmp, record=EXP, negative=False, reg=None, **artifact_kw):
     reg = reg or ExperimentRegistry(Path(tmp) / 'e.jsonl')
     reg.propose(record, at=at(1))
     frozen = reg.register(record.experiment_id, DATA, at=at(2))
+    artifact_kw.setdefault('reg', reg)
     reg.complete(record.experiment_id, {'mae': 1}, negative, 'abc', 'limits', protocol=frozen, at=at(3),
                  evaluation_artifact=evaluation(tmp, frozen, **artifact_kw))
     return reg
@@ -245,8 +256,10 @@ class ModelRegistryTests(unittest.TestCase):
             models = self.setup(tmp)
             models.promote('M1-v1', gate(), APPROVAL)
             second = replace(EXP, experiment_id='EXP-0101')
+            fresh = lambda d: {f'f{k[1:]}': v for k, v in d.items()}            # a new holdout, new events
             experiments(tmp, second, reg=models.experiments, champion=('M1-v1', MODEL_SHA['M1-v1']),
-                        challengers={'M1-v2': MODEL_SHA['M1-v2']}, errors={'M1-v1': CHAMP, 'M1-v2': BETTER})
+                        challengers={'M1-v2': MODEL_SHA['M1-v2']}, errors={'M1-v1': fresh(CHAMP),
+                                                                          'M1-v2': fresh(BETTER)})
             models.add(ModelRecord('M1-v2', 'ridge', 'ask_60m', 'authorized_import', DATA, ('EXP-0100', 'EXP-0101'),
                                    'abc', 'card.md', artifact_sha256=MODEL_SHA['M1-v2']))
             models.transition('M1-v2', 'candidate')

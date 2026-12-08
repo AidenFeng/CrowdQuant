@@ -75,7 +75,7 @@ class SubstitutionTests(unittest.TestCase):
             for rec in (EXP, other):
                 exps.propose(rec, at=at(1))
             frozen = {r.experiment_id: exps.register(r.experiment_id, DATA, at=at(2)) for r in (EXP, other)}
-            foreign = evaluation(tmp, frozen['EXP-0200'])
+            foreign = evaluation(tmp, frozen['EXP-0200'], reg=exps)
             with self.assertRaises(GovernanceError):
                 exps.complete('EXP-0100', {}, False, 'abc', 'limits', evaluation_artifact=foreign, at=at(3))
 
@@ -118,9 +118,64 @@ class SubstitutionTests(unittest.TestCase):
             exps = ExperimentRegistry(Path(tmp) / 'e.jsonl')
             exps.propose(EXP, at=at(1))
             frozen = exps.register('EXP-0100', DATA, at=at(2))
-            evaluation(tmp, frozen)
+            evaluation(tmp, frozen, reg=exps)
             with self.assertRaises(artifacts.ArtifactError):
-                evaluation(tmp, frozen, errors={'baseline:persistence': CHAMP, 'M1-v1': CHAMP})
+                evaluation(tmp, frozen, errors={'baseline:persistence': CHAMP, 'M1-v1': CHAMP}, open_holdout=False)
+
+
+class HoldoutBindingTests(unittest.TestCase):
+    """Promotion evidence must come from a recorded opening of exactly the sealed holdout (#34, item 2)."""
+
+    def blockers(self, **kw):
+        with TemporaryDirectory() as tmp:
+            models = challenger(tmp, **kw)
+            return models.promotion_blockers('M1-v1', gate()), models
+
+    def test_bound_evidence_passes(self):
+        blockers, _ = self.blockers()
+        self.assertEqual(blockers, [])
+
+    def test_artifact_without_an_opening_is_blocked(self):
+        blockers, _ = self.blockers(open_holdout=False)
+        self.assertIn('evaluation artifact is not bound to a recorded holdout opening', blockers)
+
+    def test_fabricated_opening_hash_is_blocked(self):
+        blockers, _ = self.blockers(opening_sha='5' * 64)
+        self.assertIn('holdout opening cited by the evaluation artifact is not in the ledger', blockers)
+
+    def test_scoring_other_events_than_the_opened_holdout_is_blocked(self):
+        # Opened d0..d39 (the real holdout) but reported errors on e0..e39 (for example development folds).
+        blockers, _ = self.blockers(opened_events=[f'd{i}' for i in range(40)])
+        self.assertIn('evaluation artifact events are not exactly the opened holdout events', blockers)
+        blockers, _ = self.blockers(opened_events=[f'e{i}' for i in range(41)])          # a superset
+        self.assertIn('evaluation artifact events are not exactly the opened holdout events', blockers)
+
+    def test_tampered_ledger_blocks_promotion(self):
+        with TemporaryDirectory() as tmp:
+            models = challenger(tmp)
+            path = Path(tmp) / 'holdout_openings.jsonl'
+            path.write_text(path.read_text().replace('final holdout', 'something else'))
+            self.assertTrue(any(b.startswith('holdout ledger rejected') for b in models.promotion_blockers(
+                'M1-v1', gate())))
+
+    def test_opening_of_another_experiment_is_blocked(self):
+        from crowdquant.evidence import record_hash
+        from crowdquant.holdout import HoldoutLedger
+        with TemporaryDirectory() as tmp:
+            exps = ExperimentRegistry(Path(tmp) / 'e.jsonl')
+            other = replace(EXP, experiment_id='EXP-0200')
+            exps.propose(other, at=at(1))
+            exps.register('EXP-0200', DATA, at=at(2))
+            line = HoldoutLedger(Path(tmp) / 'holdout_openings.jsonl', exps).record(
+                'EXP-0200', sorted(CHAMP), DATA, '0' * 64, 'Researcher', 'other', at=at(2))
+            models = challenger(tmp, reg=exps, open_holdout=False, opening_sha=record_hash(line))
+            self.assertIn('holdout opening belongs to a different experiment or dataset',
+                          models.promotion_blockers('M1-v1', gate()))
+
+    def test_signed_subject_names_the_opening(self):
+        with TemporaryDirectory() as tmp:
+            subject = challenger(tmp).promotion_subject('M1-v1', gate())
+        self.assertRegex(subject['holdout_opening_sha256'], '^[0-9a-f]{64}$')
 
 
 class RegistryRewriteTests(unittest.TestCase):

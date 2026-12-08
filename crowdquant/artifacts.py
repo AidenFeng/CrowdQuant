@@ -24,12 +24,14 @@ def file_sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def build(experiment, champion, challengers, event_errors, clusters=None, notes=''):
+def build(experiment, champion, challengers, event_errors, clusters=None, notes='', holdout_opening_sha256=None):
     """Assemble an artifact body.
 
     experiment: a registered ExperimentRecord. champion: (model_id, artifact_sha256 or None for a
     named baseline such as 'baseline:persistence'). challengers: {model_id: artifact_sha256}.
     event_errors: {model_id: {event_id: [absolute errors]}} for the champion and every challenger.
+    holdout_opening_sha256: the record hash of the holdout ledger line (crowdquant.holdout) under which these
+    events were opened. Promotion requires it, and the scored events must be exactly the opened events.
     """
     ids = [champion[0], *challengers]
     if set(event_errors) != set(ids):
@@ -44,7 +46,8 @@ def build(experiment, champion, challengers, event_errors, clusters=None, notes=
             'protocol_sha256': experiment.protocol_sha256, 'dataset_sha256': experiment.dataset_sha256,
             'evidence_class': experiment.evidence_class,
             'champion': {'model_id': champion[0], 'artifact_sha256': champion[1]},
-            'challengers': dict(challengers), 'clusters': clusters, 'event_errors': event_errors, 'notes': notes}
+            'challengers': dict(challengers), 'clusters': clusters, 'event_errors': event_errors, 'notes': notes,
+            'holdout_opening_sha256': holdout_opening_sha256}
 
 
 def write(path, body):

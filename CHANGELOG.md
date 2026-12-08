@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Promotion evidence bound to a recorded final-holdout opening (#34 item 2): evaluation artifacts carry `holdout_opening_sha256`; the gate requires a ledger line for the same experiment and dataset, scored events exactly equal to the opened events, and an untampered ledger; the signed approval subject names the opening. `HoldoutLedger.record()` and `find()`.
 - Public repository readiness (`docs/security/public_readiness.md`): history, branch, issue and PR audit (no secrets or personal data found); proposed `main` ruleset (`docs/security/main-ruleset.json`), secret scanning and a machine account; ordered list of human actions. CI actions pinned to commit SHAs (v7, Node 24; #17) with `persist-credentials: false`.
 - Bounded Claude Code executor design (`docs/claude_executor.md`, `ops/claude/settings.json`), still disabled: `--bare`, `dontAsk`, restrictive settings from the pinned commit, sandbox without network, deny rules for credentials, pushing and policy files, turn and spend caps. Tests fail if it is enabled or loosened.
 - Runner: signed task `priority`; `python -m ops inbox` lists unanswered review feedback on open PRs; `cuda_check` executor and `research/benchmarks/cuda_check.py` validate the CUDA environment of the Windows worker.

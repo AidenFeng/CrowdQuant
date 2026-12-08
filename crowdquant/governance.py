@@ -370,10 +370,14 @@ class ModelRegistry:
                 ('candidate', 'retired'), ('experimental', 'retired')}
 
     def __init__(self, path, experiments, allowed_signers=_signing.DEFAULT_ALLOWED_SIGNERS,
-                 require_signed_approval=True):
+                 require_signed_approval=True, holdout_ledger=None):
         if not isinstance(experiments, ExperimentRegistry):
             raise GovernanceError('ModelRegistry requires an ExperimentRegistry')
+        from .holdout import HoldoutLedger
         self.log = _Log(path, 'model_id', ModelRecord.from_json, _check_model_history)
+        # The opening ledger sits next to the model registry (research/registry/ in the repository).
+        self.holdout_ledger = HoldoutLedger(holdout_ledger or Path(path).parent / 'holdout_openings.jsonl',
+                                            experiments)
         self.experiments = experiments
         self.allowed_signers = Path(allowed_signers)
         self.require_signed_approval = require_signed_approval
@@ -472,6 +476,7 @@ class ModelRegistry:
         if rec.model_id not in body['challengers']:
             blockers.append('model is not a challenger in the evaluation artifact')
             return None, None
+        blockers += self._holdout_blockers(body, exp)
         if body['challengers'][rec.model_id] != rec.artifact_sha256:
             blockers.append('evaluation artifact scored a different version of the model')
         current = self.champion(rec.target)
@@ -496,6 +501,29 @@ class ModelRegistry:
         evidence = {'evaluation_artifact_sha256': exp.evaluation_artifact['sha256'],
                     'model_artifact_sha256': rec.artifact_sha256, 'champion': champ}
         return results[rec.model_id], evidence
+
+    def _holdout_blockers(self, body, exp):
+        """Promotion evidence must be scored on exactly the events of a recorded holdout opening (#34)."""
+        from .holdout import HoldoutError, event_sha256
+        sha = body.get('holdout_opening_sha256')
+        if not sha:
+            return ['evaluation artifact is not bound to a recorded holdout opening']
+        try:
+            self.holdout_ledger.check()
+            opening = self.holdout_ledger.find(sha)
+        except (HoldoutError, GovernanceError) as exc:
+            return [f'holdout ledger rejected: {exc}']
+        if opening is None:
+            return ['holdout opening cited by the evaluation artifact is not in the ledger']
+        out = []
+        if opening['experiment_id'] != exp.experiment_id or opening['dataset_sha256'] != exp.dataset_sha256:
+            out.append('holdout opening belongs to a different experiment or dataset')
+        scored = sorted({event_sha256(e) for e in body['event_errors'][body['champion']['model_id']]})
+        if scored != opening['event_sha256s']:
+            out.append('evaluation artifact events are not exactly the opened holdout events')
+        if exp.updated_at and parse_ts(exp.updated_at) < parse_ts(opening['opened_at']):
+            out.append('experiment was completed before its holdout was opened')
+        return out
 
     @staticmethod
     def _comparison_blockers(rec, comparison, exp):
@@ -560,7 +588,16 @@ class ModelRegistry:
         return {'model_id': model_id, 'target': rec.target, 'model_artifact_sha256': rec.artifact_sha256,
                 'experiment_id': gate.experiment_id,
                 'evaluation_artifact_sha256': (exp.evaluation_artifact or {}).get('sha256', '') if exp else '',
+                'holdout_opening_sha256': self._artifact_opening(exp),
                 'gate_sha256': record_hash({k: v for k, v in asdict(gate).items() if k != 'comparison'})}
+
+    @staticmethod
+    def _artifact_opening(exp):
+        ref = (exp.evaluation_artifact or {}) if exp else {}
+        try:
+            return _artifacts.load(ref['path'], ref['sha256']).get('holdout_opening_sha256') or ''
+        except (KeyError, _artifacts.ArtifactError, OSError, ValueError):
+            return ''
 
     def promote(self, model_id, gate, approval, at=None):
         blockers = self.promotion_blockers(model_id, gate)
