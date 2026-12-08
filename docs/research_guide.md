@@ -36,7 +36,16 @@ Two competing terminal hypotheses motivate the research. Supply may be repriced 
 
 The [terminal regimes note](../research/notes/001_terminal_regimes.md) records both, including limitations.
 
-## 03 / Three prices, three decisions
+## 03 / Research strategy hypotheses
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/strategy-hypotheses.dark.svg">
+  <img alt="Conceptual diagrams of passive market making, directional inventory trading, distressed ticket purchase and terminal inventory optimization; no real trades or price observations." src="assets/diagrams/strategy-hypotheses.light.svg">
+</picture>
+
+These four strategies are distinct hypotheses, not recommendations or implemented live trading strategies. Passive market making requires verified queue and fill mechanics; directional inventory requires explicit costs and expiry constraints; distressed purchase is a consumer decision; terminal inventory optimization is a simulated risk-control problem.
+
+## 04 / Three prices, three decisions
 
 | Quantity | Definition | Role |
 | --- | --- | --- |
@@ -46,7 +55,7 @@ The [terminal regimes note](../research/notes/001_terminal_regimes.md) records b
 
 A low quote is not automatically a mispricing. A high quoted spread is not an achievable profit. Seller net proceeds, buyer costs and released cash must be tracked independently.
 
-## 04 / How a market observation becomes a dataset
+## 05 / How a market observation becomes a dataset
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/data-pipeline.dark.svg">
@@ -57,7 +66,7 @@ A low quote is not automatically a mispricing. A high quoted spread is not an ac
 
 Current adapters support fictional data, field observations and a permission-gated historical import path. Live data access is disabled. See [data architecture](architecture.md), [schema](data_contract.md) and [feasibility](market_feasibility.md).
 
-## 05 / The scientific loop
+## 06 / The scientific loop
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/research-workflow.dark.svg">
@@ -68,7 +77,7 @@ A scientific claim begins with a falsifiable hypothesis, not a profitable-lookin
 
 The [methodology guide](research_methodology.md) explains the evaluation and replay protocols, including why the first synthetic forecasting and inventory results do not establish an edge.
 
-## 06 / From research model to controlled decision
+## 07 / From research model to controlled decision
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/model-lifecycle.dark.svg">
