@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1574" viewBox="0 0 1600 1574" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">EXP-0004: predictive quantiles versus realized paths</title>
+<desc id="d">Point-in-time 50% and 80% predictive bands from one origin, one evaluated event per true regime. Synthetic diagnostic · generated data under stated assumptions · not market evidence. Source: research/studies/exp0004_fair_value.json (EXP-0004).</desc>
+<style>svg{--bg:#FAFAFA;--card:#FFFFFF;--border:#E4E4E7;--lane:#F4F4F5;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--icon:#3F3F46;--line:#A1A1AA}</style>
+<rect width="1600" height="1574" fill="var(--bg)"/>
+<text x="48.0" y="64.0" font-size="36" font-weight="650" fill="var(--text)" text-anchor="start">EXP-0004: predictive quantiles versus realized paths</text>
+<text x="48.0" y="103.0" font-size="22" font-weight="400" fill="var(--muted)" text-anchor="start">Point-in-time 50% and 80% predictive bands from one origin, one evaluated event per true regime</text>
+<rect x="48.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Liquidation event FV-024, Model M1</text>
+<text x="76.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Face $70; forecast origin 6 h before cutoff</text>
+<path d="M76.0 243 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="124.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Realized mid</text>
+<path d="M304.0 243 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="352.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Median, 80%</text>
+<path d="M532.0 243 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="580.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">50% band</text>
+<path d="M168.0 664.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M168.0 574.5 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="581.5" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">20</text>
+<path d="M168.0 485.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="492.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M168.0 395.5 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="402.5" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">60</text>
+<path d="M168.0 306.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="313.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<text x="168.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-12.5</text>
+<text x="285.2" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-10</text>
+<text x="402.4" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-7.5</text>
+<text x="519.6" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-5</text>
+<text x="636.8" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-2.5</text>
+<text x="754.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<path d="M168.0 306 V664 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="461.0" y="728.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours relative to the trading cutoff</text>
+<text x="90.0" y="485.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 485.0)">Mid quote ($)</text>
+<path d="M472.7 507.2 L484.4 504.3 L496.2 504.8 L507.9 505.9 L519.6 507.2 L531.3 508.7 L543.0 510.3 L554.8 511.9 L566.5 513.6 L578.2 514.8 L589.9 516.0 L601.6 517.3 L613.4 518.7 L625.1 519.0 L636.8 519.5 L648.5 520.2 L660.2 520.9 L672.0 521.0 L683.7 521.4 L695.4 521.8 L707.1 522.4 L718.8 520.9 L730.6 519.8 L742.3 518.8 L742.3 587.3 L730.6 584.6 L718.8 581.6 L707.1 578.3 L695.4 575.6 L683.7 572.7 L672.0 569.6 L660.2 566.3 L648.5 563.6 L636.8 560.9 L625.1 558.0 L613.4 554.9 L601.6 552.0 L589.9 549.0 L578.2 545.9 L566.5 542.6 L554.8 539.5 L543.0 536.2 L531.3 532.8 L519.6 529.2 L507.9 525.1 L496.2 520.7 L484.4 515.7 L472.7 507.2Z" fill="var(--muted)" fill-opacity="0.12" stroke="none"/>
+<path d="M472.7 507.2 L484.4 507.1 L496.2 508.7 L507.9 510.7 L519.6 512.7 L531.3 514.8 L543.0 516.9 L554.8 519.0 L566.5 521.0 L578.2 522.8 L589.9 524.6 L601.6 526.4 L613.4 528.2 L625.1 529.4 L636.8 530.6 L648.5 531.9 L660.2 533.2 L672.0 534.4 L683.7 535.7 L695.4 537.0 L707.1 538.3 L718.8 538.5 L730.6 538.8 L742.3 539.2 L742.3 574.8 L730.6 572.5 L718.8 570.1 L707.1 567.5 L695.4 565.1 L683.7 562.5 L672.0 559.8 L660.2 557.0 L648.5 554.7 L636.8 552.3 L625.1 549.8 L613.4 547.2 L601.6 544.6 L589.9 542.0 L578.2 539.2 L566.5 536.3 L554.8 533.5 L543.0 530.5 L531.3 527.4 L519.6 524.3 L507.9 520.8 L496.2 517.1 L484.4 513.1 L472.7 507.2Z" fill="var(--icon)" fill-opacity="0.12" stroke="none"/>
+<path d="M472.7 306 V664" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="480.7" y="328.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">origin</text>
+<path d="M191.4 352.9 L203.2 373.1 L214.9 385.6 L226.6 398.4 L238.3 424.1 L250.0 427.6 L261.8 437.3 L273.5 448.9 L285.2 461.1 L296.9 471.4 L308.6 468.7 L320.4 472.6 L332.1 475.5 L343.8 475.8 L355.5 484.9 L367.2 491.5 L379.0 493.6 L390.7 493.4 L402.4 495.9 L414.1 497.8 L425.8 494.1 L437.6 498.7 L449.3 503.7 L461.0 506.4 L472.7 507.2 L484.4 508.1 L496.2 500.3 L507.9 502.7 L519.6 507.9 L531.3 507.2 L543.0 513.6 L554.8 523.4 L566.5 529.3 L578.2 536.1 L589.9 538.1 L601.6 534.4 L613.4 531.0 L625.1 539.5 L636.8 534.0 L648.5 527.6 L660.2 523.4 L672.0 517.8 L683.7 510.0 L695.4 518.8 L707.1 529.6 L718.8 523.5 L730.6 502.4 L742.3 489.3" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M472.7 507.2 L484.4 510.1 L496.2 513.0 L507.9 515.8 L519.6 518.6 L531.3 521.3 L543.0 523.8 L554.8 526.4 L566.5 528.9 L578.2 531.3 L589.9 533.6 L601.6 535.8 L613.4 538.1 L625.1 540.0 L636.8 542.0 L648.5 543.9 L660.2 545.7 L672.0 547.8 L683.7 549.9 L695.4 551.9 L707.1 553.9 L718.8 555.4 L730.6 557.0 L742.3 558.5" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M472.7 507.2 L484.4 510.1 L496.2 513.0 L507.9 515.8 L519.6 518.6 L531.3 521.3 L543.0 523.8 L554.8 526.4 L566.5 528.9 L578.2 531.3 L589.9 533.6 L601.6 535.8 L613.4 538.1 L625.1 540.0 L636.8 542.0 L648.5 543.9 L660.2 545.7 L672.0 547.8 L683.7 549.9 L695.4 551.9 L707.1 553.9 L718.8 555.4 L730.6 557.0 L742.3 558.5" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<rect x="812.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Balanced event FV-020, Model M1</text>
+<text x="840.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Face $70; forecast origin 6 h before cutoff</text>
+<path d="M840.0 243 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="888.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Realized mid</text>
+<path d="M1068.0 243 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="1116.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Median, 80%</text>
+<path d="M1296.0 243 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="1344.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">50% band</text>
+<path d="M932.0 664.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M932.0 592.4 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="599.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<path d="M932.0 520.8 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="527.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">60</text>
+<path d="M932.0 449.2 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="456.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">70</text>
+<path d="M932.0 377.6 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="384.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<path d="M932.0 306.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="313.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">90</text>
+<text x="932.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-12.5</text>
+<text x="1049.2" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-10</text>
+<text x="1166.4" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-7.5</text>
+<text x="1283.6" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-5</text>
+<text x="1400.8" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-2.5</text>
+<text x="1518.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<path d="M932.0 306 V664 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="1225.0" y="728.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours relative to the trading cutoff</text>
+<text x="854.0" y="485.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 485.0)">Mid quote ($)</text>
+<path d="M1236.7 484.3 L1248.4 469.1 L1260.2 463.6 L1271.9 459.8 L1283.6 456.7 L1295.3 454.2 L1307.0 452.0 L1318.8 450.0 L1330.5 448.1 L1342.2 443.8 L1353.9 439.8 L1365.6 436.0 L1377.4 432.4 L1389.1 425.2 L1400.8 418.5 L1412.5 412.0 L1424.2 405.9 L1436.0 396.8 L1447.7 388.2 L1459.4 379.9 L1471.1 371.9 L1482.8 354.6 L1494.6 338.2 L1506.3 322.6 L1506.3 618.9 L1494.6 612.1 L1482.8 604.6 L1471.1 596.0 L1459.4 591.8 L1447.7 587.3 L1436.0 582.4 L1424.2 577.1 L1412.5 573.1 L1400.8 568.7 L1389.1 564.1 L1377.4 559.0 L1365.6 555.1 L1353.9 551.1 L1342.2 546.8 L1330.5 542.2 L1318.8 538.2 L1307.0 533.9 L1295.3 529.5 L1283.6 524.7 L1271.9 518.5 L1260.2 511.5 L1248.4 502.8 L1236.7 484.3Z" fill="var(--muted)" fill-opacity="0.12" stroke="none"/>
+<path d="M1236.7 484.3 L1248.4 477.3 L1260.2 475.4 L1271.9 474.4 L1283.6 473.7 L1295.3 473.2 L1307.0 472.8 L1318.8 472.4 L1330.5 472.2 L1342.2 470.4 L1353.9 468.7 L1365.6 467.1 L1377.4 465.6 L1389.1 462.0 L1400.8 458.7 L1412.5 455.5 L1424.2 452.4 L1436.0 447.9 L1447.7 443.5 L1459.4 439.3 L1471.1 435.3 L1482.8 426.6 L1494.6 418.5 L1506.3 410.7 L1506.3 564.8 L1494.6 561.1 L1482.8 557.0 L1471.1 552.4 L1459.4 550.1 L1447.7 547.7 L1436.0 545.0 L1424.2 542.2 L1412.5 539.9 L1400.8 537.5 L1389.1 534.9 L1377.4 532.1 L1365.6 529.7 L1353.9 527.1 L1342.2 524.5 L1330.5 521.7 L1318.8 518.8 L1307.0 515.8 L1295.3 512.7 L1283.6 509.5 L1271.9 505.3 L1260.2 500.6 L1248.4 495.0 L1236.7 484.3Z" fill="var(--icon)" fill-opacity="0.12" stroke="none"/>
+<path d="M1236.7 306 V664" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="1244.7" y="328.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">origin</text>
+<path d="M955.4 463.3 L967.2 459.3 L978.9 480.8 L990.6 482.3 L1002.3 490.7 L1014.0 504.0 L1025.8 480.3 L1037.5 473.2 L1049.2 452.1 L1060.9 467.5 L1072.6 486.5 L1084.4 498.9 L1096.1 499.3 L1107.8 490.8 L1119.5 489.1 L1131.2 496.2 L1143.0 492.4 L1154.7 484.9 L1166.4 495.4 L1178.1 469.3 L1189.8 490.9 L1201.6 478.9 L1213.3 477.9 L1225.0 467.8 L1236.7 484.3 L1248.4 500.6 L1260.2 494.8 L1271.9 495.3 L1283.6 480.0 L1295.3 444.5 L1307.0 437.7 L1318.8 452.5 L1330.5 442.6 L1342.2 448.6 L1353.9 457.3 L1365.6 454.1 L1377.4 428.8 L1389.1 421.1 L1400.8 450.2 L1412.5 413.9 L1424.2 431.8 L1436.0 451.8 L1447.7 465.1 L1459.4 462.8 L1471.1 529.2 L1482.8 586.2 L1494.6 593.8 L1506.3 565.9" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M1236.7 484.3 L1248.4 486.2 L1260.2 488.2 L1271.9 490.1 L1283.6 492.0 L1295.3 493.4 L1307.0 494.8 L1318.8 496.2 L1330.5 497.6 L1342.2 498.2 L1353.9 498.9 L1365.6 499.5 L1377.4 500.1 L1389.1 500.0 L1400.8 499.8 L1412.5 499.7 L1424.2 499.5 L1436.0 499.1 L1447.7 498.6 L1459.4 498.1 L1471.1 497.6 L1482.8 496.5 L1494.6 495.3 L1506.3 494.2" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M1236.7 484.3 L1248.4 486.2 L1260.2 488.2 L1271.9 490.1 L1283.6 492.0 L1295.3 493.4 L1307.0 494.8 L1318.8 496.2 L1330.5 497.6 L1342.2 498.2 L1353.9 498.9 L1365.6 499.5 L1377.4 500.1 L1389.1 500.0 L1400.8 499.8 L1412.5 499.7 L1424.2 499.5 L1436.0 499.1 L1447.7 498.6 L1459.4 498.1 L1471.1 497.6 L1482.8 496.5 L1494.6 495.3 L1506.3 494.2" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<rect x="48.0" y="784" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="830.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Squeeze event FV-026, Model M1</text>
+<text x="76.0" y="862.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Face $100; forecast origin 6 h before cutoff</text>
+<path d="M76.0 887 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="124.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Realized mid</text>
+<path d="M304.0 887 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="352.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Median, 80%</text>
+<path d="M532.0 887 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="580.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">50% band</text>
+<path d="M168.0 1308.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1315.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<path d="M168.0 1218.5 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1225.5" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<path d="M168.0 1129.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1136.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">150</text>
+<path d="M168.0 1039.5 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1046.5" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">200</text>
+<path d="M168.0 950.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="957.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">250</text>
+<text x="168.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-12.5</text>
+<text x="285.2" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-10</text>
+<text x="402.4" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-7.5</text>
+<text x="519.6" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-5</text>
+<text x="636.8" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-2.5</text>
+<text x="754.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<path d="M168.0 950 V1308 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="461.0" y="1372.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours relative to the trading cutoff</text>
+<text x="90.0" y="1129.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 1129.0)">Mid quote ($)</text>
+<path d="M472.7 1144.0 L484.4 1132.1 L496.2 1125.6 L507.9 1120.0 L519.6 1114.8 L531.3 1110.1 L543.0 1105.5 L554.8 1101.0 L566.5 1096.5 L578.2 1090.8 L589.9 1085.3 L601.6 1079.7 L613.4 1074.2 L625.1 1066.4 L636.8 1058.7 L648.5 1051.1 L660.2 1043.5 L672.0 1034.6 L683.7 1025.8 L695.4 1017.2 L707.1 1008.6 L718.8 993.4 L730.6 978.4 L742.3 963.4 L742.3 1168.1 L730.6 1166.7 L718.8 1164.9 L707.1 1162.7 L695.4 1161.5 L683.7 1160.2 L672.0 1158.7 L660.2 1156.8 L648.5 1156.9 L636.8 1156.7 L625.1 1156.5 L613.4 1156.0 L601.6 1156.2 L589.9 1156.3 L578.2 1156.3 L566.5 1156.1 L554.8 1156.2 L543.0 1156.1 L531.3 1155.9 L519.6 1155.6 L507.9 1154.8 L496.2 1153.6 L484.4 1151.6 L472.7 1144.0Z" fill="var(--muted)" fill-opacity="0.12" stroke="none"/>
+<path d="M472.7 1144.0 L484.4 1136.8 L496.2 1132.5 L507.9 1128.7 L519.6 1125.1 L531.3 1121.7 L543.0 1118.4 L554.8 1115.1 L566.5 1111.8 L578.2 1107.8 L589.9 1103.8 L601.6 1099.8 L613.4 1095.8 L625.1 1090.4 L636.8 1085.1 L648.5 1079.7 L660.2 1074.4 L672.0 1068.8 L683.7 1063.3 L695.4 1057.8 L707.1 1052.4 L718.8 1043.0 L730.6 1033.6 L742.3 1024.3 L742.3 1130.7 L730.6 1131.7 L718.8 1132.4 L707.1 1132.9 L695.4 1133.3 L683.7 1133.6 L672.0 1133.8 L660.2 1133.8 L648.5 1135.2 L636.8 1136.5 L625.1 1137.6 L613.4 1138.7 L601.6 1139.9 L589.9 1141.1 L578.2 1142.2 L566.5 1143.2 L554.8 1144.1 L543.0 1145.0 L531.3 1145.8 L519.6 1146.5 L507.9 1147.0 L496.2 1147.3 L484.4 1147.1 L472.7 1144.0Z" fill="var(--icon)" fill-opacity="0.12" stroke="none"/>
+<path d="M472.7 950 V1308" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="480.7" y="972.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">origin</text>
+<path d="M191.4 1224.5 L203.2 1216.3 L214.9 1215.6 L226.6 1214.9 L238.3 1202.6 L250.0 1198.7 L261.8 1192.2 L273.5 1195.1 L285.2 1184.8 L296.9 1175.2 L308.6 1169.1 L320.4 1160.7 L332.1 1157.9 L343.8 1145.9 L355.5 1155.9 L367.2 1161.4 L379.0 1161.0 L390.7 1158.2 L402.4 1156.3 L414.1 1151.8 L425.8 1159.1 L437.6 1154.8 L449.3 1143.7 L461.0 1145.5 L472.7 1144.0 L484.4 1139.8 L496.2 1140.3 L507.9 1149.4 L519.6 1155.8 L531.3 1147.5 L543.0 1144.1 L554.8 1132.1 L566.5 1133.8 L578.2 1133.5 L589.9 1144.0 L601.6 1142.8 L613.4 1146.8 L625.1 1137.2 L636.8 1158.1 L648.5 1161.7 L660.2 1160.1 L672.0 1133.9 L683.7 1129.1 L695.4 1148.3 L707.1 1111.9 L718.8 1091.6 L730.6 1077.1 L742.3 1126.4" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M472.7 1144.0 L484.4 1142.0 L496.2 1140.0 L507.9 1138.0 L519.6 1136.0 L531.3 1134.0 L543.0 1132.0 L554.8 1130.0 L566.5 1128.0 L578.2 1125.5 L589.9 1123.1 L601.6 1120.6 L613.4 1118.1 L625.1 1115.0 L636.8 1111.9 L648.5 1108.8 L660.2 1105.6 L672.0 1103.1 L683.7 1100.5 L695.4 1097.9 L707.1 1095.3 L718.8 1090.9 L730.6 1086.5 L742.3 1082.0" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M472.7 1144.0 L484.4 1142.0 L496.2 1140.0 L507.9 1138.0 L519.6 1136.0 L531.3 1134.0 L543.0 1132.0 L554.8 1130.0 L566.5 1128.0 L578.2 1125.5 L589.9 1123.1 L601.6 1120.6 L613.4 1118.1 L625.1 1115.0 L636.8 1111.9 L648.5 1108.8 L660.2 1105.6 L672.0 1103.1 L683.7 1100.5 L695.4 1097.9 L707.1 1095.3 L718.8 1090.9 L730.6 1086.5 L742.3 1082.0" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<rect x="812.0" y="784" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="830.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Squeeze event FV-026, Baseline B0</text>
+<text x="840.0" y="862.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Face $100; forecast origin 6 h before cutoff</text>
+<path d="M840.0 887 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="888.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Realized mid</text>
+<path d="M1068.0 887 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="1116.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Median, 80%</text>
+<path d="M1296.0 887 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="1344.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">50% band</text>
+<path d="M932.0 1308.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1315.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<path d="M932.0 1248.3 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1255.3" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<path d="M932.0 1188.7 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1195.7" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">120</text>
+<path d="M932.0 1129.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1136.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">140</text>
+<path d="M932.0 1069.3 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1076.3" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">160</text>
+<path d="M932.0 1009.7 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1016.7" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">180</text>
+<path d="M932.0 950.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="957.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">200</text>
+<text x="932.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-12.5</text>
+<text x="1049.2" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-10</text>
+<text x="1166.4" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-7.5</text>
+<text x="1283.6" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-5</text>
+<text x="1400.8" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-2.5</text>
+<text x="1518.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<path d="M932.0 950 V1308 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="1225.0" y="1372.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours relative to the trading cutoff</text>
+<text x="854.0" y="1129.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 1129.0)">Mid quote ($)</text>
+<path d="M1236.7 1124.1 L1248.4 1103.5 L1260.2 1094.7 L1271.9 1083.7 L1283.6 1078.4 L1295.3 1072.7 L1307.0 1068.2 L1318.8 1063.3 L1330.5 1058.6 L1342.2 1057.2 L1353.9 1053.4 L1365.6 1050.5 L1377.4 1046.9 L1389.1 1042.9 L1400.8 1041.5 L1412.5 1037.9 L1424.2 1035.0 L1436.0 1033.4 L1447.7 1029.7 L1459.4 1027.5 L1471.1 1021.5 L1482.8 1014.6 L1494.6 1010.5 L1506.3 1008.6 L1506.3 1251.1 L1494.6 1241.2 L1482.8 1236.8 L1471.1 1232.1 L1459.4 1226.6 L1447.7 1226.3 L1436.0 1220.2 L1424.2 1216.9 L1412.5 1213.2 L1400.8 1210.9 L1389.1 1205.7 L1377.4 1203.4 L1365.6 1200.7 L1353.9 1196.7 L1342.2 1194.0 L1330.5 1189.4 L1318.8 1185.0 L1307.0 1179.1 L1295.3 1176.1 L1283.6 1170.9 L1271.9 1164.6 L1260.2 1155.7 L1248.4 1144.9 L1236.7 1124.1Z" fill="var(--muted)" fill-opacity="0.12" stroke="none"/>
+<path d="M1236.7 1124.1 L1248.4 1113.9 L1260.2 1110.2 L1271.9 1105.9 L1283.6 1102.3 L1295.3 1098.7 L1307.0 1096.0 L1318.8 1092.8 L1330.5 1091.9 L1342.2 1090.7 L1353.9 1089.3 L1365.6 1087.3 L1377.4 1085.6 L1389.1 1085.1 L1400.8 1082.3 L1412.5 1079.2 L1424.2 1078.2 L1436.0 1075.3 L1447.7 1072.2 L1459.4 1071.7 L1471.1 1070.6 L1482.8 1069.1 L1494.6 1069.8 L1506.3 1066.8 L1506.3 1183.9 L1494.6 1181.6 L1482.8 1182.6 L1471.1 1180.6 L1459.4 1177.8 L1447.7 1175.9 L1436.0 1173.0 L1424.2 1173.0 L1412.5 1170.5 L1400.8 1169.0 L1389.1 1165.0 L1377.4 1162.5 L1365.6 1161.3 L1353.9 1159.5 L1342.2 1158.4 L1330.5 1155.6 L1318.8 1154.4 L1307.0 1150.6 L1295.3 1148.6 L1283.6 1145.6 L1271.9 1142.6 L1260.2 1139.2 L1248.4 1134.6 L1236.7 1124.1Z" fill="var(--icon)" fill-opacity="0.12" stroke="none"/>
+<path d="M1236.7 950 V1308" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="1244.7" y="972.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">origin</text>
+<path d="M955.4 1258.3 L967.2 1244.6 L978.9 1243.4 L990.6 1242.4 L1002.3 1221.8 L1014.0 1215.3 L1025.8 1204.6 L1037.5 1209.4 L1049.2 1192.1 L1060.9 1176.1 L1072.6 1165.9 L1084.4 1152.1 L1096.1 1147.3 L1107.8 1127.3 L1119.5 1144.1 L1131.2 1153.2 L1143.0 1152.5 L1154.7 1147.9 L1166.4 1144.6 L1178.1 1137.2 L1189.8 1149.3 L1201.6 1142.2 L1213.3 1123.7 L1225.0 1126.7 L1236.7 1124.1 L1248.4 1117.1 L1260.2 1117.9 L1271.9 1133.2 L1283.6 1143.9 L1295.3 1130.0 L1307.0 1124.3 L1318.8 1104.4 L1330.5 1107.1 L1342.2 1106.6 L1353.9 1124.1 L1365.6 1122.2 L1377.4 1128.9 L1389.1 1112.8 L1400.8 1147.7 L1412.5 1153.7 L1424.2 1151.0 L1436.0 1107.3 L1447.7 1099.3 L1459.4 1131.3 L1471.1 1070.7 L1482.8 1036.8 L1494.6 1012.6 L1506.3 1094.9" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M1236.7 1124.1 L1248.4 1124.2 L1260.2 1123.4 L1271.9 1123.6 L1283.6 1124.1 L1295.3 1125.0 L1307.0 1124.1 L1318.8 1124.1 L1330.5 1122.5 L1342.2 1122.2 L1353.9 1121.7 L1365.6 1120.3 L1377.4 1121.9 L1389.1 1120.2 L1400.8 1121.2 L1412.5 1121.8 L1424.2 1121.8 L1436.0 1121.0 L1447.7 1120.4 L1459.4 1120.5 L1471.1 1119.0 L1482.8 1116.4 L1494.6 1115.2 L1506.3 1116.9" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M1236.7 1124.1 L1248.4 1124.2 L1260.2 1123.4 L1271.9 1123.6 L1283.6 1124.1 L1295.3 1125.0 L1307.0 1124.1 L1318.8 1124.1 L1330.5 1122.5 L1342.2 1122.2 L1353.9 1121.7 L1365.6 1120.3 L1377.4 1121.9 L1389.1 1120.2 L1400.8 1121.2 L1412.5 1121.8 L1424.2 1121.8 L1436.0 1121.0 L1447.7 1120.4 L1459.4 1120.5 L1471.1 1119.0 L1482.8 1116.4 L1494.6 1115.2 L1506.3 1116.9" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<text x="48.0" y="1462.0" font-size="21" font-weight="400" fill="var(--muted)" text-anchor="start">Bands are model predictive quantiles, not confidence intervals. The regime is latent to M1 and B0.</text>
+<text x="48.0" y="1500.0" font-size="20" font-weight="400" fill="var(--subtle)" text-anchor="start">Source: research/studies/exp0004_fair_value.json (EXP-0004)</text>
+<text x="48.0" y="1532.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Synthetic diagnostic · generated data under stated assumptions · not market evidence</text>
+</svg>
