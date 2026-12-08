@@ -72,20 +72,13 @@ Do not substitute real platform data without recorded permission. Keep raw data,
 ## Development architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/collaboration-overview.dark.svg">
-  <img alt="Target architecture: ChatGPT research director, GitHub coordination hub, Mac mini autonomous runner and optional RTX 5090 compute worker; activation pending." src="docs/assets/diagrams/collaboration-overview.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/autonomous-development-system.dark.svg">
+  <img alt="Layered target architecture: ChatGPT research director, GitHub coordination, Mac mini with disabled Claude Code executor, three validation groups, immutable report, restricted draft PR publication, and optional RTX 5090 worker." src="docs/assets/diagrams/autonomous-development-system.light.svg">
 </picture>
 
-The simplified collaboration map above explains the intended research loop. The detailed infrastructure view below shows its components and implementation status.
+The Mac mini is the intended primary runner; the RTX 5090 is an optional worker coordinated through GitHub, not a direct connection to the Mac. The runner-side validation and draft publication code exists in the development stack; the Claude Code executor and GPU deployment remain inactive. The model credential proxy is designed, not implemented.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/dev-infrastructure.dark.svg">
-  <img alt="Human researcher, agents, GitHub, a local task runner and optional compute workers; Claude Code executor disabled and GPU worker not verified." src="docs/assets/diagrams/dev-infrastructure.light.svg">
-</picture>
-
-GitHub is the coordination hub. The Mac mini is the intended primary runner; the RTX 5090 is an optional compute worker. No shared storage or NAS is used. Runner scaffolding exists, but activation and real GPU validation remain separate tasks. The Claude Code executor is disabled.
-
-[Read the deployment guide →](docs/deployment_guide.md)
+[Deployment guide](docs/deployment_guide.md) · [Compact collaboration overview](docs/assets/diagrams/collaboration-overview.svg) · [Detailed infrastructure](docs/assets/diagrams/dev-infrastructure.svg)
 
 ## Repository map
 
@@ -104,6 +97,7 @@ GitHub is the coordination hub. The Mac mini is the intended primary runner; the
 
 - [PR #19 validation report](research/validation/PR-19_validation.md): independent-review findings and corrections to the initial offline experiments.
 - [Heavy-tail study](research/validation/heavy_tail_study.md): synthetic inference diagnostics, including residual false verdicts and power costs.
+- [Cutoff sensitivity study](research/validation/settlement_bounds_study.md): synthetic execution and inventory outcomes under interval-censored trading deadlines; scenario extrema are not guaranteed risk bounds.
 - [Data feasibility](docs/market_feasibility.md): unresolved data permissions, cutoff and fee evidence.
 - [Backtesting](docs/backtesting.md): simulated fills, expiry and payout assumptions; not a verified order-matching model.
 - [Model governance](docs/champion_challenger.md): evidence binding and approval gates; no champion is deployed.
