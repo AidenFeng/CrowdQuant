@@ -1,0 +1,2588 @@
+{
+ "study": "settlement_bounds (issue #14)",
+ "evidence_class": "synthetic",
+ "events": 36,
+ "data_seed": 42,
+ "censor_seed": 14,
+ "replay_seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "sampled_settlement_seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "cost": "field-report $5/$5 (FO-001, unverified)",
+ "inventory_budget": 150.0,
+ "inventory_budget_1000_variant": 1000.0,
+ "widths_hours": [
+  0.0,
+  0.25,
+  0.5,
+  1.0,
+  2.0,
+  4.0,
+  8.0
+ ],
+ "design": "Announced exact cutoff kept for decisions; ex-post evidence is an interval of the given width containing the true cutoff at a uniform seeded position. Summaries are over replay (fill) seeds; sampled_mean averages the sampled-settlement runs within each seed.",
+ "cells": [
+  {
+   "width_hours": 0.0,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 3,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 21.7,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.2,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.8,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 4.9,
+   "earliest_expired": 4.9,
+   "latest_expired": 4.9,
+   "earliest_sold": 7.1,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 11,
+   "earliest_expired": 11,
+   "latest_expired": 11,
+   "earliest_sold": 1.5,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 0.0,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 3,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 21.7,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.2,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.8,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 4.9,
+   "earliest_expired": 4.9,
+   "latest_expired": 4.9,
+   "earliest_sold": 7.1,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 11,
+   "earliest_expired": 11,
+   "latest_expired": 11,
+   "earliest_sold": 1.5,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 0.25,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 3,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 21.7,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.2,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.8,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -822.875,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -821.3422,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 1.916,
+    "min": -24.19,
+    "max": 29.18
+   },
+   "within_seed_range_all_runs": {
+    "mean": 6.754,
+    "min": 0.0,
+    "max": 29.18
+   },
+   "share_of_seeds_where_bounds_differ": 0.3,
+   "truth_expired": 4.9,
+   "earliest_expired": 5.1,
+   "latest_expired": 4.9,
+   "earliest_sold": 6.9,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 11,
+   "earliest_expired": 11,
+   "latest_expired": 11,
+   "earliest_sold": 1.5,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 0.5,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 3,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 21.7,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.2,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.8,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -824.399,
+    "min": -875.05,
+    "max": -756.4
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -822.1462,
+    "min": -878.074,
+    "max": -756.4
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 3.44,
+    "min": -14.68,
+    "max": 29.18
+   },
+   "within_seed_range_all_runs": {
+    "mean": 9.412,
+    "min": 0.0,
+    "max": 33.7
+   },
+   "share_of_seeds_where_bounds_differ": 0.5,
+   "truth_expired": 4.9,
+   "earliest_expired": 5.3,
+   "latest_expired": 4.9,
+   "earliest_sold": 6.7,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -929.861,
+    "min": -996.51,
+    "max": -853.55
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -923.3562,
+    "min": -995.052,
+    "max": -853.55
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 8.131,
+    "min": -3.69,
+    "max": 85.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 8.869,
+    "min": 0.0,
+    "max": 85.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.2,
+   "truth_expired": 11,
+   "earliest_expired": 11.1,
+   "latest_expired": 11,
+   "earliest_sold": 1.4,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 1.0,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 0,
+   "earliest_expired": 0,
+   "latest_expired": 0,
+   "earliest_sold": 3,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -816.932,
+    "min": -837.45,
+    "max": -798.27
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 1.055,
+    "min": 0.0,
+    "max": 10.55
+   },
+   "within_seed_range_all_runs": {
+    "mean": 1.055,
+    "min": 0.0,
+    "max": 10.55
+   },
+   "share_of_seeds_where_bounds_differ": 0.1,
+   "truth_expired": 0,
+   "earliest_expired": 0.1,
+   "latest_expired": 0,
+   "earliest_sold": 21.6,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.2,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.8,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -855.977,
+    "min": -884.98,
+    "max": -821.68
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -822.8033,
+    "min": -876.94,
+    "max": -756.4
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 35.018,
+    "min": -1.48,
+    "max": 76.27
+   },
+   "within_seed_range_all_runs": {
+    "mean": 39.23,
+    "min": 3.78,
+    "max": 76.27
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 4.9,
+   "earliest_expired": 6.9,
+   "latest_expired": 4.9,
+   "earliest_sold": 5.1,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -924.843,
+    "min": -948.86,
+    "max": -883.45
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -926.3252,
+    "min": -994.411,
+    "max": -860.336
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 3.113,
+    "min": -65.51,
+    "max": 65.85
+   },
+   "within_seed_range_all_runs": {
+    "mean": 46.568,
+    "min": 1.38,
+    "max": 93.21
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 11,
+   "earliest_expired": 12,
+   "latest_expired": 11,
+   "earliest_sold": 0,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 2.0,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7917,
+    "min": 0.7222,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7961,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0056,
+    "min": 0.0,
+    "max": 0.0556
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0056,
+    "min": 0.0,
+    "max": 0.0556
+   },
+   "share_of_seeds_where_bounds_differ": 0.1
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -137.322,
+    "min": -139.58,
+    "max": -137.06
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -132.584,
+    "min": -135.145,
+    "max": -131.645
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 9.932,
+    "min": 4.2,
+    "max": 10.83
+   },
+   "within_seed_range_all_runs": {
+    "mean": 11.168,
+    "min": 4.2,
+    "max": 22.8
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 0,
+   "earliest_expired": 1,
+   "latest_expired": 0,
+   "earliest_sold": 1,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -962.225,
+    "min": -996.89,
+    "max": -944.26
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -894.7642,
+    "min": -907.33,
+    "max": -887.709
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 146.348,
+    "min": 119.61,
+    "max": 195.52
+   },
+   "within_seed_range_all_runs": {
+    "mean": 153.291,
+    "min": 136.09,
+    "max": 195.52
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 0,
+   "earliest_expired": 7.1,
+   "latest_expired": 0,
+   "earliest_sold": 10.5,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -142.807,
+    "min": -148.99,
+    "max": -133.62
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -142.519,
+    "min": -147.566,
+    "max": -133.62
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.36,
+    "min": -0.18,
+    "max": 2.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.396,
+    "min": 0.0,
+    "max": 2.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.3,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.3,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.7,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -903.105,
+    "min": -922.8,
+    "max": -857.66
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -842.4355,
+    "min": -878.99,
+    "max": -795.564
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 82.146,
+    "min": 37.73,
+    "max": 123.55
+   },
+   "within_seed_range_all_runs": {
+    "mean": 87.999,
+    "min": 50.3,
+    "max": 123.55
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 4.9,
+   "earliest_expired": 9.5,
+   "latest_expired": 4.9,
+   "earliest_sold": 2.5,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -922.97,
+    "min": -947.08,
+    "max": -879.76
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -934.2193,
+    "min": -994.023,
+    "max": -885.637
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 1.24,
+    "min": -66.92,
+    "max": 64.07
+   },
+   "within_seed_range_all_runs": {
+    "mean": 54.323,
+    "min": 3.09,
+    "max": 107.69
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 11,
+   "earliest_expired": 12,
+   "latest_expired": 11,
+   "earliest_sold": 0,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 4.0,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7861,
+    "min": 0.7222,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7925,
+    "min": 0.7444,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0111,
+    "min": 0.0,
+    "max": 0.0556
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0111,
+    "min": 0.0,
+    "max": 0.0556
+   },
+   "share_of_seeds_where_bounds_differ": 0.4
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "optimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "earliest": {
+    "mean": -137.322,
+    "min": -139.58,
+    "max": -137.06
+   },
+   "latest": {
+    "mean": -127.39,
+    "min": -132.86,
+    "max": -126.23
+   },
+   "sampled_mean": {
+    "mean": -134.8513,
+    "min": -136.919,
+    "max": -134.49
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 9.932,
+    "min": 4.2,
+    "max": 10.83
+   },
+   "within_seed_range_all_runs": {
+    "mean": 10.37,
+    "min": 8.58,
+    "max": 10.83
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 0,
+   "earliest_expired": 1,
+   "latest_expired": 0,
+   "earliest_sold": 1,
+   "latest_sold": 3
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "optimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "earliest": {
+    "mean": -967.854,
+    "min": -978.87,
+    "max": -948.76
+   },
+   "latest": {
+    "mean": -815.877,
+    "min": -826.9,
+    "max": -798.27
+   },
+   "sampled_mean": {
+    "mean": -952.9449,
+    "min": -962.78,
+    "max": -943.2
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 151.977,
+    "min": 143.54,
+    "max": 165.78
+   },
+   "within_seed_range_all_runs": {
+    "mean": 173.591,
+    "min": 153.95,
+    "max": 196.22
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 0,
+   "earliest_expired": 9,
+   "latest_expired": 0,
+   "earliest_sold": 7.1,
+   "latest_sold": 21.7
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "optimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8611,
+    "min": 0.8611,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "central",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "earliest": {
+    "mean": -136.764,
+    "min": -143.79,
+    "max": -118.59
+   },
+   "latest": {
+    "mean": -142.447,
+    "min": -147.21,
+    "max": -133.62
+   },
+   "sampled_mean": {
+    "mean": -141.9969,
+    "min": -147.566,
+    "max": -132.686
+   },
+   "spread_latest_minus_earliest": {
+    "mean": -5.683,
+    "min": -17.75,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 7.413,
+    "min": 0.0,
+    "max": 31.27
+   },
+   "share_of_seeds_where_bounds_differ": 0.4,
+   "truth_expired": 1.2,
+   "earliest_expired": 1.3,
+   "latest_expired": 1.2,
+   "earliest_sold": 0.7,
+   "latest_sold": 0.8
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "central",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "earliest": {
+    "mean": -854.842,
+    "min": -918.75,
+    "max": -756.26
+   },
+   "latest": {
+    "mean": -820.959,
+    "min": -878.83,
+    "max": -756.4
+   },
+   "sampled_mean": {
+    "mean": -852.0915,
+    "min": -887.043,
+    "max": -807.819
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 33.883,
+    "min": -86.04,
+    "max": 123.55
+   },
+   "within_seed_range_all_runs": {
+    "mean": 104.651,
+    "min": 43.87,
+    "max": 176.25
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 4.9,
+   "earliest_expired": 8.8,
+   "latest_expired": 4.9,
+   "earliest_sold": 2.5,
+   "latest_sold": 7.1
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "central",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "earliest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "latest": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "sampled_mean": {
+    "mean": 0.8528,
+    "min": 0.8333,
+    "max": 0.8611
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0,
+    "min": 0.0,
+    "max": 0.0
+   },
+   "share_of_seeds_where_bounds_differ": 0.0
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "pessimistic",
+   "policy": "inventory",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "earliest": {
+    "mean": -131.039,
+    "min": -137.03,
+    "max": -116.16
+   },
+   "latest": {
+    "mean": -140.848,
+    "min": -148.3,
+    "max": -121.92
+   },
+   "sampled_mean": {
+    "mean": -140.0381,
+    "min": -148.3,
+    "max": -120.78
+   },
+   "spread_latest_minus_earliest": {
+    "mean": -9.809,
+    "min": -11.27,
+    "max": -5.76
+   },
+   "within_seed_range_all_runs": {
+    "mean": 9.832,
+    "min": 5.99,
+    "max": 11.27
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 2,
+   "earliest_expired": 2,
+   "latest_expired": 2,
+   "earliest_sold": 0,
+   "latest_sold": 0
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "pessimistic",
+   "policy": "inventory_budget_1000",
+   "metric": "net_pnl",
+   "truth": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "earliest": {
+    "mean": -772.105,
+    "min": -847.74,
+    "max": -686.9
+   },
+   "latest": {
+    "mean": -921.73,
+    "min": -995.79,
+    "max": -853.55
+   },
+   "sampled_mean": {
+    "mean": -920.8928,
+    "min": -956.547,
+    "max": -875.443
+   },
+   "spread_latest_minus_earliest": {
+    "mean": -149.625,
+    "min": -292.18,
+    "max": -93.85
+   },
+   "within_seed_range_all_runs": {
+    "mean": 199.795,
+    "min": 112.54,
+    "max": 294.34
+   },
+   "share_of_seeds_where_bounds_differ": 1.0,
+   "truth_expired": 11,
+   "earliest_expired": 10,
+   "latest_expired": 11,
+   "earliest_sold": 0,
+   "latest_sold": 1.5
+  },
+  {
+   "width_hours": 8.0,
+   "execution": "pessimistic",
+   "policy": "consumer",
+   "metric": "acquisition_rate",
+   "truth": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "earliest": {
+    "mean": 0.7694,
+    "min": 0.6667,
+    "max": 0.8333
+   },
+   "latest": {
+    "mean": 0.7972,
+    "min": 0.75,
+    "max": 0.8333
+   },
+   "sampled_mean": {
+    "mean": 0.7883,
+    "min": 0.725,
+    "max": 0.8333
+   },
+   "spread_latest_minus_earliest": {
+    "mean": 0.0278,
+    "min": 0.0,
+    "max": 0.1111
+   },
+   "within_seed_range_all_runs": {
+    "mean": 0.0278,
+    "min": 0.0,
+    "max": 0.1111
+   },
+   "share_of_seeds_where_bounds_differ": 0.6
+  }
+ ],
+ "disclaimer": "Synthetic simulation under labeled assumptions; not market evidence."
+}

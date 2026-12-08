@@ -16,7 +16,7 @@ Two layers coexist:
 | Execution | Evaluated at the first same-tier snapshot at least `latency_minutes` later; needs a visible quote within the limit; fills with `take_fill_probability` (seeded) at that later price |
 | Transaction costs | From a `CostModel` (evidence) or a labeled `CostScenario` (assumption); an unknown fee blocks the order |
 | Capital | Budget; buyer all-in cost debited at fill; seller proceeds locked until max(sale time, event end) + `payout_delay_hours`. Event end is `ends_at`, else doors + `assumed_event_hours` (6), else the settlement cutoff; with no anchor, proceeds stay locked. `cash_identity_error` checks budget + net P&L = final cash + unreleased proceeds |
-| Inventory expiry | At the tier's ex-post settlement cutoff (`settlement_bound`: earliest bound by default, or latest), unsold inventory recovers `recovery_rate` of cost (default 0), credited to cash. Inventory whose cutoff is never known closes at the end as `unsettled_unknown_cutoff` with zero recovery |
+| Inventory expiry | At the tier's ex-post settlement cutoff (`settlement_bound`: earliest bound by default, latest, or `sampled`, a uniform draw within the bounds from `settlement_seed`, shared by the tiers of one event), unsold inventory recovers `recovery_rate` of cost (default 0), credited to cash. Inventory whose cutoff is never known closes at the end as `unsettled_unknown_cutoff` with zero recovery |
 | Consumer objective | One ticket per event; acquisition rate over events (not tiers), mean all-in cost, utility = WTP - cost, minus missed-event loss |
 | Inventory objective | Net P&L, sold, expired, unsettled, expiry loss, sell-through; peak capital at risk, peak locked proceeds and peak committed capital, sampled after every state change |
 | Fill rate | Over orders that reached the simulated market; pre-trade rejections counted separately |
@@ -25,8 +25,14 @@ Two layers coexist:
 
 Execution scenarios (`SCENARIOS`) are labeled assumption sets: optimistic (0.9, 0 min), central (0.7, 15 min), pessimistic (0.4, 30 min). None is estimated from data, and they are **not** an ordering: fill draws are shared across orders in global time order, so outcomes need not be monotone in fill probability or latency (validation finding B-10). Report results for all scenarios and over several replay seeds.
 
+## Settlement sensitivity to cutoff bounds
+
+Interval-censored or conflicting cutoff evidence leaves the settlement time anywhere in [earliest, latest]. `settlement_sensitivity(snapshots, policy_factory, cutoffs, cost, scenarios, sampled_seeds=...)` replays each scenario at both bounds and at sampled cutoffs, and reports per scenario every run, the [min, max] range and spread of each outcome (net P&L, expiry loss, sold, expired, settled and unsettled lots; acquisition rate and utility for the consumer objective), whether the two bounds differ, and a summary of the cutoff intervals (exact, censored, conflicting, unknown, widths). Decisions never depend on the settlement mode. The default remains the earliest bound, and its output is unchanged.
+
+The earliest bound is a convention, not a worst case: an earlier deemed closure blocks sales but also later entries, so outcomes need not be monotone in the settlement time. On the synthetic generator, intervals up to 30 minutes barely move results, while 4-hour intervals move inventory net P&L by up to about $150 at a $1,000 budget ([study](../research/validation/settlement_bounds_study.md); synthetic, not market evidence). Report ranges across bounds whenever cutoff evidence is censored or conflicting.
+
 Semantics revised after the PR #19 independent validation ([report](../research/validation/PR-19_validation.md)); EXP-0002 was produced by the earlier version and its net P&L is unchanged.
 
 ## Known simplifications
 
-Quote-taking only (no passive quoting, queue position, partial fills, or offer authorizations held against a card); limit price equals the decision-time quote; one working order per tier; recovery is a constant; ex-post cutoffs are used for settlement; fill draws are not common random numbers across scenarios. Each is tracked as a GitHub issue.
+Quote-taking only (no passive quoting, queue position, partial fills, or offer authorizations held against a card); limit price equals the decision-time quote; one working order per tier; recovery is a constant; ex-post cutoffs are used for settlement (with ranges across interval bounds available); fill draws are not common random numbers across scenarios. Each is tracked as a GitHub issue.

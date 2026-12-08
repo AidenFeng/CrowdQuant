@@ -20,9 +20,13 @@ Execution model (documented assumption, not a platform rule):
   * The policy sees cash net of the limit notional of its own pending buys.
 Settlement uses ex-post cutoff evidence for the snapshot's own tier (allowed
 for settlement, never for decisions), at its earliest bound by default
-(`settlement_bound`). Unsold inventory at the cutoff recovers
-`recovery_rate` of cost, credited to cash. Inventory whose cutoff is never
-known is closed at the end as 'unsettled_unknown_cutoff' with zero recovery.
+(`settlement_bound`). With interval-censored or conflicting evidence the true
+cutoff lies anywhere in [earliest, latest]; `settlement_bound` may instead be
+'latest' or 'sampled' (a seeded uniform draw within the bounds, one draw per
+event shared by its tiers), and `settlement_sensitivity` reports outcome ranges
+across the bounds (issue #14). Decisions never see the settlement choice.
+Unsold inventory at the cutoff recovers `recovery_rate` of cost, credited to
+cash. Inventory whose cutoff is never known is closed at the end as 'unsettled_unknown_cutoff' with zero recovery.
 Seller proceeds are locked until max(sale time, event end) plus
 payout_delay_hours; the event end is Event.ends_at, else doors plus
 `assumed_event_hours`, else the settlement cutoff. Without any anchor the
@@ -64,6 +68,25 @@ SCENARIOS = {
 MARKET_STATUSES = ('simulated_fill', 'not_filled', 'no_quote_within_limit', 'missed_cutoff', 'market_closed',
                    'expired_unfilled', 'cancelled_at_cutoff')
 PRE_TRADE_STATUSES = ('insufficient_cash', 'inventory_limit', 'fee_unknown', 'nothing_to_sell')
+SETTLEMENT_BOUNDS = ('earliest', 'latest', 'sampled')
+
+
+def settlement_point(eff, bound='earliest', seed=0):
+    """Settlement time within an ex-post EffectiveCutoff (None if unknown).
+
+    'sampled' draws a uniform position within [earliest, latest] from a string seed
+    of (seed, event_id), so the draw does not depend on replay order and all tiers
+    of one event share the same relative position. Equal bounds give that bound.
+    """
+    if bound not in SETTLEMENT_BOUNDS:
+        raise ValueError(f'settlement_bound must be one of {SETTLEMENT_BOUNDS}')
+    if eff is None:
+        return None
+    if bound == 'earliest' or eff.earliest == eff.latest:
+        return eff.earliest
+    if bound == 'latest':
+        return eff.latest
+    return eff.earliest + (eff.latest - eff.earliest) * Random(f'settlement:{seed}:{eff.event_id}').random()
 
 
 @dataclass(frozen=True)
@@ -177,12 +200,12 @@ def _input_classes(cutoffs, cost):
 
 def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150.0, max_inventory_per_tier=1,
            decision_buffer_minutes=15, seed=7, consumer_missed_event_loss=0.0, wtp=None,
-           settlement_bound='earliest', assumed_event_hours=6.0):
+           settlement_bound='earliest', assumed_event_hours=6.0, settlement_seed=0):
     classes = {s.evidence_class for s in snapshots}
     if len(classes) != 1:
         raise ValueError('Replay requires exactly one evidence class')
-    if settlement_bound not in ('earliest', 'latest'):
-        raise ValueError("settlement_bound must be 'earliest' or 'latest'")
+    if settlement_bound not in SETTLEMENT_BOUNDS:
+        raise ValueError(f'settlement_bound must be one of {SETTLEMENT_BOUNDS}')
     snapshot_class = next(iter(classes))
     inputs = _input_classes(cutoffs, cost)
     if snapshot_class != 'synthetic' and ('synthetic' in inputs['cutoff_evidence'] or 'synthetic' in inputs['fees']):
@@ -197,9 +220,8 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
 
     def settle_time(key):
         if key not in settle_cache:
-            eff = cutoffs.ex_post_cutoff(key[0], tier_id=key[1])
-            settle_cache[key] = None if eff is None else (eff.earliest if settlement_bound == 'earliest'
-                                                          else eff.latest)
+            settle_cache[key] = settlement_point(cutoffs.ex_post_cutoff(key[0], tier_id=key[1]), settlement_bound,
+                                                 settlement_seed)
         return settle_cache[key]
 
     def payout_time(key, sold_at):
@@ -386,6 +408,8 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
          'peak_locked_proceeds': peak['locked'], 'peak_committed_capital': peak['committed'],
          'unreleased_proceeds': sum(a for _, a in locked), 'final_cash': cash,
          'settlement_bound': settlement_bound, 'input_evidence': inputs}
+    if settlement_bound == 'sampled':
+        m['settlement_seed'] = settlement_seed     # absent otherwise, so default output is unchanged
     if policy.objective == 'consumer':
         acquired = lots
         n_events = m['events']
@@ -406,6 +430,73 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
         m['cash_identity_error'] = round(budget + m['net_pnl'] - cash - m['unreleased_proceeds'], 9)
     result.metrics = m
     return result
+
+
+SENSITIVITY_METRICS = {
+    'inventory': ('net_pnl', 'expiry_loss', 'positions', 'sold', 'expired', 'unsettled', 'final_cash',
+                  'unreleased_proceeds'),
+    'consumer': ('acquisition_rate', 'mean_all_in_cost', 'total_consumer_utility'),
+}
+
+
+def cutoff_interval_summary(cutoffs, keys):
+    """Ex-post cutoff bounds per (event, tier): exact, censored, conflicting or unknown, and widths."""
+    out = {'tiers': 0, 'exact': 0, 'censored': 0, 'conflicting': 0, 'unknown': 0, 'max_width_hours': 0.0,
+           'mean_width_hours': 0.0}
+    widths = []
+    for event_id, tier_id in sorted(keys):
+        out['tiers'] += 1
+        eff = cutoffs.ex_post_cutoff(event_id, tier_id=tier_id)
+        if eff is None:
+            out['unknown'] += 1
+            continue
+        out['censored' if eff.censored else 'exact'] += 1
+        out['conflicting'] += eff.conflicting
+        widths.append((eff.latest - eff.earliest).total_seconds() / 3600)
+    if widths:
+        out['max_width_hours'], out['mean_width_hours'] = max(widths), mean(widths)
+    return out
+
+
+def settlement_sensitivity(snapshots, policy_factory, cutoffs, cost, scenarios, sampled_seeds=(), **kwargs):
+    """Replay each scenario at the earliest and latest settlement bounds (and optional sampled cutoffs).
+
+    policy_factory() must return a fresh policy (policies may keep state). kwargs go
+    to replay(); settlement_bound and settlement_seed are set here. For every scenario
+    the report lists each run and, per metric, the [min, max] range and spread over
+    all runs. Settled counts are lots closed at a known cutoff or sold; unsettled
+    lots had no cutoff evidence. A simulation report, not evidence.
+    """
+    if 'settlement_bound' in kwargs or 'settlement_seed' in kwargs:
+        raise ValueError('settlement_sensitivity sets settlement_bound and settlement_seed itself')
+    runs = [('earliest', None), ('latest', None)] + [('sampled', s) for s in sampled_seeds]
+    rows, objective = [], None
+    for scenario in scenarios:
+        results = []
+        for bound, seed in runs:
+            r = replay(snapshots, policy_factory(), cutoffs, cost, scenario, settlement_bound=bound,
+                       settlement_seed=0 if seed is None else seed, **kwargs)
+            objective = r.objective
+            unsettled = sum(lot['outcome'] == 'unsettled_unknown_cutoff' for lot in r.lots)
+            row = {'settlement_bound': bound, 'settlement_seed': seed, 'settled_lots': len(r.lots) - unsettled,
+                   'unsettled_lots': unsettled}
+            row.update({k: r.metrics.get(k) for k in SENSITIVITY_METRICS[r.objective]})
+            results.append(row)
+        ranges = {}
+        for k in ('settled_lots', 'unsettled_lots') + SENSITIVITY_METRICS[objective]:
+            vals = [x[k] for x in results if x[k] is not None]
+            if vals:
+                ranges[k] = {'min': min(vals), 'max': max(vals), 'spread': max(vals) - min(vals),
+                             'missing_runs': len(results) - len(vals)}
+        outcome = lambda x: {k: v for k, v in x.items() if k != 'settlement_bound'}
+        rows.append({'scenario': scenario.label, 'runs': results, 'ranges': ranges,
+                     'bounds_differ': outcome(results[0]) != outcome(results[1])})
+    return {'objective': objective, 'cost_label': getattr(cost, 'label', type(cost).__name__),
+            'cutoff_intervals': cutoff_interval_summary(cutoffs, {s.key for s in snapshots}),
+            'runs_per_scenario': [{'settlement_bound': b, 'settlement_seed': s} for b, s in runs],
+            'scenarios': rows,
+            'disclaimer': ('Outcome ranges across ex-post cutoff bounds under stated assumptions. Simulation only; '
+                           'not fills, not evidence.')}
 
 
 def correlated_inventory_risk(positions, rho_market=0.0, rho_group=0.0, n_sims=20000, seed=11):

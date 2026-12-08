@@ -80,7 +80,7 @@ The V1 replay processes events in a shared availability-time sequence. New order
 | --- | --- | --- |
 | Fill and latency | Labeled scenario assumptions | Not calibrated from order outcomes |
 | Fees | Evidence or explicit cost scenario; missing fee blocks order | Fee schedule remains unresolved |
-| Expiry | Settlement bound and recovery scenario | Unverified cutoff may leave inventory unsettled |
+| Expiry | Settlement bound (earliest, latest or sampled within censored bounds) and recovery scenario; ranges across bounds via `settlement_sensitivity` | Unverified cutoff may leave inventory unsettled; the earliest bound is not a worst case |
 | Payout | Sale proceeds held until modeled release | Actual payout delays and card holds need evidence |
 | Portfolio dependence | Factor-copula stress | Correlation scenarios are not calibrated market estimates |
 
