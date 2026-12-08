@@ -17,6 +17,24 @@
    "protocol_sha256": "542df8b226f9b95c62451661688fa3709fe0b5d6508e48956a5ac781e329c5ae",
    "status": "completed",
    "title": "Synthetic replay: sensitivity of simulated inventory and consumer outcomes to execution, cost and correlation assumptions"
+  },
+  {
+   "dataset_sha256": "17ce1870bffd9d5c89c1e1006d6f26b2dc6e757a407fec854b62597041894dac",
+   "evaluation_artifact": null,
+   "evidence_class": "synthetic",
+   "experiment_id": "EXP-0005",
+   "git_revision": "925a06d",
+   "history_lines": 3,
+   "hypothesis_ids": [
+    "H023",
+    "H010",
+    "H014"
+   ],
+   "negative_result": true,
+   "note": "research/experiments/EXP-0005.md",
+   "protocol_sha256": "3c7330136e81c24dbbbb60caba8cad684efede65d8dc30d83145956662ee6519",
+   "status": "completed",
+   "title": "Consumer optimal stopping under execution uncertainty (fill probability, latency, terminal liquidity loss)"
   }
  ],
  "kind": "experiments",

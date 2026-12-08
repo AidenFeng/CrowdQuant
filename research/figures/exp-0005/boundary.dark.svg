@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1608" viewBox="0 0 1600 1608" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">EXP-0005 · Reservation boundary b(t) by fill probability</title>
+<desc id="d">Buy if all-in ask &lt;= b(t). Primary setup: 15-minute latency and terminal liquidity hazard.. Analytical model · stated assumptions · not market evidence. Source: research/studies/exp0005_consumer_stopping.json.</desc>
+<style>svg{--bg:#0C0C0E;--card:#18181B;--border:#2E2E34;--lane:#131316;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--icon:#D4D4D8;--line:#5B5B63}</style>
+<rect width="1600" height="1608" fill="var(--bg)"/>
+<text x="48.0" y="64.0" font-size="36" font-weight="650" fill="var(--text)" text-anchor="start">EXP-0005 · Reservation boundary b(t) by fill probability</text>
+<text x="48.0" y="103.0" font-size="22" font-weight="400" fill="var(--muted)" text-anchor="start">Buy if all-in ask &lt;= b(t). Primary setup: 15-minute latency and terminal liquidity hazard.</text>
+<rect x="48.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Declining regime</text>
+<text x="76.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100, face $80</text>
+<path d="M76.0 243 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="124.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.2</text>
+<path d="M304.0 243 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="352.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.4</text>
+<path d="M532.0 243 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="580.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.6</text>
+<path d="M76.0 273 h38" stroke="var(--subtle)" stroke-width="4" stroke-dasharray="16 6 3 6"/>
+<text x="124.0" y="280.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.8</text>
+<path d="M304.0 273 h38" stroke="var(--muted)" stroke-width="4"/>
+<text x="352.0" y="280.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 1.0</text>
+<path d="M168.0 664.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<path d="M168.0 598.4 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="605.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<path d="M168.0 532.8 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="539.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">150</text>
+<path d="M168.0 467.2 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="474.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">200</text>
+<path d="M168.0 401.6 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="408.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">250</text>
+<path d="M168.0 336.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="343.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">300</text>
+<text x="168.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<text x="285.2" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">2.5</text>
+<text x="402.4" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">5</text>
+<text x="519.6" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">7.5</text>
+<text x="636.8" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">10</text>
+<text x="754.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">12.5</text>
+<path d="M168.0 336 V664 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="461.0" y="728.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours into the 12-hour window (cutoff at 12)</text>
+<text x="90.0" y="500.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 500.0)">Reservation price b(t), $</text>
+<path d="M168.0 598.4 H754.0" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="748.0" y="590.4" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="end">W</text>
+<path d="M589.9 336 V664" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="597.9" y="358.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">hazard</text>
+<path d="M168.0 637.8 L179.7 637.8 L191.4 639.1 L203.2 639.1 L214.9 639.1 L226.6 640.4 L238.3 640.4 L250.0 640.4 L261.8 639.1 L273.5 639.1 L285.2 639.1 L296.9 639.1 L308.6 639.1 L320.4 637.8 L332.1 637.8 L343.8 639.1 L355.5 639.1 L367.2 639.1 L379.0 639.1 L390.7 637.8 L402.4 637.8 L414.1 639.1 L425.8 639.1 L437.6 636.4 L449.3 635.1 L461.0 635.1 L472.7 632.5 L484.4 629.9 L496.2 628.6 L507.9 624.6 L519.6 620.7 L531.3 614.1 L543.0 606.3 L554.8 595.8 L566.5 582.7 L578.2 580.0 L589.9 576.1 L601.6 570.8 L613.4 563.0 L625.1 552.5 L636.8 539.4 L648.5 521.0 L660.2 494.8 L672.0 462.0 L683.7 425.2 L695.4 389.8 L707.1 364.9" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M168.0 652.2 L179.7 652.2 L191.4 650.9 L203.2 650.9 L214.9 650.9 L226.6 650.9 L238.3 652.2 L250.0 652.2 L261.8 653.5 L273.5 653.5 L285.2 653.5 L296.9 653.5 L308.6 652.2 L320.4 652.2 L332.1 652.2 L343.8 650.9 L355.5 652.2 L367.2 653.5 L379.0 653.5 L390.7 653.5 L402.4 652.2 L414.1 650.9 L425.8 652.2 L437.6 653.5 L449.3 653.5 L461.0 652.2 L472.7 652.2 L484.4 652.2 L496.2 653.5 L507.9 650.9 L519.6 649.6 L531.3 646.9 L543.0 643.0 L554.8 635.1 L566.5 622.0 L578.2 623.3 L589.9 624.6 L601.6 623.3 L613.4 622.0 L625.1 619.4 L636.8 612.8 L648.5 603.6 L660.2 585.3 L672.0 549.9 L683.7 492.1 L695.4 421.3 L707.1 364.9" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M168.0 657.4 L179.7 657.4 L191.4 657.4 L203.2 657.4 L214.9 656.1 L226.6 656.1 L238.3 656.1 L250.0 656.1 L261.8 654.8 L273.5 654.8 L285.2 654.8 L296.9 656.1 L308.6 657.4 L320.4 657.4 L332.1 657.4 L343.8 656.1 L355.5 656.1 L367.2 654.8 L379.0 654.8 L390.7 657.4 L402.4 657.4 L414.1 657.4 L425.8 656.1 L437.6 654.8 L449.3 656.1 L461.0 657.4 L472.7 657.4 L484.4 657.4 L496.2 657.4 L507.9 656.1 L519.6 657.4 L531.3 656.1 L543.0 653.5 L554.8 645.6 L566.5 631.2 L578.2 632.5 L589.9 636.4 L601.6 637.8 L613.4 639.1 L625.1 640.4 L636.8 641.7 L648.5 637.8 L660.2 631.2 L672.0 614.1 L683.7 566.9 L695.4 465.9 L707.1 364.9" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M168.0 658.8 L179.7 658.8 L191.4 658.8 L203.2 658.8 L214.9 658.8 L226.6 658.8 L238.3 657.4 L250.0 657.4 L261.8 657.4 L273.5 657.4 L285.2 656.1 L296.9 656.1 L308.6 657.4 L320.4 658.8 L332.1 658.8 L343.8 658.8 L355.5 657.4 L367.2 657.4 L379.0 656.1 L390.7 657.4 L402.4 658.8 L414.1 658.8 L425.8 658.8 L437.6 658.8 L449.3 658.8 L461.0 657.4 L472.7 660.1 L484.4 660.1 L496.2 658.8 L507.9 660.1 L519.6 658.8 L531.3 660.1 L543.0 657.4 L554.8 652.2 L566.5 633.8 L578.2 636.4 L589.9 639.1 L601.6 643.0 L613.4 645.6 L625.1 646.9 L636.8 649.6 L648.5 650.9 L660.2 652.2 L672.0 646.9 L683.7 628.6 L695.4 538.0 L707.1 364.9" stroke="var(--subtle)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="16 6 3 6"/>
+<path d="M168.0 660.1 L179.7 660.1 L191.4 660.1 L203.2 660.1 L214.9 660.1 L226.6 660.1 L238.3 660.1 L250.0 660.1 L261.8 658.8 L273.5 658.8 L285.2 658.8 L296.9 657.4 L308.6 657.4 L320.4 658.8 L332.1 660.1 L343.8 660.1 L355.5 660.1 L367.2 658.8 L379.0 658.8 L390.7 657.4 L402.4 658.8 L414.1 660.1 L425.8 660.1 L437.6 658.8 L449.3 658.8 L461.0 658.8 L472.7 660.1 L484.4 661.4 L496.2 661.4 L507.9 661.4 L519.6 660.1 L531.3 661.4 L543.0 661.4 L554.8 656.1 L566.5 636.4 L578.2 639.1 L589.9 641.7 L601.6 644.3 L613.4 645.6 L625.1 650.9 L636.8 652.2 L648.5 656.1 L660.2 657.4 L672.0 661.4 L683.7 661.4 L695.4 648.3 L707.1 364.9" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<rect x="812.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Flat regime</text>
+<text x="840.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100, face $80</text>
+<path d="M840.0 243 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="888.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.2</text>
+<path d="M1068.0 243 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="1116.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.4</text>
+<path d="M1296.0 243 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="1344.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.6</text>
+<path d="M840.0 273 h38" stroke="var(--subtle)" stroke-width="4" stroke-dasharray="16 6 3 6"/>
+<text x="888.0" y="280.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.8</text>
+<path d="M1068.0 273 h38" stroke="var(--muted)" stroke-width="4"/>
+<text x="1116.0" y="280.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 1.0</text>
+<path d="M932.0 664.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<path d="M932.0 582.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="589.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<path d="M932.0 500.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="507.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">150</text>
+<path d="M932.0 418.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="425.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">200</text>
+<path d="M932.0 336.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="343.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">250</text>
+<text x="932.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<text x="1049.2" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">2.5</text>
+<text x="1166.4" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">5</text>
+<text x="1283.6" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">7.5</text>
+<text x="1400.8" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">10</text>
+<text x="1518.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">12.5</text>
+<path d="M932.0 336 V664 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="1225.0" y="728.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours into the 12-hour window (cutoff at 12)</text>
+<text x="854.0" y="500.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 500.0)">Reservation price b(t), $</text>
+<path d="M932.0 582.0 H1518.0" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="1512.0" y="574.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="end">W</text>
+<path d="M1353.9 336 V664" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="1361.9" y="358.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">hazard</text>
+<path d="M932.0 600.0 L943.7 598.4 L955.4 596.8 L967.2 596.8 L978.9 596.8 L990.6 596.8 L1002.3 595.1 L1014.0 595.1 L1025.8 593.5 L1037.5 591.8 L1049.2 591.8 L1060.9 590.2 L1072.6 590.2 L1084.4 590.2 L1096.1 590.2 L1107.8 588.6 L1119.5 586.9 L1131.2 585.3 L1143.0 583.6 L1154.7 580.4 L1166.4 578.7 L1178.1 577.1 L1189.8 575.4 L1201.6 572.2 L1213.3 567.2 L1225.0 564.0 L1236.7 562.3 L1248.4 557.4 L1260.2 550.8 L1271.9 547.6 L1283.6 541.0 L1295.3 534.4 L1307.0 526.2 L1318.8 514.8 L1330.5 503.3 L1342.2 500.0 L1353.9 495.1 L1365.6 490.2 L1377.4 483.6 L1389.1 475.4 L1400.8 465.6 L1412.5 452.4 L1424.2 436.0 L1436.0 411.4 L1447.7 383.6 L1459.4 359.0 L1471.1 340.9" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M932.0 605.0 L943.7 605.0 L955.4 605.0 L967.2 605.0 L978.9 605.0 L990.6 605.0 L1002.3 605.0 L1014.0 603.3 L1025.8 603.3 L1037.5 603.3 L1049.2 603.3 L1060.9 603.3 L1072.6 603.3 L1084.4 603.3 L1096.1 603.3 L1107.8 603.3 L1119.5 603.3 L1131.2 601.7 L1143.0 601.7 L1154.7 600.0 L1166.4 600.0 L1178.1 598.4 L1189.8 596.8 L1201.6 596.8 L1213.3 595.1 L1225.0 591.8 L1236.7 590.2 L1248.4 590.2 L1260.2 588.6 L1271.9 583.6 L1283.6 580.4 L1295.3 575.4 L1307.0 568.9 L1318.8 560.7 L1330.5 547.6 L1342.2 545.9 L1353.9 542.6 L1365.6 539.4 L1377.4 537.7 L1389.1 531.2 L1400.8 526.2 L1412.5 514.8 L1424.2 501.6 L1436.0 477.0 L1447.7 436.0 L1459.4 381.9 L1471.1 340.9" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M932.0 609.9 L943.7 608.2 L955.4 608.2 L967.2 608.2 L978.9 608.2 L990.6 608.2 L1002.3 608.2 L1014.0 608.2 L1025.8 608.2 L1037.5 608.2 L1049.2 606.6 L1060.9 606.6 L1072.6 605.0 L1084.4 605.0 L1096.1 605.0 L1107.8 605.0 L1119.5 605.0 L1131.2 603.3 L1143.0 603.3 L1154.7 603.3 L1166.4 603.3 L1178.1 603.3 L1189.8 603.3 L1201.6 603.3 L1213.3 601.7 L1225.0 600.0 L1236.7 600.0 L1248.4 596.8 L1260.2 596.8 L1271.9 593.5 L1283.6 590.2 L1295.3 588.6 L1307.0 583.6 L1318.8 575.4 L1330.5 560.7 L1342.2 560.7 L1353.9 559.0 L1365.6 559.0 L1377.4 557.4 L1389.1 555.8 L1400.8 550.8 L1412.5 547.6 L1424.2 539.4 L1436.0 523.0 L1447.7 490.2 L1459.4 416.4 L1471.1 340.9" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M932.0 611.5 L943.7 611.5 L955.4 609.9 L967.2 609.9 L978.9 609.9 L990.6 609.9 L1002.3 609.9 L1014.0 609.9 L1025.8 608.2 L1037.5 608.2 L1049.2 608.2 L1060.9 608.2 L1072.6 608.2 L1084.4 608.2 L1096.1 608.2 L1107.8 608.2 L1119.5 606.6 L1131.2 606.6 L1143.0 605.0 L1154.7 605.0 L1166.4 605.0 L1178.1 603.3 L1189.8 603.3 L1201.6 603.3 L1213.3 603.3 L1225.0 603.3 L1236.7 603.3 L1248.4 601.7 L1260.2 600.0 L1271.9 598.4 L1283.6 596.8 L1295.3 591.8 L1307.0 590.2 L1318.8 582.0 L1330.5 564.0 L1342.2 564.0 L1353.9 564.0 L1365.6 564.0 L1377.4 564.0 L1389.1 564.0 L1400.8 564.0 L1412.5 562.3 L1424.2 559.0 L1436.0 550.8 L1447.7 532.8 L1459.4 468.8 L1471.1 340.9" stroke="var(--subtle)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="16 6 3 6"/>
+<path d="M932.0 613.2 L943.7 613.2 L955.4 613.2 L967.2 613.2 L978.9 611.5 L990.6 611.5 L1002.3 611.5 L1014.0 609.9 L1025.8 609.9 L1037.5 609.9 L1049.2 609.9 L1060.9 609.9 L1072.6 609.9 L1084.4 608.2 L1096.1 608.2 L1107.8 608.2 L1119.5 608.2 L1131.2 608.2 L1143.0 608.2 L1154.7 606.6 L1166.4 606.6 L1178.1 605.0 L1189.8 605.0 L1201.6 605.0 L1213.3 603.3 L1225.0 603.3 L1236.7 603.3 L1248.4 603.3 L1260.2 603.3 L1271.9 601.7 L1283.6 600.0 L1295.3 596.8 L1307.0 591.8 L1318.8 588.6 L1330.5 567.2 L1342.2 567.2 L1353.9 567.2 L1365.6 567.2 L1377.4 567.2 L1389.1 567.2 L1400.8 567.2 L1412.5 567.2 L1424.2 567.2 L1436.0 567.2 L1447.7 560.7 L1459.4 539.4 L1471.1 340.9" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<rect x="48.0" y="784" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="830.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Rising regime</text>
+<text x="76.0" y="862.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100, face $80</text>
+<path d="M76.0 887 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="124.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.2</text>
+<path d="M304.0 887 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="352.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.4</text>
+<path d="M532.0 887 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="580.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.6</text>
+<path d="M76.0 917 h38" stroke="var(--subtle)" stroke-width="4" stroke-dasharray="16 6 3 6"/>
+<text x="124.0" y="924.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 0.8</text>
+<path d="M304.0 917 h38" stroke="var(--muted)" stroke-width="4"/>
+<text x="352.0" y="924.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q = 1.0</text>
+<path d="M168.0 1308.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1315.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<path d="M168.0 1226.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1233.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<path d="M168.0 1144.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1151.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">150</text>
+<path d="M168.0 1062.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1069.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">200</text>
+<path d="M168.0 980.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="987.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">250</text>
+<text x="168.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<text x="285.2" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">2.5</text>
+<text x="402.4" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">5</text>
+<text x="519.6" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">7.5</text>
+<text x="636.8" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">10</text>
+<text x="754.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">12.5</text>
+<path d="M168.0 980 V1308 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="461.0" y="1372.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours into the 12-hour window (cutoff at 12)</text>
+<text x="90.0" y="1144.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 1144.0)">Reservation price b(t), $</text>
+<path d="M168.0 1226.0 H754.0" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="748.0" y="1218.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="end">W</text>
+<path d="M589.9 980 V1308" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="597.9" y="1002.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="start">hazard</text>
+<path d="M168.0 1227.6 L179.7 1224.4 L191.4 1222.7 L203.2 1221.1 L214.9 1219.4 L226.6 1217.8 L238.3 1216.2 L250.0 1212.9 L261.8 1211.2 L273.5 1208.0 L285.2 1204.7 L296.9 1201.4 L308.6 1198.1 L320.4 1194.8 L332.1 1193.2 L343.8 1189.9 L355.5 1185.0 L367.2 1181.7 L379.0 1178.4 L390.7 1173.5 L402.4 1170.2 L414.1 1165.3 L425.8 1162.0 L437.6 1157.1 L449.3 1152.2 L461.0 1147.3 L472.7 1142.4 L484.4 1139.1 L496.2 1132.5 L507.9 1127.6 L519.6 1121.0 L531.3 1116.1 L543.0 1109.6 L554.8 1101.4 L566.5 1094.8 L578.2 1091.5 L589.9 1088.2 L601.6 1083.3 L613.4 1080.0 L625.1 1075.1 L636.8 1071.8 L648.5 1066.9 L660.2 1060.4 L672.0 1053.8 L683.7 1045.6 L695.4 1039.0 L707.1 1035.8" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M168.0 1240.8 L179.7 1239.1 L191.4 1237.5 L203.2 1235.8 L214.9 1235.8 L226.6 1232.6 L238.3 1230.9 L250.0 1230.9 L261.8 1229.3 L273.5 1227.6 L285.2 1226.0 L296.9 1224.4 L308.6 1222.7 L320.4 1219.4 L332.1 1217.8 L343.8 1214.5 L355.5 1212.9 L367.2 1208.0 L379.0 1206.3 L390.7 1203.0 L402.4 1199.8 L414.1 1196.5 L425.8 1191.6 L437.6 1188.3 L449.3 1185.0 L461.0 1181.7 L472.7 1178.4 L484.4 1173.5 L496.2 1168.6 L507.9 1163.7 L519.6 1157.1 L531.3 1150.6 L543.0 1145.6 L554.8 1135.8 L566.5 1126.0 L578.2 1122.7 L589.9 1117.8 L601.6 1114.5 L613.4 1109.6 L625.1 1104.6 L636.8 1099.7 L648.5 1093.2 L660.2 1085.0 L672.0 1075.1 L683.7 1063.6 L695.4 1047.2 L707.1 1035.8" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M168.0 1244.0 L179.7 1244.0 L191.4 1242.4 L203.2 1242.4 L214.9 1239.1 L226.6 1239.1 L238.3 1237.5 L250.0 1235.8 L261.8 1234.2 L273.5 1232.6 L285.2 1230.9 L296.9 1229.3 L308.6 1226.0 L320.4 1224.4 L332.1 1222.7 L343.8 1219.4 L355.5 1217.8 L367.2 1214.5 L379.0 1212.9 L390.7 1211.2 L402.4 1208.0 L414.1 1206.3 L425.8 1203.0 L437.6 1201.4 L449.3 1198.1 L461.0 1193.2 L472.7 1189.9 L484.4 1186.6 L496.2 1181.7 L507.9 1176.8 L519.6 1171.9 L531.3 1165.3 L543.0 1160.4 L554.8 1152.2 L566.5 1140.7 L578.2 1137.4 L589.9 1132.5 L601.6 1129.2 L613.4 1124.3 L625.1 1121.0 L636.8 1114.5 L648.5 1109.6 L660.2 1101.4 L672.0 1093.2 L683.7 1078.4 L695.4 1058.7 L707.1 1035.8" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M168.0 1247.3 L179.7 1245.7 L191.4 1245.7 L203.2 1244.0 L214.9 1242.4 L226.6 1240.8 L238.3 1240.8 L250.0 1239.1 L261.8 1235.8 L273.5 1234.2 L285.2 1234.2 L296.9 1230.9 L308.6 1229.3 L320.4 1227.6 L332.1 1226.0 L343.8 1222.7 L355.5 1221.1 L367.2 1219.4 L379.0 1217.8 L390.7 1214.5 L402.4 1211.2 L414.1 1208.0 L425.8 1206.3 L437.6 1203.0 L449.3 1199.8 L461.0 1196.5 L472.7 1193.2 L484.4 1189.9 L496.2 1186.6 L507.9 1183.4 L519.6 1180.1 L531.3 1175.2 L543.0 1168.6 L554.8 1158.8 L566.5 1147.3 L578.2 1144.0 L589.9 1140.7 L601.6 1137.4 L613.4 1134.2 L625.1 1130.9 L636.8 1126.0 L648.5 1119.4 L660.2 1114.5 L672.0 1104.6 L683.7 1094.8 L695.4 1073.5 L707.1 1035.8" stroke="var(--subtle)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="16 6 3 6"/>
+<path d="M168.0 1247.3 L179.7 1247.3 L191.4 1245.7 L203.2 1245.7 L214.9 1244.0 L226.6 1244.0 L238.3 1242.4 L250.0 1240.8 L261.8 1239.1 L273.5 1237.5 L285.2 1235.8 L296.9 1234.2 L308.6 1232.6 L320.4 1230.9 L332.1 1229.3 L343.8 1226.0 L355.5 1224.4 L367.2 1221.1 L379.0 1219.4 L390.7 1217.8 L402.4 1212.9 L414.1 1211.2 L425.8 1208.0 L437.6 1206.3 L449.3 1203.0 L461.0 1199.8 L472.7 1194.8 L484.4 1191.6 L496.2 1188.3 L507.9 1186.6 L519.6 1181.7 L531.3 1178.4 L543.0 1173.5 L554.8 1165.3 L566.5 1152.2 L578.2 1148.9 L589.9 1145.6 L601.6 1140.7 L613.4 1137.4 L625.1 1134.2 L636.8 1130.9 L648.5 1126.0 L660.2 1121.0 L672.0 1116.1 L683.7 1106.3 L695.4 1089.9 L707.1 1035.8" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<rect x="812.0" y="784" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="830.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Frictions one at a time</text>
+<text x="840.0" y="862.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Flat regime, q = 0.6, L = $100</text>
+<path d="M840.0 887 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="888.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">primary</text>
+<path d="M1068.0 887 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="1116.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">q only</text>
+<path d="M1296.0 887 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="1344.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">latency only</text>
+<path d="M840.0 917 h38" stroke="var(--subtle)" stroke-width="4" stroke-dasharray="16 6 3 6"/>
+<text x="888.0" y="924.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">hazard only</text>
+<path d="M932.0 1308.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1315.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<path d="M932.0 1226.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1233.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<path d="M932.0 1144.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1151.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">150</text>
+<path d="M932.0 1062.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1069.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">200</text>
+<path d="M932.0 980.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="987.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">250</text>
+<text x="932.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<text x="1049.2" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">2.5</text>
+<text x="1166.4" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">5</text>
+<text x="1283.6" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">7.5</text>
+<text x="1400.8" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">10</text>
+<text x="1518.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">12.5</text>
+<path d="M932.0 980 V1308 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="1225.0" y="1372.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours into the 12-hour window (cutoff at 12)</text>
+<text x="854.0" y="1144.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 1144.0)">Reservation price b(t), $</text>
+<path d="M932.0 1226.0 H1518.0" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="1512.0" y="1218.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="end">W</text>
+<path d="M932.0 1253.9 L943.7 1252.2 L955.4 1252.2 L967.2 1252.2 L978.9 1252.2 L990.6 1252.2 L1002.3 1252.2 L1014.0 1252.2 L1025.8 1252.2 L1037.5 1252.2 L1049.2 1250.6 L1060.9 1250.6 L1072.6 1249.0 L1084.4 1249.0 L1096.1 1249.0 L1107.8 1249.0 L1119.5 1249.0 L1131.2 1247.3 L1143.0 1247.3 L1154.7 1247.3 L1166.4 1247.3 L1178.1 1247.3 L1189.8 1247.3 L1201.6 1247.3 L1213.3 1245.7 L1225.0 1244.0 L1236.7 1244.0 L1248.4 1240.8 L1260.2 1240.8 L1271.9 1237.5 L1283.6 1234.2 L1295.3 1232.6 L1307.0 1227.6 L1318.8 1219.4 L1330.5 1204.7 L1342.2 1204.7 L1353.9 1203.0 L1365.6 1203.0 L1377.4 1201.4 L1389.1 1199.8 L1400.8 1194.8 L1412.5 1191.6 L1424.2 1183.4 L1436.0 1167.0 L1447.7 1134.2 L1459.4 1060.4 L1471.1 984.9" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<path d="M932.0 1262.1 L943.7 1262.1 L955.4 1262.1 L967.2 1262.1 L978.9 1262.1 L990.6 1262.1 L1002.3 1262.1 L1014.0 1262.1 L1025.8 1262.1 L1037.5 1260.4 L1049.2 1260.4 L1060.9 1260.4 L1072.6 1260.4 L1084.4 1260.4 L1096.1 1260.4 L1107.8 1260.4 L1119.5 1258.8 L1131.2 1258.8 L1143.0 1258.8 L1154.7 1258.8 L1166.4 1258.8 L1178.1 1258.8 L1189.8 1258.8 L1201.6 1257.2 L1213.3 1257.2 L1225.0 1257.2 L1236.7 1257.2 L1248.4 1255.5 L1260.2 1255.5 L1271.9 1255.5 L1283.6 1255.5 L1295.3 1253.9 L1307.0 1253.9 L1318.8 1253.9 L1330.5 1252.2 L1342.2 1252.2 L1353.9 1250.6 L1365.6 1250.6 L1377.4 1247.3 L1389.1 1247.3 L1400.8 1245.7 L1412.5 1240.8 L1424.2 1234.2 L1436.0 1217.8 L1447.7 1181.7 L1459.4 1119.4 L1471.1 1062.0" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<path d="M932.0 1253.9 L943.7 1253.9 L955.4 1253.9 L967.2 1253.9 L978.9 1253.9 L990.6 1253.9 L1002.3 1253.9 L1014.0 1253.9 L1025.8 1252.2 L1037.5 1252.2 L1049.2 1252.2 L1060.9 1252.2 L1072.6 1252.2 L1084.4 1252.2 L1096.1 1252.2 L1107.8 1252.2 L1119.5 1252.2 L1131.2 1250.6 L1143.0 1250.6 L1154.7 1249.0 L1166.4 1249.0 L1178.1 1249.0 L1189.8 1249.0 L1201.6 1249.0 L1213.3 1247.3 L1225.0 1247.3 L1236.7 1247.3 L1248.4 1247.3 L1260.2 1247.3 L1271.9 1247.3 L1283.6 1247.3 L1295.3 1245.7 L1307.0 1244.0 L1318.8 1244.0 L1330.5 1240.8 L1342.2 1240.8 L1353.9 1237.5 L1365.6 1234.2 L1377.4 1234.2 L1389.1 1227.6 L1400.8 1221.1 L1412.5 1214.5 L1424.2 1203.0 L1436.0 1185.0 L1447.7 1150.6 L1459.4 1065.3 L1471.1 984.9" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M932.0 1262.1 L943.7 1260.4 L955.4 1260.4 L967.2 1260.4 L978.9 1260.4 L990.6 1260.4 L1002.3 1260.4 L1014.0 1260.4 L1025.8 1258.8 L1037.5 1258.8 L1049.2 1258.8 L1060.9 1258.8 L1072.6 1258.8 L1084.4 1258.8 L1096.1 1258.8 L1107.8 1257.2 L1119.5 1257.2 L1131.2 1257.2 L1143.0 1257.2 L1154.7 1255.5 L1166.4 1255.5 L1178.1 1255.5 L1189.8 1255.5 L1201.6 1253.9 L1213.3 1253.9 L1225.0 1253.9 L1236.7 1252.2 L1248.4 1252.2 L1260.2 1250.6 L1271.9 1250.6 L1283.6 1247.3 L1295.3 1247.3 L1307.0 1245.7 L1318.8 1240.8 L1330.5 1234.2 L1342.2 1219.4 L1353.9 1219.4 L1365.6 1219.4 L1377.4 1219.4 L1389.1 1217.8 L1400.8 1217.8 L1412.5 1214.5 L1424.2 1211.2 L1436.0 1198.1 L1447.7 1168.6 L1459.4 1116.1 L1471.1 1062.0" stroke="var(--subtle)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="16 6 3 6"/>
+<text x="48.0" y="1462.0" font-size="21" font-weight="400" fill="var(--muted)" text-anchor="start">Dynamic-programming solution of the stated model; not a forecast of any market.</text>
+<text x="48.0" y="1496.0" font-size="21" font-weight="400" fill="var(--muted)" text-anchor="start">Lower fill probability raises the boundary: waiting is worth less when fills are uncertain.</text>
+<text x="48.0" y="1534.0" font-size="20" font-weight="400" fill="var(--subtle)" text-anchor="start">Source: research/studies/exp0005_consumer_stopping.json</text>
+<text x="48.0" y="1566.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Analytical model · stated assumptions · not market evidence</text>
+</svg>
