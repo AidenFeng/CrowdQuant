@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Immutable validation after the follow-up review of PR #38. A candidate test that rewrote a later check's input was reproduced first (`test_followup_*`, fails with writable inputs).
+  - **Read-only inputs.** Validation now runs on runner-made, read-only checkouts with a fresh writable scratch directory per check (Seatbelt profile).
+  - **Three groups, reported separately.** Trusted controls run from the reviewed revision (`dev_controls`, `ops/run_trusted.py`); the reviewed tests run against the candidate's code (`dev_regression`, overridable only by a signed `allow_regression_changes`); candidate-authored checks run last (`dev_candidate_checks`). `dev_validation` was removed.
+  - **Bound to the bytes.** All trees are re-hashed after validation. A `crowdquant.validation/1` report binds the results to the candidate tree hash; its SHA-256 is recorded in the audit, the state reports, the commit trailers and the draft PR, and publication requires the published tree to equal it.
+  - **Credentials and egress.** Model credential delivery through a runner-side proxy with egress only to the proxy port is designed (`docs/claude_executor.md` section 5); the proxy-port profile is implemented and tested, the proxy is not.
+  - **macOS tests.** `tests/test_isolation_macos.py` covers read-only trees, denied secrets and listings, sqlite under denied ancestors, no network and proxy-only egress. A new `macos-latest` CI job runs the isolation and end-to-end tests with `CROWDQUANT_REQUIRE_SEATBELT=1`, so it fails rather than skips.
+
+  The Claude Code executor remains disabled.
 - Development loop hardened after the independent review of PR #38. All three High findings were reproduced by tests before fixing:
   - **Isolation.** Sessions, export and validation run only in an enforced macOS sandbox (no runner home, state, repository, trust files, Keychain or `/Volumes`; no network for validation), proven by a canary self-test before every task, or the task fails closed. They run in standalone workspaces that share no Git metadata with the runner's clone.
   - **Per-commit inspection.** Session commits arrive as a bundle imported with fsck. Every commit is inspected, with cumulative limits and a per-file-version limit. Only a runner-built commit of the validated tree is pushed.
