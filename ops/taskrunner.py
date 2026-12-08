@@ -36,6 +36,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import socket
 import sqlite3
 import subprocess
@@ -45,6 +46,7 @@ import tomllib
 from crowdquant import signing
 from crowdquant.chain import append_chained, read_chained
 from crowdquant.evidence import record_hash
+from . import devloop
 from .github import RUNNER_MARK, GitHubError
 
 POLICY_VERSION = 'crowdquant.runner.policy/2'
@@ -104,6 +106,7 @@ class Executor:
     note: str = ''
     artifacts: tuple = ()                       # names of 'path' params whose files are returned via the issue
     development: bool = False                   # commits are validated and published by the runner (ops/devloop.py)
+    network: bool = False                       # development sessions only: network inside the sandbox (model API)
 
 
 @dataclass(frozen=True)
@@ -144,7 +147,8 @@ class Config:
                              ('{python}', '-m', 'crowdquant.holdout', 'check'),
                              ('{python}', 'docs/assets/diagrams/build.py', '--check'),
                              ('{python}', '-m', 'ops', 'status', '--check'))
-    dev_validation_timeout_seconds: int = 1800
+    dev_max_blob_bytes: int = 1_000_000
+    dev_isolation: str = 'seatbelt'             # enforced OS sandbox for untrusted code; 'none' refuses development
     repo_dir: Path = Path('.')
 
 
@@ -154,7 +158,7 @@ def load_config(path, worker_id=None, state_dir=None):
     for name, e in raw.pop('executors', {}).items():
         execs[name] = Executor(name, tuple(e['argv']), dict(e.get('params', {})), e.get('enabled', True),
                                e.get('worktree', True), e.get('note', ''), tuple(e.get('artifacts', ())),
-                               bool(e.get('development', False)))
+                               bool(e.get('development', False)), bool(e.get('network', False)))
         bad = [a for a in execs[name].artifacts if execs[name].params.get(a) != 'path']
         if bad:
             raise TaskError(f'executor {name}: artifacts {bad} must name path parameters')
@@ -168,6 +172,8 @@ def load_config(path, worker_id=None, state_dir=None):
         raw['dev_forbidden_paths'] = tuple(raw['dev_forbidden_paths'])
     if 'dev_validation' in raw:
         raw['dev_validation'] = tuple(tuple(a) for a in raw['dev_validation'])
+    if raw.get('dev_isolation', 'seatbelt') not in ('seatbelt', 'none'):
+        raise TaskError("dev_isolation must be 'seatbelt' or 'none' (development executors then refuse to run)")
     if not raw['runner_actors']:
         raise TaskError('runner_actors is required: claim notes from any other login are ignored (public repo)')
     if 'base_ref' in raw:
@@ -210,7 +216,8 @@ def spec_sha256(spec):
 
 def executor_sha256(ex):
     return record_hash({'name': ex.name, 'argv': list(ex.argv), 'params': ex.params, 'enabled': ex.enabled,
-                        'worktree': ex.worktree, 'artifacts': list(ex.artifacts), 'development': ex.development})
+                        'worktree': ex.worktree, 'artifacts': list(ex.artifacts), 'development': ex.development,
+                        'network': ex.network})
 
 
 def policy_sha256(c):
@@ -223,7 +230,7 @@ def policy_sha256(c):
                         'dev_base_branch': c.dev_base_branch, 'dev_forbidden_paths': list(c.dev_forbidden_paths),
                         'dev_max_changed_files': c.dev_max_changed_files, 'dev_max_diff_lines': c.dev_max_diff_lines,
                         'dev_validation': [list(a) for a in c.dev_validation],
-                        'dev_validation_timeout_seconds': c.dev_validation_timeout_seconds})
+                        'dev_max_blob_bytes': c.dev_max_blob_bytes, 'dev_isolation': c.dev_isolation})
 
 
 def authorization_payload(config, issue, spec):
@@ -757,25 +764,42 @@ class Runner:
         timeout = budget.get('timeout_seconds', self.c.max_timeout_seconds)
         log_path = self.c.state_dir / 'logs' / f'task-{issue}-attempt-{attempt}.log'
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        sandbox = self._isolation(issue) if ex.development else None
+        ws_root = self.c.state_dir / 'workspaces' / f'task-{issue}'
         try:
-            cwd = self._worktree(issue, spec) if ex.worktree else self.c.repo_dir
-        except (TaskError, subprocess.SubprocessError, OSError) as exc:
-            self.audit('revision_rejected', issue=issue, reason=str(exc))
-            self._claim_note(issue, claim_id, release=True, text=f'Not run: revision check failed ({exc}).')
-            lock.release()
-            self.move(issue, 'running', attempts=attempt)
-            self.move(issue, 'failed', last_error=f'revision_rejected: {exc}', lease_owner=None, lease_expires=None)
-            return 'revision_rejected'
+            if ex.development:
+                # Untrusted work happens in a standalone repository, never in a worktree of the runner's clone.
+                self._verify_commit(spec['commit'])
+                if ws_root.exists():
+                    shutil.rmtree(ws_root)
+                cwd = devloop.prepare_workspace(self.c.repo_dir, spec['commit'], ws_root / 'session')
+            else:
+                cwd = self._worktree(issue, spec) if ex.worktree else self.c.repo_dir
+        except (TaskError, devloop.DevError, subprocess.SubprocessError, OSError) as exc:
+            return self._reject(issue, claim_id, lock, attempt, 'revision_rejected', exc, 'revision check failed')
+        if ex.development:
+            problems = devloop.self_test(sandbox, ws_root / 'selftest', self.c.state_dir / 'selftest')
+            if problems:
+                return self._reject(issue, claim_id, lock, attempt, 'isolation_failed', '; '.join(problems),
+                                    'the sandbox for untrusted code could not be demonstrated')
         started = self.clock()
         self.db.execute('INSERT OR REPLACE INTO runs (issue, attempt, worker, started_at) VALUES (?,?,?,?)',
                         (issue, attempt, self.c.worker_id, iso(started)))
         self.move(issue, 'running', attempts=attempt)
-        self.audit('start', issue=issue, attempt=attempt, argv=argv, cwd=str(cwd), timeout_seconds=timeout)
-        outcome, code = self._run(issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires,
-                                  spec.get('commit'), development=ex.development)
+        self.audit('start', issue=issue, attempt=attempt, argv=argv, cwd=str(cwd), timeout_seconds=timeout,
+                   isolation=sandbox.mode if sandbox else None)
         report = ''
-        if outcome == 'succeeded' and ex.development:
-            outcome, report = self._develop(issue, attempt, spec, cwd, log_path)
+        with open(log_path, 'wb') as log:
+            sup = _Supervision(self, issue, claim_id, lease_expires, lock, budget, timeout, log)
+            env = self._task_env(issue, cwd, spec.get('commit'), ex.development, ws_root)
+            run_argv = sandbox.wrap(argv, ws_root, network=ex.network, name='session') if ex.development else argv
+            outcome, code = sup.step(run_argv, cwd, env)
+            if outcome == 'succeeded' and ex.development:
+                outcome, report = self._develop(issue, attempt, spec, ws_root, sup, sandbox, log)
+            if outcome not in ('succeeded', 'cancelled'):
+                log.write(f'\n[runner] outcome={outcome} exit={code}\n'.encode())
+        cpu, rss = sup.cpu_used(), self._children_usage()[1]
+        self._usage_delta = (cpu, rss)
         if outcome == 'succeeded' and ex.artifacts:
             try:
                 self._return_artifacts(issue, attempt, ex, spec.get('params', {}), cwd)
@@ -785,7 +809,6 @@ class Runner:
                     f.write(f'\n[runner] artifact error: {exc}\n'.encode())
                 outcome = 'artifact_error'
         data = log_path.read_bytes()
-        cpu, rss = self._usage_delta
         self.db.execute('UPDATE runs SET ended_at=?, exit_code=?, outcome=?, wall_seconds=?, cpu_seconds=?, '
                         'max_rss_kb=?, log_path=?, log_sha256=? WHERE issue=? AND attempt=?',
                         (iso(self.clock()), code, outcome, (self.clock() - started).total_seconds(), cpu, rss,
@@ -796,52 +819,112 @@ class Runner:
             f'Attempt {attempt} on `{self.c.worker_id}`: **{outcome}** (exit {code}, CPU {cpu:.1f} s).\n\n{report}'
             f'```text\n{tail}\n```'))
         lock.release()
-        if outcome == 'lease_lost':
-            self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
-            self._retry_or_fail(issue, attempt, outcome)
-        elif outcome == 'cancelled':
+        if outcome == 'cancelled':
             self.move(issue, 'cancelled', lease_owner=None, lease_expires=None, last_error='revoked')
         elif outcome == 'succeeded':
             self.move(issue, 'done', lease_owner=None, lease_expires=None, last_error=None)
-        elif outcome != 'lease_lost':
+        else:
             self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
             self._retry_or_fail(issue, attempt, outcome)
         return outcome
 
-    def _develop(self, issue, attempt, spec, cwd, log_path):
-        """Validate a development session's commits and publish them as a draft PR. Returns (outcome, report)."""
-        from . import devloop
+    def _reject(self, issue, claim_id, lock, attempt, outcome, reason, text):
+        """Fail an attempt before anything ran (fail closed, no retry)."""
+        self.audit(outcome, issue=issue, reason=str(reason))
+        self._claim_note(issue, claim_id, release=True, text=f'Not run: {text} ({reason}).')
+        lock.release()
+        self.move(issue, 'running', attempts=attempt)
+        self.move(issue, 'failed', last_error=f'{outcome}: {reason}', lease_owner=None, lease_expires=None)
+        return outcome
+
+    def _isolation(self, issue):
+        """Sandbox for untrusted code: the runner's home, state, repository and trust files are out of reach."""
+        denied = {Path.home(), self.c.state_dir, self.c.repo_dir, Path(self.c.allowed_signers).parent,
+                  Path('/Volumes')}
+        denied = tuple(sorted({str(Path(d).expanduser().resolve()) for d in denied}))
+        prefixes = {sys.prefix, sys.base_prefix, sys.exec_prefix, os.path.dirname(os.path.realpath(sys.executable))}
+        readable = tuple(sorted(p for p in {str(Path(x).resolve()) for x in prefixes}
+                                if any(p == d or p.startswith(d + os.sep) for d in denied)))
+        return devloop.Isolation(self.c.dev_isolation, self.c.state_dir / 'profiles' / f'task-{issue}', denied,
+                                 readable)
+
+    def _develop(self, issue, attempt, spec, ws_root, sup, sandbox, log):
+        """Export, inspect, validate and publish a development session. Returns (outcome, report).
+
+        Every untrusted step runs through ``sup`` inside the sandbox; inspection and publication run in the
+        runner's own repository. Nothing is pushed unless the lease and authorization are re-confirmed.
+        """
+        base, py = spec['commit'], sys.executable
+        stop = ('timeout', 'cancelled', 'lease_lost', 'output_limit', 'resource_limit')
+
+        def reject(problems, kind='Scope check failed'):
+            self.audit('dev_rejected', issue=issue, attempt=attempt, problems=problems)
+            return 'validation_failed', f'Not published. {kind}:\n' + ''.join(f'- {p}\n' for p in problems[:20]) + '\n'
+
+        session = ws_root / 'session'
+        export = ws_root / 'export'
+        export.mkdir(parents=True, exist_ok=True)
+        log.write(b'\n[runner] export\n')
+        outcome, code = sup.step(sandbox.wrap([py, '-I', '-c', devloop.EXPORT, base, str(export / 'session.bundle')],
+                                          ws_root, name='export'), session,
+                                 self._task_env(issue, session, base, True, ws_root))
+        if outcome in stop:
+            return outcome, f'Not published: {outcome} during export.\n\n'
+        if code in devloop.EXPORT_ERRORS:
+            return reject([devloop.EXPORT_ERRORS[code]], 'History check failed')
         try:
-            ch = devloop.inspect(cwd, spec['commit'])
+            head = devloop.import_bundle(self.c.repo_dir, export / 'session.bundle',
+                                         f'refs/crowdquant/task-{issue}-{attempt}')
+            ch = devloop.inspect(self.c.repo_dir, base, head)
         except devloop.DevError as exc:
-            self.audit('dev_rejected', issue=issue, attempt=attempt, reason=str(exc))
-            return 'validation_failed', f'Not published: {exc}\n\n'
+            return reject([str(exc)], 'History check failed')
         problems = devloop.check_scope(ch, spec.get('paths', []), self.c)
         if problems:
-            self.audit('dev_rejected', issue=issue, attempt=attempt, problems=problems, **ch.summary())
-            return 'validation_failed', 'Not published. Scope check failed:\n' + ''.join(
-                f'- {p}\n' for p in problems[:20]) + '\n'
-        commands = [tuple(sys.executable if a == '{python}' else a for a in argv) for argv in self.c.dev_validation]
-        with open(log_path, 'ab') as log:
-            checks = devloop.run_validation(cwd, commands, self._task_env(issue, cwd, spec['commit'], True),
-                                            self.c.dev_validation_timeout_seconds, log)
-        failed = [c for c in checks if c[1] != 0]
+            return reject(problems)
+        # Validate a clean checkout of exactly the inspected tree, made by the runner from its own repository.
+        try:
+            vws = devloop.prepare_workspace(self.c.repo_dir, head, ws_root / 'validate')
+        except devloop.DevError as exc:
+            return reject([str(exc)], 'Validation setup failed')
+        env = self._task_env(issue, vws, base, True, ws_root)
+        checks = []
+        for k, argv in enumerate(self.c.dev_validation):
+            argv = [py if a == '{python}' else a for a in argv]
+            log.write(f"\n[runner] validation: {' '.join(argv)}\n".encode())
+            outcome, code = sup.step(sandbox.wrap(argv, ws_root, name=f'validate-{k}'), vws, env)
+            if outcome in stop:
+                self.audit('dev_stopped', issue=issue, attempt=attempt, outcome=outcome, step=' '.join(argv))
+                return outcome, f'Not published: {outcome} during validation (`{" ".join(argv)}`).\n\n'
+            checks.append((' '.join(argv), code))
         self.audit('dev_validated', issue=issue, attempt=attempt, checks=[list(c) for c in checks], **ch.summary())
+        failed = [c for c in checks if c[1] != 0]
         if failed:
             return 'validation_failed', 'Not published. Validation failed:\n' + ''.join(
                 f'- `{c}`: {r}\n' for c, r in failed) + '\n'
         branch = f'agent/task-{issue}-{attempt}'
         try:
-            pushed = devloop.push_branch(self.c.repo_dir, ch.head, branch)
+            tree = devloop.squash(self.c.repo_dir, base, head, '')[1]
+            published, _ = devloop.squash(self.c.repo_dir, base, head,
+                                          devloop.commit_message(issue, attempt, ch, tree))
+        except devloop.DevError as exc:
+            return 'publish_failed', f'Validated but not published: {exc}\n\n'
+        # Last check before anything leaves the machine: still authorized, still our lease, within budget.
+        outcome = sup.confirm()
+        if outcome:
+            self.audit('dev_not_published', issue=issue, attempt=attempt, reason=outcome)
+            return outcome, f'Validated but not published: {outcome} at the pre-publication check.\n\n'
+        try:
+            pushed = devloop.push_branch(self.c.repo_dir, published, branch)
             pr = self.gh.find_pull(branch) or self.gh.create_draft_pull(
                 self.c.dev_base_branch, branch, f'Agent task #{issue}: {self.task(issue)["title"]}'[:120],
-                devloop.pull_body(issue, spec, ch, checks, self.c.worker_id))
+                devloop.pull_body(issue, spec, ch, checks, self.c.worker_id, published, tree))
         except (devloop.DevError, GitHubError) as exc:
             self.audit('dev_publish_failed', issue=issue, attempt=attempt, reason=str(exc))
             return 'publish_failed', f'Validated but not published: {exc}\n\n'
-        self.audit('dev_published', issue=issue, attempt=attempt, branch=branch, head=ch.head, push=pushed,
-                   pull=pr.get('url'))
-        return 'succeeded', f'Draft pull request: {pr.get("url")} (branch `{branch}`, head `{ch.head[:12]}`).\n\n'
+        self.audit('dev_published', issue=issue, attempt=attempt, branch=branch, session_head=head,
+                   published=published, tree=tree, push=pushed, pull=pr.get('url'))
+        return 'succeeded', (f'Draft pull request: {pr.get("url")} (branch `{branch}`, commit `{published[:12]}` '
+                             f'built from the validated tree).\n\n')
 
     def _return_artifacts(self, issue, attempt, ex, params, cwd):
         """Copy declared result files out of the worktree and post them, hash-bound, on the issue.
@@ -884,16 +967,19 @@ class Runner:
             raise TaskError(f'git {args[0]} failed: {proc.stderr.strip()[:300]}')
         return proc
 
-    def _worktree(self, issue, spec):
-        """Check out exactly the authorized commit in a fresh worktree, or raise (fail closed)."""
-        commit = spec['commit']
-        path = self.c.state_dir / 'worktrees' / f'task-{issue}'
+    def _verify_commit(self, commit):
         self._git('fetch', '--quiet', 'origin', check=False)
         if self._git('cat-file', '-e', f'{commit}^{{commit}}', check=False).returncode:
             raise TaskError(f'commit {commit} is not available locally after fetch')
         if self.c.require_reviewed_commit and \
                 self._git('merge-base', '--is-ancestor', commit, self.c.reviewed_ref, check=False).returncode:
             raise TaskError(f'commit {commit} is not contained in {self.c.reviewed_ref}')
+
+    def _worktree(self, issue, spec):
+        """Check out exactly the authorized commit in a fresh worktree, or raise (fail closed)."""
+        commit = spec['commit']
+        path = self.c.state_dir / 'worktrees' / f'task-{issue}'
+        self._verify_commit(commit)
         if path.exists():
             self._git('worktree', 'remove', '--force', str(path), check=False)
         self._git('worktree', 'add', '--detach', str(path), commit)
@@ -903,12 +989,12 @@ class Runner:
             raise TaskError(f'checkout mismatch: HEAD {head}, expected {commit}' + (' (dirty)' if dirty else ''))
         return path
 
-    def _limits(self, budget):
+    def _limits(self, cpu, memory_mb):
         if os.name != 'posix':
             return None
         import resource
-        cpu = budget.get('cpu_seconds', self.c.max_cpu_seconds)
-        mem = budget.get('memory_mb', self.c.max_memory_mb) * 1024 * 1024
+        cpu = max(1, int(cpu + 0.999))
+        mem = memory_mb * 1024 * 1024
 
         def apply():
             os.setsid() if hasattr(os, 'setsid') else None
@@ -920,7 +1006,7 @@ class Runner:
                     pass                                     # not enforced on every platform (macOS); documented
         return apply
 
-    def _task_env(self, issue, cwd, commit, development=False):
+    def _task_env(self, issue, cwd, commit, development=False, ws_root=None):
         env = {k: v for k, v in os.environ.items() if k in ENV_ALLOWLIST}
         env['CROWDQUANT_TASK'] = str(issue)
         # Imports must come from the pinned checkout, not from the runner's own installation.
@@ -928,90 +1014,17 @@ class Runner:
         if commit:
             env['CROWDQUANT_COMMIT'] = commit
         if development:
-            # Keep the runner's own Git and GitHub credentials out of reach of the session and of validation:
-            # an empty home (no ~/.ssh, ~/.config/gh, ~/.gitconfig), no global or system Git configuration
-            # (no credential helper), no prompts. The dedicated OS user remains the real boundary.
-            home = self.c.state_dir / 'homes' / f'task-{issue}'
+            # Defence in depth; the enforced boundary is the sandbox (devloop.Isolation). No Git or GitHub
+            # configuration, credential helper, prompts or tokens; home and temporary files inside the workspace.
+            home, tmp = ws_root / 'home', ws_root / 'tmp'
             home.mkdir(parents=True, exist_ok=True)
-            env.update({'HOME': str(home), 'USERPROFILE': str(home), 'GIT_CONFIG_GLOBAL': os.devnull,
-                        'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0', 'GIT_ASKPASS': '',
-                        'SSH_ASKPASS': '', 'GIT_AUTHOR_NAME': 'CrowdQuant agent',
-                        'GIT_AUTHOR_EMAIL': 'agent@example.invalid', 'GIT_COMMITTER_NAME': 'CrowdQuant agent',
-                        'GIT_COMMITTER_EMAIL': 'agent@example.invalid'})
+            tmp.mkdir(parents=True, exist_ok=True)
+            env.update({'HOME': str(home), 'USERPROFILE': str(home), 'TMPDIR': str(tmp), 'TEMP': str(tmp),
+                        'TMP': str(tmp), 'GIT_CONFIG_GLOBAL': os.devnull, 'GIT_CONFIG_NOSYSTEM': '1',
+                        'GIT_TERMINAL_PROMPT': '0', 'GIT_ASKPASS': '', 'SSH_ASKPASS': '',
+                        'GIT_AUTHOR_NAME': 'CrowdQuant agent', 'GIT_AUTHOR_EMAIL': 'agent@example.invalid',
+                        'GIT_COMMITTER_NAME': 'CrowdQuant agent', 'GIT_COMMITTER_EMAIL': 'agent@example.invalid'})
         return env
-
-    def _run(self, issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires, commit,
-             development=False):
-        before = self._children_usage()
-        env = self._task_env(issue, cwd, commit, development)
-        renew_every = self.c.lease_minutes * 60 / 3
-        fence_margin = renew_every / 2
-        remote_expiry = lease_expires
-        outcome, code = 'failed', None
-        with open(log_path, 'wb') as log:
-            proc = subprocess.Popen(argv, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                    env=env, preexec_fn=self._limits(budget))
-            self.db.execute('UPDATE tasks SET pid=? WHERE issue=?', (proc.pid, issue))
-            deadline = time.monotonic() + timeout
-            last_beat = last_renew = time.monotonic()
-            while True:
-                try:
-                    code = proc.wait(timeout=min(1.0, self.c.heartbeat_seconds))
-                    break
-                except subprocess.TimeoutExpired:
-                    pass
-                t = time.monotonic()
-                if t > deadline:
-                    self._kill(proc)
-                    outcome, code = 'timeout', proc.wait()
-                    break
-                if log.tell() > self.c.max_output_bytes:
-                    self._kill(proc)
-                    outcome, code = 'output_limit', proc.wait()
-                    break
-                if t - last_beat >= self.c.heartbeat_seconds:
-                    lock.heartbeat()
-                    self.process_lock.heartbeat()
-                    self.db.execute('UPDATE tasks SET lease_expires=? WHERE issue=?',
-                                    (iso(self.clock() + timedelta(minutes=self.c.lease_minutes)), issue))
-                    last_beat = t
-                if t - last_renew >= renew_every:
-                    last_renew = t
-                    try:
-                        comments = self.gh.comments(issue)
-                        if self.revoked(comments):
-                            self._kill(proc)
-                            outcome, code = 'cancelled', proc.wait()
-                            break
-                        rival = [c for c in self.active_claims(comments)
-                                 if c['owner'] != self.owner and c['claim_id'] != claim_id]
-                        if rival:
-                            self._kill(proc)
-                            outcome, code = 'lease_lost', proc.wait()
-                            self.audit('fenced', issue=issue, reason='another active claim appeared')
-                            break
-                        note = self._claim_note(issue, claim_id, renew=True)
-                        remote_expiry = parse_iso(note['lease_expires'])
-                        self.audit('lease_renewed', issue=issue, lease_expires=note['lease_expires'])
-                    except GitHubError as exc:
-                        # The renewal may or may not have landed; only a confirmed expiry is relied on.
-                        self.audit('lease_renewal_failed', issue=issue, reason=str(exc))
-                # Fencing: stop before the last renewal we know of could expire for other workers.
-                if self.clock() >= remote_expiry - timedelta(seconds=fence_margin):
-                    self._kill(proc)
-                    outcome, code = 'lease_lost', proc.wait()
-                    self.audit('fenced', issue=issue, reason='remote lease could not be renewed in time')
-                    break
-        if outcome == 'failed' and code == 0:
-            outcome = 'succeeded'
-        if os.name == 'posix' and code is not None and code < 0 and outcome == 'failed':
-            outcome = 'resource_limit' if -code in (24, 9) else 'failed'      # SIGXCPU or SIGKILL
-        after = self._children_usage()
-        self._usage_delta = (max(0.0, after[0] - before[0]), after[1])
-        if outcome not in ('succeeded', 'cancelled'):
-            with open(log_path, 'ab') as log:
-                log.write(f'\n[runner] outcome={outcome} exit={code}\n'.encode())
-        return outcome, code
 
     @staticmethod
     def _children_usage():
@@ -1021,6 +1034,14 @@ class Runner:
         u = resource.getrusage(resource.RUSAGE_CHILDREN)
         rss = u.ru_maxrss // 1024 if sys.platform == 'darwin' else u.ru_maxrss      # bytes on macOS, KiB on Linux
         return (u.ru_utime + u.ru_stime, rss)
+
+    @staticmethod
+    def _kill_group(pid):
+        if os.name == 'posix':
+            try:
+                os.killpg(pid, 9)
+            except (ProcessLookupError, PermissionError, OSError):
+                pass
 
     @staticmethod
     def _kill(proc):
@@ -1058,6 +1079,120 @@ class Runner:
         rows = self.db.execute('SELECT issue, title, state, attempts, auth_sha256, last_error, updated_at '
                                'FROM tasks ORDER BY issue').fetchall()
         return [dict(r) for r in rows]
+
+
+class _Supervision:
+    """One bounded supervisor for every process of an attempt (independent review of PR #38, finding 2).
+
+    The session, the export step and each validation command share:
+    - one wall-clock deadline;
+    - one aggregate CPU budget (each process gets the remainder as its rlimit, and the total is checked
+      after each process);
+    - one output limit over the attempt's log;
+    - lease heartbeats, lease renewal, revocation and rival-claim checks, and fencing.
+
+    ``confirm()`` repeats the GitHub checks synchronously before publication and treats any failure to confirm
+    as a lost lease.
+    """
+
+    def __init__(self, runner, issue, claim_id, lease_expires, lock, budget, timeout, log):
+        self.r, self.c, self.issue, self.claim_id, self.lock, self.log = runner, runner.c, issue, claim_id, lock, log
+        self.deadline = time.monotonic() + timeout
+        self.cpu_budget = budget.get('cpu_seconds', self.c.max_cpu_seconds)
+        self.memory_mb = budget.get('memory_mb', self.c.max_memory_mb)
+        self.cpu0 = runner._children_usage()[0]
+        self.remote_expiry = lease_expires
+        self.renew_every = self.c.lease_minutes * 60 / 3
+        self.fence_margin = self.renew_every / 2
+        self.last_beat = self.last_renew = time.monotonic()
+
+    def cpu_used(self):
+        return max(0.0, self.r._children_usage()[0] - self.cpu0)
+
+    def _github(self, strict):
+        try:
+            comments = self.r.gh.comments(self.issue)
+            if self.r.revoked(comments):
+                return 'cancelled'
+            rival = [c for c in self.r.active_claims(comments)
+                     if c['owner'] != self.r.owner and c['claim_id'] != self.claim_id]
+            if rival:
+                self.r.audit('fenced', issue=self.issue, reason='another active claim appeared')
+                return 'lease_lost'
+            note = self.r._claim_note(self.issue, self.claim_id, renew=True)
+            self.remote_expiry = parse_iso(note['lease_expires'])
+            self.r.audit('lease_renewed', issue=self.issue, lease_expires=note['lease_expires'])
+        except GitHubError as exc:
+            # The renewal may or may not have landed; only a confirmed expiry is relied on.
+            self.r.audit('lease_renewal_failed', issue=self.issue, reason=str(exc))
+            if strict:
+                self.r.audit('fenced', issue=self.issue, reason=f'could not confirm the lease: {exc}')
+                return 'lease_lost'
+        return None
+
+    def _fenced(self):
+        if self.r.clock() >= self.remote_expiry - timedelta(seconds=self.fence_margin):
+            self.r.audit('fenced', issue=self.issue, reason='remote lease could not be renewed in time')
+            return 'lease_lost'
+        return None
+
+    def tick(self):
+        """Periodic checks while a process runs. Returns a stop outcome or None."""
+        t = time.monotonic()
+        if t > self.deadline:
+            return 'timeout'
+        if self.log.tell() > self.c.max_output_bytes:
+            return 'output_limit'
+        if self.cpu_used() > self.cpu_budget:
+            return 'resource_limit'
+        if t - self.last_beat >= self.c.heartbeat_seconds:
+            self.lock.heartbeat()
+            self.r.process_lock.heartbeat()
+            self.r.db.execute('UPDATE tasks SET lease_expires=? WHERE issue=?',
+                              (iso(self.r.clock() + timedelta(minutes=self.c.lease_minutes)), self.issue))
+            self.last_beat = t
+        if t - self.last_renew >= self.renew_every:
+            self.last_renew = t
+            stop = self._github(strict=False)
+            if stop:
+                return stop
+        return self._fenced()
+
+    def confirm(self):
+        """Synchronous pre-publication check: within budget, authorized, lease confirmed with margin."""
+        stop = self.tick() or self._github(strict=True)
+        if stop:
+            return stop
+        self.last_renew = time.monotonic()
+        return self._fenced()
+
+    def step(self, argv, cwd, env):
+        """Run one process under the shared budget. Returns (outcome, exit code)."""
+        stop = self.tick()
+        if stop:
+            return stop, None
+        remaining = self.cpu_budget - self.cpu_used()
+        self.log.flush()
+        proc = subprocess.Popen(argv, cwd=cwd, stdout=self.log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                env=env, preexec_fn=self.r._limits(remaining, self.memory_mb))
+        self.r.db.execute('UPDATE tasks SET pid=? WHERE issue=?', (proc.pid, self.issue))
+        while True:
+            try:
+                code = proc.wait(timeout=min(1.0, self.c.heartbeat_seconds))
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            stop = self.tick()
+            if stop:
+                self.r._kill(proc)            # the whole process group: sandbox-exec, the command, its children
+                return stop, proc.wait()
+        self.r._kill_group(proc.pid)          # stray children that outlived a finished command
+        if os.name == 'posix' and code < 0 and -code in (24, 9):
+            return 'resource_limit', code     # SIGXCPU or SIGKILL
+        if self.cpu_used() > self.cpu_budget:
+            return 'resource_limit', code
+        return ('succeeded' if code == 0 else 'failed'), code
+
 
 
 def verify_audit(path):

@@ -471,11 +471,11 @@ def devinfra():
          ('status', 'chart', 'Status files', 'Project, roadmap, experiments and task lifecycle JSON.', 'implemented', None)],
         [('state', 'history', 'Task state machine', 'SQLite tasks and runs; retries with backoff; crash recovery.', 'implemented', None),
          ('locks', 'lock', 'Locks and leases', 'O_EXCL locks; fenced if a lease renewal is not confirmed.', 'implemented', None),
-         ('execs', 'filter', 'Executor allowlist', 'Typed argv, pinned checkout; agent commits validated for scope and size.', 'implemented', None),
+         ('execs', 'filter', 'Executor allowlist', 'Typed argv; agent work sandboxed and every commit inspected.', 'implemented', None),
          ('audit', 'layers', 'Audit log', 'Hash-chained JSONL of every transition and run.', 'implemented', None)],
         [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu. Benchmark baseline recorded.', 'implemented', None),
          ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; capability gpu. Results return hash-bound via the issue.', 'proposed', None),
-         ('cc_exec', 'ban', 'Claude Code executor', 'Bounded design: sandboxed, no push or network. Off until approved.', 'disabled', None),
+         ('cc_exec', 'ban', 'Claude Code executor', 'Enforced sandbox, self-tested; runner-built draft PRs. Off until approved.', 'disabled', None),
          ('nas', 'ban', 'NAS or shared storage', 'Not used, discovered or mounted. No shared database or broker.', 'disabled', None)],
     ]
     body = [header('Development infrastructure', f'Task authorization, claiming and execution · as of {AS_OF}')]
