@@ -319,6 +319,8 @@ class SignerChangeTests(unittest.TestCase):
             self.assertEqual(integrity.check_signer_change('HEAD'), [])
             Path('models.jsonl').write_text('{}\n')                       # untracked files count too
             self.assertTrue(integrity.check_signer_change('HEAD'))
+            Path('config/allowed_signers').write_text('# none\n# a reworded comment grants nothing\n')
+            self.assertEqual(integrity.check_signer_change('HEAD'), [])   # comment-only edits may travel with code
 
     def test_trusted_signers_come_from_the_base_revision(self):
         with TemporaryDirectory() as tmp:

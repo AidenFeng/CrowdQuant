@@ -127,9 +127,17 @@ def check_signer_change(since):
     names = {n for n in changed.decode().splitlines() if n}
     untracked = _git(['ls-files', '--others', '--exclude-standard'])
     names |= {n for n in (untracked or b'').decode().splitlines() if n}
-    if SIGNERS in names and len(names) > 1:
-        return [f'{SIGNERS} changed together with {len(names) - 1} other file(s); change it in a PR of its own']
+    if SIGNERS in names and len(names) > 1 and _signer_entries(_git_show(since, SIGNERS)) != _signer_entries(
+            Path(SIGNERS).read_bytes() if Path(SIGNERS).exists() else None):
+        return [f'{SIGNERS} entries changed together with {len(names) - 1} other file(s); change them in a PR of '
+                'their own']
     return []
+
+
+def _signer_entries(data):
+    """Key lines of an allowed_signers file (comments and blank lines cannot grant anything)."""
+    lines = (data or b'').decode(errors='replace').splitlines()
+    return sorted(' '.join(l.split()) for l in lines if l.strip() and not l.lstrip().startswith('#'))
 
 
 def verify_signed_lines(models_path, allowed_signers):

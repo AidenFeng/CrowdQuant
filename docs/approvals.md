@@ -56,4 +56,4 @@ A pull request that changes `config/allowed_signers` must change nothing else, s
 
 **Retiring a key.** Do not delete it: add `valid-before="YYYYMMDD"` to its line, so the approvals it made while valid still verify. Removing a key invalidates its past approvals and fails CI.
 
-**Limitation.** All of this depends on `main` itself being protected. Until branch protection requires pull requests and this check (see `docs/security/public_readiness.md`), an account with push access can change `main` directly.
+**Limitation.** All of this depends on `main` itself being protected. Until branch protection requires pull requests and this check (proposed in PR #35, `docs/security/public_readiness.md`), an account with push access can change `main` directly.
