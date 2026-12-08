@@ -117,6 +117,8 @@ Connectors into proposed or disabled components are dashed. Every diagram that m
 | award | Champion |
 | archive | Retired |
 | calendar | Schedule (reserved) |
+| cpu | Compute worker |
+| pull | Pull request |
 
 ## 7. Connectors
 
@@ -130,6 +132,7 @@ Orthogonal routes with 10 px rounded corners, 1.5 px stroke, open chevron arrowh
 | `data-pipeline` | Observe, validate, append, panel, replay, record; evidence classes | Ingestion, validation, storage or evidence rules change |
 | `research-workflow` | Hypothesis to registered experiment to recorded outcome | Experiment protocol or registry rules change |
 | `model-lifecycle` | Model states, promotion gate, ineligible evidence | Model registry, gate or promotion rules change |
+| `dev-infrastructure` | People and planners, GitHub, task runner, compute workers | Runner, authorization, worker or coordination rules change |
 
 ## 9. Workflow and Definition of Done
 

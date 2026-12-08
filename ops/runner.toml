@@ -1,0 +1,52 @@
+# CrowdQuant task runner configuration (Mac mini). See docs/autonomy.md.
+# Copy to ops/runner.local.toml (git-ignored) to change worker-specific values.
+repo = "AidenFeng/CrowdQuant"
+state_dir = "~/.crowdquant/runner"          # outside the repository; never on a NAS or network share
+reviewed_ref = "origin/main"                # a task's pinned commit must be contained in this ref
+require_reviewed_commit = true
+max_clock_skew_seconds = 300
+multi_worker = false                        # single-worker until multi-worker leasing has been exercised
+authorization = "signed"                    # SSH-signed /authorize comments; see docs/autonomy.md
+authorized_actors = ["AidenFeng"]           # GitHub logins whose /authorize or /revoke comments are read
+runner_actors = ["AidenFeng"]               # logins the runners post as; claim notes from anyone else are ignored
+task_authors = ["AidenFeng"]                # issue authors whose task specs are read (the repository is public)
+allowed_signers = "~/.crowdquant/trust/allowed_signers"   # outside the repository, which agents edit
+max_concurrent = 1
+lease_minutes = 30
+heartbeat_seconds = 30
+max_attempts = 3
+retry_backoff_minutes = 10
+max_timeout_seconds = 3600
+max_cpu_seconds = 3600
+max_memory_mb = 4096
+max_output_bytes = 1000000
+max_runs_per_day = 20
+max_cpu_hours_per_day = 4.0
+
+[worker]
+id = "mac-mini"
+capabilities = ["cpu"]
+
+[executors.unittest]
+argv = ["{python}", "-m", "unittest", "discover", "-s", "tests"]
+params = {}
+
+[executors.integrity]
+argv = ["{python}", "-m", "crowdquant.integrity", "check"]
+params = {}
+
+[executors.evaluate]
+argv = ["{python}", "-m", "crowdquant", "evaluate", "--input", "{input}", "--holdout-events", "{holdout_events}"]
+params = { input = "path", holdout_events = "int" }
+
+[executors.compare_simulation]
+argv = ["{python}", "research/validation/compare_simulation.py", "--trials", "{trials}"]
+params = { trials = "int" }
+
+[executors.claude_code]
+# Disabled. Enabling it lets an authorized issue start a Claude Code session on a fresh worktree branch.
+# It may push a branch and open a pull request; it can never merge. Requires a separate human decision.
+enabled = false
+argv = ["claude", "-p", "{prompt}", "--max-turns", "{max_turns}", "--permission-mode", "acceptEdits"]
+params = { prompt = "str", max_turns = "int" }
+note = "Disabled by default"

@@ -1,0 +1,94 @@
+{
+ "authorization": {
+  "checkout_verified": true,
+  "command": "/authorize sha256:<authorization digest> (issue comment by an authorized actor)",
+  "digest_covers": [
+   "repo",
+   "issue",
+   "spec_sha256",
+   "commit (full SHA)",
+   "executor_sha256",
+   "policy_sha256"
+  ],
+  "multi_worker_default": false,
+  "remote_lease": "renewed every lease/3 while running; killed before the last confirmed lease minus lease/6; others treat leases as active for max_clock_skew_seconds longer",
+  "revocation": "/revoke (stops a running task at the next check)",
+  "runner_never_authorizes": true,
+  "signed_mode": "comment also carries \"principal: <name>\" and an SSH signature over the authorization payload, namespace crowdquant-approval",
+  "spec_edit_voids_authorization": true
+ },
+ "kind": "task_lifecycle",
+ "labels": {
+  "claimed": "agent:claimed",
+  "done": "agent:done",
+  "failed": "agent:failed",
+  "needs_authorization": "agent:needs-authorization",
+  "running": "agent:running",
+  "task": "agent:task"
+ },
+ "schema": "crowdquant.status/1",
+ "spec_format": "Fenced ```task JSON block: executor, params, requires, paths, budget, commit",
+ "states": [
+  "discovered",
+  "invalid",
+  "needs_authorization",
+  "authorized",
+  "claimed",
+  "running",
+  "retry_wait",
+  "done",
+  "failed",
+  "interrupted",
+  "cancelled"
+ ],
+ "transitions": {
+  "authorized": [
+   "cancelled",
+   "claimed",
+   "invalid",
+   "needs_authorization"
+  ],
+  "cancelled": [],
+  "claimed": [
+   "authorized",
+   "cancelled",
+   "interrupted",
+   "running"
+  ],
+  "discovered": [
+   "authorized",
+   "invalid",
+   "needs_authorization"
+  ],
+  "done": [],
+  "failed": [],
+  "interrupted": [
+   "failed",
+   "retry_wait"
+  ],
+  "invalid": [
+   "authorized",
+   "invalid",
+   "needs_authorization"
+  ],
+  "needs_authorization": [
+   "authorized",
+   "cancelled",
+   "invalid"
+  ],
+  "retry_wait": [
+   "authorized",
+   "cancelled",
+   "claimed",
+   "invalid",
+   "needs_authorization"
+  ],
+  "running": [
+   "cancelled",
+   "done",
+   "failed",
+   "interrupted",
+   "retry_wait"
+  ]
+ }
+}

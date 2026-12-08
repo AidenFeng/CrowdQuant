@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">CrowdQuant development infrastructure</title>
+<desc id="d">Four lanes: people and planners, GitHub, the Mac mini task runner, and compute workers. The Windows GPU worker and approver key are proposed; the Claude Code executor and any NAS are disabled.</desc>
+<style>svg{--bg:#FAFAFA;--lane:#F4F4F5;--lane-border:#E4E4E7;--card:#FFFFFF;--border:#E4E4E7;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--tile:#F4F4F5;--icon:#3F3F46;--line:#A1A1AA;--implemented:#2F855A;--proposed:#B7791F;--disabled:#B4534F;--chip:#F4F4F5;--card-muted:#FCFCFC}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}}</style>
+<rect width="1600" height="800" fill="var(--bg)"/>
+<text x="48" y="56" font-size="22" font-weight="650" fill="var(--text)" text-anchor="start">Development infrastructure</text>
+<text x="48" y="80" font-size="13" font-weight="400" fill="var(--muted)" text-anchor="start">Task authorization, claiming and execution · as of 2026-12-07</text>
+<rect x="48" y="112" width="355" height="604" rx="16" fill="var(--lane)" stroke="var(--lane-border)"/>
+<text x="66" y="140" font-size="11" font-weight="600" fill="var(--subtle)" text-anchor="start" letter-spacing="0.08em">PEOPLE AND PLANNERS</text>
+<text x="66" y="158" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Decide, specify, review</text>
+<rect x="431" y="112" width="355" height="604" rx="16" fill="var(--lane)" stroke="var(--lane-border)"/>
+<text x="449" y="140" font-size="11" font-weight="600" fill="var(--subtle)" text-anchor="start" letter-spacing="0.08em">GITHUB</text>
+<text x="449" y="158" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">The only coordination channel</text>
+<rect x="814" y="112" width="355" height="604" rx="16" fill="var(--lane)" stroke="var(--lane-border)"/>
+<text x="832" y="140" font-size="11" font-weight="600" fill="var(--subtle)" text-anchor="start" letter-spacing="0.08em">MAC MINI TASK RUNNER</text>
+<text x="832" y="158" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">ops/taskrunner.py, local state</text>
+<rect x="1197" y="112" width="355" height="604" rx="16" fill="var(--lane)" stroke="var(--lane-border)"/>
+<text x="1215" y="140" font-size="11" font-weight="600" fill="var(--subtle)" text-anchor="start" letter-spacing="0.08em">COMPUTE WORKERS</text>
+<text x="1215" y="158" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Claim by capability</text>
+<g data-id="human">
+<rect x="56" y="176" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="70" y="190" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(76 196) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="m16 11 2 2 4-4"/></g>
+<text x="114" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Researcher</text>
+<circle cx="117.5" cy="214.5" r="3" fill="var(--implemented)"/>
+<text x="125" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Human only</text>
+<text x="70" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Authorizes task specs, signs approvals and merges</text>
+<text x="70" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">pull requests.</text>
+</g>
+<g data-id="chatgpt">
+<rect x="56" y="310" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="70" y="324" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(76 330) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g>
+<text x="114" y="338" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">ChatGPT planner</text>
+<circle cx="117.5" cy="348.5" r="3" fill="var(--implemented)"/>
+<text x="125" y="352" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Via GitHub</text>
+<text x="70" y="378" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Reads status JSON; drafts issues and task specs.</text>
+<text x="70" y="394" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Cannot authorize.</text>
+</g>
+<g data-id="claude">
+<rect x="56" y="444" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="70" y="458" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(76 464) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></g>
+<text x="114" y="472" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Claude Code sessions</text>
+<circle cx="117.5" cy="482.5" r="3" fill="var(--implemented)"/>
+<text x="125" y="486" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Via GitHub</text>
+<text x="70" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Implements focused pull requests on branches. Never</text>
+<text x="70" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">merges.</text>
+</g>
+<g data-id="keys">
+<rect x="56" y="578" width="339" height="118" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="70" y="592" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(76 598) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></g>
+<text x="114" y="606" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">Approver SSH key</text>
+<circle cx="117.5" cy="616.5" r="3" fill="var(--proposed)"/>
+<text x="125" y="620" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
+<text x="70" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Touch- or passphrase-protected; no agent can use</text>
+<text x="70" y="662" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">it. Not set up yet.</text>
+</g>
+<g data-id="issues">
+<rect x="439" y="176" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="453" y="190" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(459 196) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></g>
+<text x="497" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Issues as task queue</text>
+<circle cx="500.5" cy="214.5" r="3" fill="var(--implemented)"/>
+<text x="508" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="453" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Task spec pins a full commit SHA; /authorize covers</text>
+<text x="453" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">spec, executor, policy.</text>
+</g>
+<g data-id="claims">
+<rect x="439" y="310" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="453" y="324" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(459 330) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
+<text x="497" y="338" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Claim comments</text>
+<circle cx="500.5" cy="348.5" r="3" fill="var(--implemented)"/>
+<text x="508" y="352" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="453" y="378" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Renewed lease with skew margin; earliest active</text>
+<text x="453" y="394" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">claim wins.</text>
+</g>
+<g data-id="prs">
+<rect x="439" y="444" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="453" y="458" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(459 464) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M6 8v8"/><path d="M18 16V9.5a3 3 0 0 0-3-3h-4"/><path d="m13.5 4-2.5 2.5 2.5 2.5"/></g>
+<text x="497" y="472" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Pull requests and CI</text>
+<circle cx="500.5" cy="482.5" r="3" fill="var(--implemented)"/>
+<text x="508" y="486" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="453" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">One focused change each; tests, integrity and</text>
+<text x="453" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">status checks.</text>
+</g>
+<g data-id="status">
+<rect x="439" y="578" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="453" y="592" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(459 598) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16"/><path d="M8 16v-4"/><path d="M12 16V8"/><path d="M16 16v-6"/></g>
+<text x="497" y="606" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Status files</text>
+<circle cx="500.5" cy="616.5" r="3" fill="var(--implemented)"/>
+<text x="508" y="620" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="453" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Project, roadmap, experiments and task lifecycle</text>
+<text x="453" y="662" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">JSON.</text>
+</g>
+<g data-id="state">
+<rect x="822" y="176" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="836" y="190" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(842 196) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/><path d="M12 8v4l2.5 2"/></g>
+<text x="880" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Task state machine</text>
+<circle cx="883.5" cy="214.5" r="3" fill="var(--implemented)"/>
+<text x="891" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="836" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">SQLite tasks and runs; retries with backoff; crash</text>
+<text x="836" y="260" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">recovery.</text>
+</g>
+<g data-id="locks">
+<rect x="822" y="310" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="836" y="324" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(842 330) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></g>
+<text x="880" y="338" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Locks and leases</text>
+<circle cx="883.5" cy="348.5" r="3" fill="var(--implemented)"/>
+<text x="891" y="352" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="836" y="378" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">O_EXCL locks; fenced if a lease renewal is not</text>
+<text x="836" y="394" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">confirmed.</text>
+</g>
+<g data-id="execs">
+<rect x="822" y="444" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="836" y="458" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(842 464) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></g>
+<text x="880" y="472" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Executor allowlist</text>
+<circle cx="883.5" cy="482.5" r="3" fill="var(--implemented)"/>
+<text x="891" y="486" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="836" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Typed argv, no shell; verified checkout of the</text>
+<text x="836" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">pinned commit.</text>
+</g>
+<g data-id="audit">
+<rect x="822" y="578" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="836" y="592" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(842 598) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></g>
+<text x="880" y="606" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Audit log</text>
+<circle cx="883.5" cy="616.5" r="3" fill="var(--implemented)"/>
+<text x="891" y="620" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="836" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Hash-chained JSONL of every transition and run.</text>
+</g>
+<g data-id="mac">
+<rect x="1205" y="176" width="339" height="118" rx="12" fill="var(--card)" stroke="var(--border)" stroke-width="1"/>
+<rect x="1219" y="190" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1225 196) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6"/><path d="M15 2.5V6"/><path d="M9 18v3.5"/><path d="M15 18v3.5"/><path d="M2.5 9H6"/><path d="M2.5 15H6"/><path d="M18 9h3.5"/><path d="M18 15h3.5"/></g>
+<text x="1263" y="204" font-size="13.5" font-weight="600" fill="var(--text)" text-anchor="start">Mac mini CPU worker</text>
+<circle cx="1266.5" cy="214.5" r="3" fill="var(--implemented)"/>
+<text x="1274" y="218" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<text x="1219" y="244" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Default worker with capability cpu.</text>
+</g>
+<g data-id="win">
+<rect x="1205" y="310" width="339" height="118" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="1219" y="324" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1225 330) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6"/><path d="M15 2.5V6"/><path d="M9 18v3.5"/><path d="M15 18v3.5"/><path d="M2.5 9H6"/><path d="M2.5 15H6"/><path d="M18 9h3.5"/><path d="M18 15h3.5"/></g>
+<text x="1263" y="338" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">Windows RTX 5090 worker</text>
+<circle cx="1266.5" cy="348.5" r="3" fill="var(--proposed)"/>
+<text x="1274" y="352" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
+<text x="1219" y="378" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Optional; same runner with capability gpu. Not yet</text>
+<text x="1219" y="394" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">run there.</text>
+</g>
+<g data-id="cc_exec">
+<rect x="1205" y="444" width="339" height="118" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="1219" y="458" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1225 464) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g>
+<text x="1263" y="472" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">Claude Code executor</text>
+<circle cx="1266.5" cy="482.5" r="3" fill="var(--disabled)"/>
+<text x="1274" y="486" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Disabled by policy</text>
+<text x="1219" y="512" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Off by default; would push branches only, never</text>
+<text x="1219" y="528" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">merge.</text>
+</g>
+<g data-id="nas">
+<rect x="1205" y="578" width="339" height="118" rx="12" fill="var(--card-muted)" stroke="var(--border)" stroke-width="1" stroke-dasharray="5 4"/>
+<rect x="1219" y="592" width="32" height="32" rx="8" fill="var(--tile)"/>
+<g transform="translate(1225 598) scale(0.833333)" fill="none" stroke="var(--icon)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></g>
+<text x="1263" y="606" font-size="13.5" font-weight="600" fill="var(--muted)" text-anchor="start">NAS or shared storage</text>
+<circle cx="1266.5" cy="616.5" r="3" fill="var(--disabled)"/>
+<text x="1274" y="620" font-size="11" font-weight="500" fill="var(--muted)" text-anchor="start">Disabled by policy</text>
+<text x="1219" y="646" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">Not used, discovered or mounted. No shared database</text>
+<text x="1219" y="662" font-size="12" font-weight="400" fill="var(--muted)" text-anchor="start">or broker.</text>
+</g>
+<path d="M403 149 L431 149" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M424 144.5 L431 149 L424 153.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M786 149 L814 149" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M807 144.5 L814 149 L807 153.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1169 149 L1197 149" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M1190 144.5 L1197 149 L1190 153.5" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="48" y="755" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)"/>
+<circle cx="59" cy="762" r="3" fill="var(--implemented)"/>
+<text x="78" y="766" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Implemented</text>
+<rect x="169" y="755" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
+<circle cx="180" cy="762" r="3" fill="var(--proposed)"/>
+<text x="199" y="766" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Proposed</text>
+<rect x="269" y="755" width="22" height="14" rx="4" fill="var(--card)" stroke="var(--border)" stroke-dasharray="4 3"/>
+<circle cx="280" cy="762" r="3" fill="var(--disabled)"/>
+<text x="299" y="766" font-size="12" font-weight="500" fill="var(--muted)" text-anchor="start">Disabled by policy</text>
+<text x="1552" y="766" font-size="12" font-weight="400" fill="var(--subtle)" text-anchor="end">Nothing runs without a human /authorize of the exact authorization digest</text>
+</svg>

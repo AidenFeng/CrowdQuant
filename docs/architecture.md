@@ -50,6 +50,10 @@ Mixing classes in one store, adapter output, external lookup, panel or replay ra
 | `costs.py` | `FeeRecord` evidence, point-in-time `CostModel` (no defaults), labeled `CostScenario` |
 | `adapters/` | `MarketDataAdapter` interface, `DataPermission`, four adapters |
 | `chain.py` | Hash-chained append-only JSON Lines used by registries, the store and the journal |
+| `evaluation.py` | Point-in-time forecasting evaluation V1 (V0 `research.py` frozen for EXP-0001) |
+| `stats.py` | Cluster bootstrap-t for champion-challenger comparisons |
+| `artifacts.py`, `signing.py`, `integrity.py` | Hash-bound evaluation artifacts, SSH-signed approvals, registry heads and append-only checks |
+| `ops/` (outside the package) | Task runner and status generator; the only code that uses the network (`gh`). See `docs/autonomy.md` |
 | `store.py` | Append-only snapshot store and manifest |
 | `fieldobs.py` | Field observation schema, journal and CLI |
 | `features.py` | Feature registry and point-in-time panel |
