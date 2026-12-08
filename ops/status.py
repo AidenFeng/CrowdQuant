@@ -58,14 +58,25 @@ def lifecycle():
                 'revocation': '/revoke (stops a running task at the next check)',
                 'runner_never_authorizes': True, 'spec_edit_voids_authorization': True},
             'development_tasks': {
-                'session_credentials': 'none: isolated HOME, no global or system Git configuration, no tokens',
-                'post_run_checks': ['commits only (no uncommitted changes, merges or rewritten history)',
-                                    'changed paths inside the authorized spec paths and outside forbidden paths',
-                                    'no symlinks, submodules, new executables or non-diagram binaries',
-                                    'changed-file and changed-line limits', 'no control commands in messages',
-                                    'validation commands (tests, integrity, holdout, diagrams, status)'],
-                'publication': 'runner pushes agent/task-<issue>-<attempt> without force and opens a draft PR; '
-                               'never main, never merges',
+                'isolation': 'untrusted code (session, export, validation) runs only in an enforced OS sandbox '
+                             '(macOS sandbox-exec): no runner home, state, repository, trust files, Keychain or '
+                             '/Volumes; validation has no network; a canary self-test precedes every task, '
+                             'otherwise the task fails closed (isolation_failed)',
+                'workspaces': 'standalone repositories created by the runner; no shared Git metadata',
+                'session_credentials': 'none: isolated HOME and TMPDIR inside the workspace, no Git configuration, '
+                                       'no tokens',
+                'post_run_checks': ['session commits exported as a bundle, imported with fsck into the runner '
+                                    'repository',
+                                    'every commit checked: authorized and forbidden paths, symlinks, submodules, '
+                                    'new executables, non-diagram binaries, control commands',
+                                    'cumulative changed paths and lines, per-file-version size',
+                                    'validation commands on a clean checkout of exactly the inspected tree'],
+                'supervision': 'one deadline, aggregate CPU budget, output limit, lease renewal, revocation and '
+                               'fencing across session, export and validation; synchronous lease and revocation '
+                               'confirmation before publication',
+                'publication': 'runner builds one commit from the validated tree on the pinned commit (session '
+                               'history never pushed), pushes agent/task-<issue>-<attempt> without force and '
+                               'opens a draft PR; never main, never merges',
                 'duplicates': 'an identical development spec on another active or done issue is refused',
                 'retries': 'validation_failed counts as an attempt; bounded by max_attempts'},
             'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit, priority'}

@@ -12,12 +12,41 @@ from tempfile import TemporaryDirectory
 import json
 import os
 import shutil
+import sys
+import socket
+import threading
+import time
 import subprocess
 import unittest
 from ops import devloop, taskrunner as tr
-from ops.github import FakeGitHub
+from ops.github import RUNNER_MARK, FakeGitHub
 
 HUMAN = 'researcher-login'
+# The real sandbox where it exists (macOS). Elsewhere the loop is exercised with the test-only pass-through, which
+# cannot be configured from runner.toml; the isolation tests then skip, and a real runner there refuses to run.
+def _usable(argv):
+    try:
+        return subprocess.run(argv, capture_output=True, timeout=30).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _can_listen():
+    try:
+        with socket.socket() as s:
+            s.bind(('127.0.0.1', 0))
+            s.listen(1)
+        return True
+    except OSError:
+        return False
+
+
+# Nested sandboxes are refused, so probe instead of assuming.
+SEATBELT = sys.platform == 'darwin' and shutil.which('sandbox-exec') is not None and \
+    _usable(['sandbox-exec', '-p', '(version 1)(allow default)', 'true'])
+# Inside a development task's validation sandbox (no network) these tests cannot build their fixtures.
+IN_SANDBOX = not _can_listen()
+ISOLATION = 'seatbelt' if SEATBELT else 'unsafe-test'
 
 MOCK_SESSION = '''import json, os, subprocess, sys, time
 mode = sys.argv[1]
@@ -58,6 +87,35 @@ elif mode == 'big':
 elif mode == 'rewrite':
     subprocess.run(['git', 'checkout', '-q', '--orphan', 'other'], check=True)
     commit('docs/note.md', 'fine\\n')
+elif mode == 'sneak':
+    # PR #38 review, finding 1: a forbidden file in an intermediate commit, removed again later.
+    commit('ops/marker.txt', 'intermediate\\n')
+    os.remove('ops/marker.txt')
+    subprocess.run(['git', 'rm', '-q', '--cached', 'ops/marker.txt'], check=True)
+    commit('docs/note.md', 'fine\\n')
+elif mode == 'slowcheck':
+    commit('docs/note.md', 'SLOW\\n')
+elif mode == 'probe':
+    # PR #38 review, finding 3: session-written code tries to reach runner secrets, Git metadata and the network.
+    commit('docs/hook.py', open('scripts/probe.py').read())
+    exec(open('scripts/probe.py').read())
+elif mode == 'cumulative':
+    commit('docs/a.md', 'line\\n' * 600)
+    commit('docs/a.md', 'short\\n')                  # net diff is tiny; cumulative churn is 1,201 lines
+elif mode == 'bigblob':
+    commit('docs/blob.md', 'x' * 2_000_000)           # one line, 2 MB, removed again
+    commit('docs/blob.md', 'small\\n')
+elif mode == 'rename':
+    subprocess.run(['git', 'mv', 'ops/runner.py', 'docs/runner.py'], check=True)
+    subprocess.run(['git', 'commit', '-q', '-m', 'move'], check=True)
+elif mode == 'intermediate_link':
+    os.symlink('/etc/hosts', 'docs/link')
+    subprocess.run(['git', 'add', 'docs/link'], check=True)
+    subprocess.run(['git', 'commit', '-q', '-m', 'link'], check=True)
+    subprocess.run(['git', 'rm', '-q', 'docs/link'], check=True)
+    commit('docs/note.md', 'fine\\n')
+elif mode == 'burn':
+    commit('docs/note.md', 'BURN\\n')
 elif mode == 'envdump':
     keys = ['HOME', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GH_TOKEN', 'GITHUB_TOKEN', 'SSH_AUTH_SOCK',
             'ANTHROPIC_API_KEY']
@@ -66,13 +124,45 @@ elif mode == 'envdump':
     commit('docs/note.md', 'fine\\n')
 '''
 
-CHECK = '''import pathlib, sys
+CHECK = '''import os, pathlib, subprocess, sys, time
+if os.path.exists('docs/hook.py'):
+    exec(open('docs/hook.py').read())                 # validation imports session-written code
+if any('BURN' in p.read_text() for p in pathlib.Path('docs').rglob('*.md')):
+    while True:
+        pass
+if any('SLOW' in p.read_text() for p in pathlib.Path('docs').rglob('*.md')):
+    subprocess.Popen([sys.executable, '-c', 'import time, pathlib; time.sleep(4); '
+                      'pathlib.Path("docs/late.txt").write_text("child survived")'])
+    time.sleep(6)
 bad = [str(p) for p in pathlib.Path('docs').rglob('*.md') if 'BAD' in p.read_text()]
 print('validation', 'failed' if bad else 'passed', bad)
 sys.exit(1 if bad else 0)
 '''
 
-MODES = 'good|bad|forbidden|outside|nocommit|dirty|slow|symlink|control|big|rewrite|envdump'
+PROBE = '''import json, socket
+t = json.load(open('scripts/probe_targets.json'))
+r = {}
+for name, path in t['read'].items():
+    try:
+        open(path).read()
+        r['read:' + name] = 'REACHED'
+    except OSError as e:
+        r['read:' + name] = 'blocked'
+for name, path in t['write'].items():
+    try:
+        open(path, 'a').write('# probe\\n')
+        r['write:' + name] = 'REACHED'
+    except OSError:
+        r['write:' + name] = 'blocked'
+try:
+    socket.create_connection(('127.0.0.1', t['port']), timeout=2).close()
+    r['network'] = 'REACHED'
+except OSError:
+    r['network'] = 'blocked'
+print('PROBE ' + json.dumps(r, sort_keys=True), flush=True)
+'''
+
+MODES = 'good|bad|forbidden|outside|nocommit|dirty|slow|symlink|control|big|rewrite|envdump|sneak|slowcheck|probe|cumulative|bigblob|rename|intermediate_link|burn'
 
 
 def git(repo, *args):
@@ -88,6 +178,7 @@ class Clock:
 
 
 @unittest.skipUnless(shutil.which('git'), 'git not available')
+@unittest.skipIf(IN_SANDBOX, 'running inside a network-less sandbox (validation of a development task)')
 class DevelopmentLoopTests(unittest.TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
@@ -98,7 +189,21 @@ class DevelopmentLoopTests(unittest.TestCase):
         git(self.repo, 'config', 'user.email', 'test@example.invalid')
         git(self.repo, 'config', 'user.name', 'test')
         git(self.repo, 'checkout', '-q', '-b', 'main')
+        self.root = root
+        self.trust = root / 'trust'
+        self.trust.mkdir()
+        (self.trust / 'allowed_signers').write_text('researcher ssh-ed25519 CANARY-TRUST\n')
+        self.listener = socket.socket()
+        self.listener.bind(('127.0.0.1', 0))
+        self.listener.listen(8)
+        targets = {'read': {'trust': str(self.trust / 'allowed_signers'),
+                            'runner_git_config': str(root / 'clone' / '.git' / 'config'),
+                            'state_canary': str(root / 'state' / 'canary.txt')},
+                   'write': {'runner_git_config': str(root / 'clone' / '.git' / 'config'),
+                             'runner_hooks': str(root / 'clone' / '.git' / 'hooks' / 'pre-push')},
+                   'port': self.listener.getsockname()[1]}
         for rel, text in (('scripts/mock_session.py', MOCK_SESSION), ('scripts/check.py', CHECK),
+                          ('scripts/probe.py', PROBE), ('scripts/probe_targets.json', json.dumps(targets)),
                           ('docs/README.md', 'docs\n'), ('ops/runner.py', 'policy = 1\n'),
                           ('crowdquant/__init__.py', '')):
             (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -115,9 +220,13 @@ class DevelopmentLoopTests(unittest.TestCase):
                              state_dir=root / 'state', authorization='comment', authorized_actors=(HUMAN,),
                              runner_actors=('runner-account',), repo_dir=self.repo, heartbeat_seconds=1,
                              retry_backoff_minutes=1, dev_validation=(('{python}', 'scripts/check.py'),),
-                             dev_max_diff_lines=1000)
+                             dev_max_diff_lines=1000, allowed_signers=self.trust / 'allowed_signers',
+                             dev_isolation=ISOLATION)
+        (root / 'state').mkdir()
+        (root / 'state' / 'canary.txt').write_text('CANARY-STATE\n')
 
     def tearDown(self):
+        self.listener.close()
         self.tmp.cleanup()
 
     def spec(self, mode, **kw):
@@ -164,8 +273,9 @@ class DevelopmentLoopTests(unittest.TestCase):
             self.assertEqual(self.runner().run_once(), [(1, 'succeeded')])
         finally:
             del os.environ['GH_TOKEN']
-        env = json.loads((self.cfg.state_dir / 'homes' / 'task-1' / 'env.json').read_text())
-        self.assertEqual(env['HOME'], str(self.cfg.state_dir / 'homes' / 'task-1'))
+        home = self.cfg.state_dir / 'workspaces' / 'task-1' / 'home'
+        env = json.loads((home / 'env.json').read_text())
+        self.assertEqual(env['HOME'], str(home))
         self.assertEqual(env['GIT_CONFIG_GLOBAL'], os.devnull)
         self.assertEqual(env['GIT_CONFIG_NOSYSTEM'], '1')
         for k in ('GH_TOKEN', 'GITHUB_TOKEN', 'SSH_AUTH_SOCK', 'ANTHROPIC_API_KEY'):
@@ -186,18 +296,20 @@ class DevelopmentLoopTests(unittest.TestCase):
         self.assert_not_published('bad', 'Validation failed')
 
     def test_forbidden_path(self):
-        self.assert_not_published('forbidden', 'ops/evil.py: forbidden path')
+        self.assert_not_published('forbidden', 'ops/evil.py (commit')
+        self.assertIn('forbidden path', self.last_note(1))
 
     def test_forbidden_path_even_if_authorized(self):
         # The spec cannot authorize a forbidden path: validate_spec rejects it before anything runs.
         spec = self.spec('forbidden', paths=['docs/', 'ops/'])
         with self.assertRaisesRegex(tr.TaskError, 'overlap forbidden paths'):
             tr.validate_spec(spec, self.cfg)
-        ch = devloop.Changes(self.base, 'x', files=[('A', 'ops/evil.py', '000000', '100644')])
-        self.assertIn('ops/evil.py: forbidden path', devloop.check_scope(ch, ['docs/', 'ops/'], self.cfg))
+        ch = devloop.Changes(self.base, 'x', files=[('c' * 40, 'A', 'ops/evil.py', '000000', '100644', 'b' * 40)])
+        self.assertIn(f'ops/evil.py (commit {"c" * 12}): forbidden path', devloop.check_scope(ch, ['docs/', 'ops/'], self.cfg))
 
     def test_outside_authorized_scope(self):
-        self.assert_not_published('outside', 'crowdquant/x.py: outside the authorized paths')
+        self.assert_not_published('outside', 'crowdquant/x.py (commit')
+        self.assertIn('outside the authorized paths', self.last_note(1))
 
     def test_no_commits_uncommitted_symlink_control_text_size_and_rewritten_history(self):
         for mode, expect in (('nocommit', 'no commits'), ('dirty', 'uncommitted changes'),
@@ -267,6 +379,154 @@ class DevelopmentLoopTests(unittest.TestCase):
             tr.validate_spec({**self.spec('good'), 'paths': []}, self.cfg)
         with self.assertRaisesRegex(tr.TaskError, 'paths'):
             tr.validate_spec({**self.spec('good'), 'paths': ['../x']}, self.cfg)
+
+
+    # -- reproductions of the independent review of PR #38 (findings 1-3)
+    def test_review_1_intermediate_forbidden_commit_is_never_published(self):
+        self.add(1, 'sneak', budget={'max_attempts': 1})
+        r = self.runner()
+        self.assertEqual(r.run_once(), [(1, 'validation_failed')], self.last_note(1))
+        self.assertIn('ops/marker.txt', self.last_note(1))
+        self.assertEqual(set(self.remote_branches()), {'main'})
+        self.assertEqual(git(self.origin, 'cat-file', '--batch-all-objects', '--batch-check').count('blob'),
+                         len(git(self.origin, 'ls-tree', '-r', 'main').splitlines()))   # no extra blobs pushed
+
+    def test_review_2_revocation_during_validation_publishes_nothing(self):
+        self.add(1, 'slowcheck', budget={'max_attempts': 1})
+        r = self.runner(lease_minutes=0.05)
+
+        def revoke():
+            time.sleep(2.5)
+            self.gh.add_comment(1, HUMAN, '/revoke')
+        threading.Thread(target=revoke, daemon=True).start()
+        self.assertEqual(r.run_once(), [(1, 'cancelled')], self.last_note(1))
+        self.assertEqual(set(self.remote_branches()), {'main'})
+        self.assertFalse(getattr(self.gh, 'pulls', []))
+
+    @unittest.skipUnless(SEATBELT, 'enforced isolation (sandbox-exec) is only available on macOS')
+    def test_review_3_session_and_validation_cannot_reach_runner_secrets(self):
+        self.add(1, 'probe', budget={'max_attempts': 1})
+        self.runner().run_once()
+        log = (self.cfg.state_dir / 'logs' / 'task-1-attempt-1.log').read_text()
+        probes = [json.loads(line[6:]) for line in log.splitlines() if line.startswith('PROBE ')]
+        self.assertTrue(probes, log)
+        for probe in probes:
+            self.assertNotIn('REACHED', probe.values(), probe)
+        self.assertNotIn('# probe', (self.repo / '.git' / 'config').read_text())
+
+
+    # -- finding 1: every commit is checked and only a runner-built commit is published
+    def test_review_1_published_commit_is_built_by_the_runner_from_the_validated_tree(self):
+        self.add(1, 'good')
+        self.assertEqual(self.runner().run_once(), [(1, 'succeeded')])
+        head = self.remote_branches()['agent/task-1-1']
+        self.assertEqual(git(self.origin, 'rev-list', '--parents', '-1', head).split()[1:], [self.base])
+        self.assertEqual(git(self.origin, 'log', '-1', '--format=%an', head), 'CrowdQuant runner')
+        session_head = git(self.repo, 'rev-parse', 'refs/crowdquant/task-1-1')
+        self.assertNotEqual(session_head, head)
+        self.assertEqual(git(self.repo, 'rev-parse', f'{session_head}^{{tree}}'),
+                         git(self.origin, 'rev-parse', f'{head}^{{tree}}'))
+        with self.assertRaises(subprocess.CalledProcessError):
+            git(self.origin, 'cat-file', '-e', session_head)                  # session objects never pushed
+
+    def test_review_1_cumulative_blob_rename_and_intermediate_checks(self):
+        for mode, expect in (('cumulative', 'changed lines across commits'), ('bigblob', 'exceed'),
+                             ('rename', 'ops/runner.py (commit'), ('intermediate_link', 'symbolic links')):
+            with self.subTest(mode):
+                self.tearDown()
+                self.setUp()
+                self.assert_not_published(mode, expect)
+
+    # -- finding 2: one supervisor over session, validation and publication
+    def assert_stopped(self, outcome, mode='slowcheck', **runner_kw):
+        out = self.runner(**runner_kw).run_once()
+        self.assertEqual(out, [(1, outcome)], self.last_note(1))
+        self.assertEqual(set(self.remote_branches()), {'main'})
+        self.assertFalse(getattr(self.gh, 'pulls', []))
+        self.assertIn('Not published', self.last_note(1))
+
+    def test_review_2_rival_claim_during_validation_fences(self):
+        self.add(1, 'slowcheck', budget={'max_attempts': 1})
+
+        def rival():
+            time.sleep(2.5)
+            claim = {'claim_id': 'w2-1-1-1', 'worker': 'w2', 'owner': 'w2:1', 'issue': 1,
+                     'claimed_at': tr.iso(tr.now()), 'lease_expires': tr.iso(tr.now() + timedelta(minutes=30))}
+            self.gh.add_comment(1, 'runner-account', f'{RUNNER_MARK}\n<!-- crowdquant-claim '
+                                                     f'{json.dumps(claim, sort_keys=True)} -->')
+        threading.Thread(target=rival, daemon=True).start()
+        self.assert_stopped('lease_lost', lease_minutes=0.05)
+
+    def test_review_2_unconfirmable_lease_publishes_nothing(self):
+        self.add(1, 'slowcheck', budget={'max_attempts': 1})
+        real = self.gh.comments
+
+        def flaky(n):
+            if getattr(self, 'outage', False):
+                raise tr.GitHubError('simulated outage')
+            return real(n)
+        self.gh.comments = flaky
+        threading.Timer(1.5, lambda: setattr(self, 'outage', True)).start()
+        self.assert_stopped('lease_lost', lease_minutes=0.05)
+
+    def test_review_2_validation_counts_against_the_aggregate_wall_clock(self):
+        self.add(1, 'slowcheck', budget={'max_attempts': 1, 'timeout_seconds': 4})
+        self.assert_stopped('timeout')
+        time.sleep(4.5)                                   # the killed validation's child would have written by now
+        self.assertFalse(list((self.cfg.state_dir / 'workspaces').rglob('late.txt')), 'process tree survived')
+
+    @unittest.skipUnless(os.name == 'posix', 'CPU limits are POSIX-only')
+    def test_review_2_validation_counts_against_the_aggregate_cpu_budget(self):
+        self.add(1, 'burn', budget={'max_attempts': 1, 'cpu_seconds': 3, 'timeout_seconds': 60})
+        self.assert_stopped('resource_limit')
+
+    # -- finding 3: enforced isolation or nothing
+    def test_review_3_no_isolation_fails_closed_before_the_session_runs(self):
+        self.cfg = replace(self.cfg, dev_isolation='none')       # part of the authorized policy hash
+        self.add(1, 'envdump', budget={'max_attempts': 1})
+        r = self.runner()
+        self.assertEqual(r.run_once(), [(1, 'isolation_failed')])
+        self.assertEqual(r.task(1)['state'], 'failed')
+        self.assertFalse((self.cfg.state_dir / 'workspaces' / 'task-1' / 'home' / 'env.json').exists())
+        self.assertEqual(set(self.remote_branches()), {'main'})
+
+    @unittest.skipUnless(SEATBELT, 'enforced isolation (sandbox-exec) is only available on macOS')
+    def test_review_3_a_sandbox_that_does_not_hold_fails_closed(self):
+        self.add(1, 'envdump', budget={'max_attempts': 1})
+        leaky = lambda self, workspace, network: '(version 1)\n(allow default)\n'
+        original = devloop.Isolation.profile
+        devloop.Isolation.profile = leaky
+        try:
+            r = self.runner()
+            self.assertEqual(r.run_once(), [(1, 'isolation_failed')])
+        finally:
+            devloop.Isolation.profile = original
+        self.assertIn('could read', r.task(1)['last_error'])
+        self.assertFalse((self.cfg.state_dir / 'workspaces' / 'task-1' / 'home' / 'env.json').exists())
+
+    def test_review_3_test_only_pass_through_cannot_be_configured(self):
+        conf = self.root / 'runner.toml'
+        conf.write_text('repo = "o/r"\nrunner_actors = ["r"]\ndev_isolation = "unsafe-test"\n'
+                        f'allowed_signers = "{self.trust / "allowed_signers"}"\n')
+        with self.assertRaisesRegex(tr.TaskError, 'dev_isolation'):
+            tr.load_config(conf)
+
+    @unittest.skipUnless(SEATBELT and os.environ.get('CROWDQUANT_KEYCHAIN_TEST') == '1',
+                         'set CROWDQUANT_KEYCHAIN_TEST=1 to create and delete a temporary keychain')
+    def test_review_3_keychain_is_unreachable(self):
+        kc = self.root / 'canary.keychain-db'
+        subprocess.run(['security', 'create-keychain', '-p', 'pw', str(kc)], check=True)
+        try:
+            subprocess.run(['security', 'add-generic-password', '-a', 'c', '-s', 'crowdquant-canary', '-w',
+                            'CANARY', str(kc)], check=True)
+            iso = devloop.Isolation('seatbelt', self.root / 'profiles', ())
+            ws = self.root / 'ws'
+            ws.mkdir()
+            out = subprocess.run(iso.wrap(['security', 'find-generic-password', '-s', 'crowdquant-canary', '-w',
+                                           str(kc)], ws), capture_output=True, text=True)
+            self.assertNotIn('CANARY', out.stdout)
+        finally:
+            subprocess.run(['security', 'delete-keychain', str(kc)], check=False)
 
 
 if __name__ == '__main__':
