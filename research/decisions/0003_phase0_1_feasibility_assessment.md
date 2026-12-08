@@ -84,4 +84,7 @@ Implications: (a) Transaction costs must be recorded per observation from a rece
 
 ## Open questions (for researcher)
 
+Update 2026-12-08: Q1 and Q7 re-examined in [`research/data_access/crowdvolt_api.md`](../data_access/crowdvolt_api.md). robots.txt now names allowed search and AI agents, but still disallows every other crawler; the Terms are still unreadable without a browser. Both remain open and need the owner.
+
+
 Q1 Terms of Service: automated access, research use, commercial resale, seller cancellation penalties. Q2 Matching priority and offer expiry duration. Q3 How trading closure appears on an event page (visible state, timestamp). Q4 Fee schedule from the researcher's own receipts. Q5 Transfer restrictions by primary provider (DICE, AXS, Ticketmaster, Eventbrite, Posh, others). Q6 Event cancellation and curtailment policy. Q7 Whether to request written data access.
