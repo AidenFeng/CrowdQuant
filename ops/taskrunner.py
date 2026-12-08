@@ -103,6 +103,7 @@ class Executor:
     worktree: bool = True
     note: str = ''
     artifacts: tuple = ()                       # names of 'path' params whose files are returned via the issue
+    development: bool = False                   # commits are validated and published by the runner (ops/devloop.py)
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,18 @@ class Config:
     require_reviewed_commit: bool = True
     max_clock_skew_seconds: int = 300           # remote leases count as active this long past their expiry
     multi_worker: bool = False                  # single-worker operation until multi-worker leasing is proven
+    # Development tasks (ops/devloop.py): what a session may change and how its work is validated and published.
+    dev_base_branch: str = 'main'
+    dev_forbidden_paths: tuple = ('.github', 'ops', 'config', 'research/registry', '.claude', '.gitmodules',
+                                  '.gitattributes', 'CLAUDE.md', 'AGENTS.md', 'pyproject.toml', 'uv.lock')
+    dev_max_changed_files: int = 40
+    dev_max_diff_lines: int = 1500
+    dev_validation: tuple = (('{python}', '-m', 'unittest', 'discover', '-s', 'tests'),
+                             ('{python}', '-m', 'crowdquant.integrity', 'check'),
+                             ('{python}', '-m', 'crowdquant.holdout', 'check'),
+                             ('{python}', 'docs/assets/diagrams/build.py', '--check'),
+                             ('{python}', '-m', 'ops', 'status', '--check'))
+    dev_validation_timeout_seconds: int = 1800
     repo_dir: Path = Path('.')
 
 
@@ -140,7 +153,8 @@ def load_config(path, worker_id=None, state_dir=None):
     execs = {}
     for name, e in raw.pop('executors', {}).items():
         execs[name] = Executor(name, tuple(e['argv']), dict(e.get('params', {})), e.get('enabled', True),
-                               e.get('worktree', True), e.get('note', ''), tuple(e.get('artifacts', ())))
+                               e.get('worktree', True), e.get('note', ''), tuple(e.get('artifacts', ())),
+                               bool(e.get('development', False)))
         bad = [a for a in execs[name].artifacts if execs[name].params.get(a) != 'path']
         if bad:
             raise TaskError(f'executor {name}: artifacts {bad} must name path parameters')
@@ -150,6 +164,10 @@ def load_config(path, worker_id=None, state_dir=None):
     raw['state_dir'] = Path(os.path.expanduser(state_dir or raw.get('state_dir', '~/.crowdquant/runner')))
     for key in ('authorized_actors', 'runner_actors', 'task_authors'):
         raw[key] = tuple(raw.get(key, ()))
+    if 'dev_forbidden_paths' in raw:
+        raw['dev_forbidden_paths'] = tuple(raw['dev_forbidden_paths'])
+    if 'dev_validation' in raw:
+        raw['dev_validation'] = tuple(tuple(a) for a in raw['dev_validation'])
     if not raw['runner_actors']:
         raise TaskError('runner_actors is required: claim notes from any other login are ignored (public repo)')
     if 'base_ref' in raw:
@@ -192,7 +210,7 @@ def spec_sha256(spec):
 
 def executor_sha256(ex):
     return record_hash({'name': ex.name, 'argv': list(ex.argv), 'params': ex.params, 'enabled': ex.enabled,
-                        'worktree': ex.worktree, 'artifacts': list(ex.artifacts)})
+                        'worktree': ex.worktree, 'artifacts': list(ex.artifacts), 'development': ex.development})
 
 
 def policy_sha256(c):
@@ -201,7 +219,11 @@ def policy_sha256(c):
                         'reviewed_ref': c.reviewed_ref, 'require_reviewed_commit': c.require_reviewed_commit,
                         'env_allowlist': list(ENV_ALLOWLIST), 'max_timeout_seconds': c.max_timeout_seconds,
                         'max_cpu_seconds': c.max_cpu_seconds, 'max_memory_mb': c.max_memory_mb,
-                        'max_output_bytes': c.max_output_bytes, 'max_attempts': c.max_attempts})
+                        'max_output_bytes': c.max_output_bytes, 'max_attempts': c.max_attempts,
+                        'dev_base_branch': c.dev_base_branch, 'dev_forbidden_paths': list(c.dev_forbidden_paths),
+                        'dev_max_changed_files': c.dev_max_changed_files, 'dev_max_diff_lines': c.dev_max_diff_lines,
+                        'dev_validation': [list(a) for a in c.dev_validation],
+                        'dev_validation_timeout_seconds': c.dev_validation_timeout_seconds})
 
 
 def authorization_payload(config, issue, spec):
@@ -286,6 +308,15 @@ def validate_spec(spec, config):
         raise TaskError(f"executor {spec['executor']!r} is not in the allowlist")
     if not ex.enabled:
         raise TaskError(f'executor {ex.name} is disabled by configuration')
+    if ex.development:
+        paths = spec.get('paths')
+        if not (isinstance(paths, list) and paths and all(isinstance(p, str) and p.strip() and not p.startswith('/')
+                                                          and '..' not in p.split('/') for p in paths)):
+            raise TaskError('development tasks must authorize a non-empty list of relative "paths"')
+        forbidden = [p for p in paths if any(p.rstrip('/') == f or p.startswith(f + '/') or f.startswith(
+            p.rstrip('/') + '/') for f in config.dev_forbidden_paths)]
+        if forbidden:
+            raise TaskError(f'authorized paths {forbidden} overlap forbidden paths')
     if spec.get('priority', 'normal') not in PRIORITIES:
         raise TaskError(f'priority must be one of {list(PRIORITIES)}')
     commit = spec.get('commit')
@@ -550,6 +581,12 @@ class Runner:
                 if row['state'] != 'invalid' or row['last_error'] != str(exc):
                     self.move(n, 'invalid', last_error=str(exc), spec=None, auth_sha256=None)
                 continue
+            dup = self._duplicate_of(n, spec)
+            if dup:
+                err = f'duplicate of task #{dup}: an identical development spec is active or done'
+                if row['state'] != 'invalid' or row['last_error'] != err:
+                    self.move(n, 'invalid', last_error=err, spec=None, auth_sha256=None)
+                continue
             payload = authorization_payload(self.c, n, spec)
             digest = record_hash(payload)
             comments = self.gh.comments(n)
@@ -565,6 +602,18 @@ class Runner:
                                        f'({self.c.authorization} mode). The digest covers:\n\n```json\n'
                                        f'{json.dumps(payload, indent=1, sort_keys=True)}\n```\n'
                                        'The runner will not start the task otherwise.')
+
+    def _duplicate_of(self, issue, spec):
+        """Another issue with an identical development spec that is not failed or cancelled (overlapping work)."""
+        ex = self.c.executors.get(spec.get('executor'))
+        if not (ex and ex.development):
+            return None
+        mine = spec_sha256(spec)
+        for row in self.db.execute("SELECT issue, spec FROM tasks WHERE issue != ? AND spec IS NOT NULL AND state "
+                                   "NOT IN ('failed', 'cancelled', 'invalid')", (issue,)).fetchall():
+            if spec_sha256(json.loads(row['spec'])) == mine:
+                return row['issue']
+        return None
 
     # -- crash recovery
     def recover(self):
@@ -723,7 +772,10 @@ class Runner:
         self.move(issue, 'running', attempts=attempt)
         self.audit('start', issue=issue, attempt=attempt, argv=argv, cwd=str(cwd), timeout_seconds=timeout)
         outcome, code = self._run(issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires,
-                                  spec.get('commit'))
+                                  spec.get('commit'), development=ex.development)
+        report = ''
+        if outcome == 'succeeded' and ex.development:
+            outcome, report = self._develop(issue, attempt, spec, cwd, log_path)
         if outcome == 'succeeded' and ex.artifacts:
             try:
                 self._return_artifacts(issue, attempt, ex, spec.get('params', {}), cwd)
@@ -741,7 +793,7 @@ class Runner:
         self.audit('end', issue=issue, attempt=attempt, outcome=outcome, exit_code=code, cpu_seconds=cpu)
         tail = data[-1500:].decode(errors='replace')
         self._claim_note(issue, claim_id, release=True, text=(
-            f'Attempt {attempt} on `{self.c.worker_id}`: **{outcome}** (exit {code}, CPU {cpu:.1f} s).\n\n'
+            f'Attempt {attempt} on `{self.c.worker_id}`: **{outcome}** (exit {code}, CPU {cpu:.1f} s).\n\n{report}'
             f'```text\n{tail}\n```'))
         lock.release()
         if outcome == 'lease_lost':
@@ -755,6 +807,41 @@ class Runner:
             self.db.execute('UPDATE tasks SET last_error=? WHERE issue=?', (outcome, issue))
             self._retry_or_fail(issue, attempt, outcome)
         return outcome
+
+    def _develop(self, issue, attempt, spec, cwd, log_path):
+        """Validate a development session's commits and publish them as a draft PR. Returns (outcome, report)."""
+        from . import devloop
+        try:
+            ch = devloop.inspect(cwd, spec['commit'])
+        except devloop.DevError as exc:
+            self.audit('dev_rejected', issue=issue, attempt=attempt, reason=str(exc))
+            return 'validation_failed', f'Not published: {exc}\n\n'
+        problems = devloop.check_scope(ch, spec.get('paths', []), self.c)
+        if problems:
+            self.audit('dev_rejected', issue=issue, attempt=attempt, problems=problems, **ch.summary())
+            return 'validation_failed', 'Not published. Scope check failed:\n' + ''.join(
+                f'- {p}\n' for p in problems[:20]) + '\n'
+        commands = [tuple(sys.executable if a == '{python}' else a for a in argv) for argv in self.c.dev_validation]
+        with open(log_path, 'ab') as log:
+            checks = devloop.run_validation(cwd, commands, self._task_env(issue, cwd, spec['commit'], True),
+                                            self.c.dev_validation_timeout_seconds, log)
+        failed = [c for c in checks if c[1] != 0]
+        self.audit('dev_validated', issue=issue, attempt=attempt, checks=[list(c) for c in checks], **ch.summary())
+        if failed:
+            return 'validation_failed', 'Not published. Validation failed:\n' + ''.join(
+                f'- `{c}`: {r}\n' for c, r in failed) + '\n'
+        branch = f'agent/task-{issue}-{attempt}'
+        try:
+            pushed = devloop.push_branch(self.c.repo_dir, ch.head, branch)
+            pr = self.gh.find_pull(branch) or self.gh.create_draft_pull(
+                self.c.dev_base_branch, branch, f'Agent task #{issue}: {self.task(issue)["title"]}'[:120],
+                devloop.pull_body(issue, spec, ch, checks, self.c.worker_id))
+        except (devloop.DevError, GitHubError) as exc:
+            self.audit('dev_publish_failed', issue=issue, attempt=attempt, reason=str(exc))
+            return 'publish_failed', f'Validated but not published: {exc}\n\n'
+        self.audit('dev_published', issue=issue, attempt=attempt, branch=branch, head=ch.head, push=pushed,
+                   pull=pr.get('url'))
+        return 'succeeded', f'Draft pull request: {pr.get("url")} (branch `{branch}`, head `{ch.head[:12]}`).\n\n'
 
     def _return_artifacts(self, issue, attempt, ex, params, cwd):
         """Copy declared result files out of the worktree and post them, hash-bound, on the issue.
@@ -833,14 +920,30 @@ class Runner:
                     pass                                     # not enforced on every platform (macOS); documented
         return apply
 
-    def _run(self, issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires, commit):
-        before = self._children_usage()
+    def _task_env(self, issue, cwd, commit, development=False):
         env = {k: v for k, v in os.environ.items() if k in ENV_ALLOWLIST}
         env['CROWDQUANT_TASK'] = str(issue)
         # Imports must come from the pinned checkout, not from the runner's own installation.
         env['PYTHONPATH'] = str(Path(cwd).resolve())
         if commit:
             env['CROWDQUANT_COMMIT'] = commit
+        if development:
+            # Keep the runner's own Git and GitHub credentials out of reach of the session and of validation:
+            # an empty home (no ~/.ssh, ~/.config/gh, ~/.gitconfig), no global or system Git configuration
+            # (no credential helper), no prompts. The dedicated OS user remains the real boundary.
+            home = self.c.state_dir / 'homes' / f'task-{issue}'
+            home.mkdir(parents=True, exist_ok=True)
+            env.update({'HOME': str(home), 'USERPROFILE': str(home), 'GIT_CONFIG_GLOBAL': os.devnull,
+                        'GIT_CONFIG_NOSYSTEM': '1', 'GIT_TERMINAL_PROMPT': '0', 'GIT_ASKPASS': '',
+                        'SSH_ASKPASS': '', 'GIT_AUTHOR_NAME': 'CrowdQuant agent',
+                        'GIT_AUTHOR_EMAIL': 'agent@example.invalid', 'GIT_COMMITTER_NAME': 'CrowdQuant agent',
+                        'GIT_COMMITTER_EMAIL': 'agent@example.invalid'})
+        return env
+
+    def _run(self, issue, argv, cwd, log_path, timeout, budget, lock, claim_id, lease_expires, commit,
+             development=False):
+        before = self._children_usage()
+        env = self._task_env(issue, cwd, commit, development)
         renew_every = self.c.lease_minutes * 60 / 3
         fence_margin = renew_every / 2
         remote_expiry = lease_expires

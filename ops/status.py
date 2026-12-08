@@ -57,7 +57,18 @@ def lifecycle():
                 'multi_worker_default': False,
                 'revocation': '/revoke (stops a running task at the next check)',
                 'runner_never_authorizes': True, 'spec_edit_voids_authorization': True},
-            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit'}
+            'development_tasks': {
+                'session_credentials': 'none: isolated HOME, no global or system Git configuration, no tokens',
+                'post_run_checks': ['commits only (no uncommitted changes, merges or rewritten history)',
+                                    'changed paths inside the authorized spec paths and outside forbidden paths',
+                                    'no symlinks, submodules, new executables or non-diagram binaries',
+                                    'changed-file and changed-line limits', 'no control commands in messages',
+                                    'validation commands (tests, integrity, holdout, diagrams, status)'],
+                'publication': 'runner pushes agent/task-<issue>-<attempt> without force and opens a draft PR; '
+                               'never main, never merges',
+                'duplicates': 'an identical development spec on another active or done issue is refused',
+                'retries': 'validation_failed counts as an attempt; bounded by max_attempts'},
+            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit, priority'}
 
 
 def project(root=Path('.')):
@@ -80,7 +91,9 @@ def project(root=Path('.')):
             'champions': [],
             'approvers_configured': len(signing.allowed_principals(signing.DEFAULT_ALLOWED_SIGNERS)),
             'runner': {'authorization': cfg.get('authorization'), 'workers_documented': ['mac-mini', 'windows-rtx5090'],
-                       'executors': {k: v.get('enabled', True) for k, v in sorted(cfg.get('executors', {}).items())}},
+                       'executors': {k: v.get('enabled', True) for k, v in sorted(cfg.get('executors', {}).items())},
+                       'development_executors': sorted(k for k, v in cfg.get('executors', {}).items()
+                                                       if v.get('development'))},
             'tests': tests,
             'status_files': ['status/project.json', 'status/roadmap.json', 'status/experiments.json',
                              'status/task_lifecycle.json', 'status/tasks.json']}

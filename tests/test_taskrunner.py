@@ -463,6 +463,7 @@ class ClaudeExecutorPolicyTests(unittest.TestCase):
 
     def test_disabled_and_bounded(self):
         self.assertFalse(self.ex.enabled)
+        self.assertTrue(self.ex.development)                 # its commits go through ops/devloop.py
         argv = list(self.ex.argv)
         for flag in ('--bare', '--strict-mcp-config', '--no-session-persistence', '--max-turns', '--max-budget-usd'):
             self.assertIn(flag, argv)
