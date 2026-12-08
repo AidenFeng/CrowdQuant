@@ -134,6 +134,11 @@ Orthogonal routes with 10 px rounded corners, 1.5 px stroke, open chevron arrowh
 | `model-lifecycle` | Model states, promotion gate, ineligible evidence | Model registry, gate or promotion rules change |
 | `dev-infrastructure` | People and planners, GitHub, task runner, compute workers | Runner, authorization, worker or coordination rules change |
 
+| `terminal-regimes` | Conceptual liquidation and demand squeeze trajectories; no empirical prices | Research hypothesis framing changes |
+| `inference-diagnostics` | Synthetic heavy-tail false verdict rates and power trade-off | The recorded validation study changes |
+
+Research figures use the same neutral theme and accessible SVG format. Conceptual paths must be labeled hypothetical; measured diagnostics must cite the underlying record and distinguish synthetic from empirical evidence.
+
 ## 9. Workflow and Definition of Done
 
 1. Edit the spec in `docs/assets/diagrams/build.py` (cards, statuses, text).
