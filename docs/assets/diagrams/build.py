@@ -385,7 +385,7 @@ def workflow():
 
 
 def lifecycle():
-    W, H = W_CANVAS, 720
+    W, H = W_CANVAS, 750
     states = [('experimental', 'flask', 'Experimental', 'Registered model version with data hash and card.'),
               ('candidate', 'list', 'Candidate', 'Linked to a completed registered experiment.'),
               ('challenger', 'swap', 'Challenger', 'Eligible for the gate; compared on identical labels.'),
@@ -408,7 +408,7 @@ def lifecycle():
     gx = x0 + 2 * (w + gap) + 0
     gy = y + 118 + 64
     gw = 2 * w + gap
-    box_h = 300
+    box_h = 330
     body.append(f'<rect x="{gx}" y="{gy}" width="{gw}" height="{box_h}" rx="14" fill="var(--card)" stroke="var(--border)"/>')
     body.append(f'<rect x="{gx + 16}" y="{gy + 16}" width="32" height="32" rx="8" fill="var(--tile)"/>')
     body.append(icon('shield', gx + 22, gy + 22))
@@ -417,6 +417,7 @@ def lifecycle():
     checks = ['Model and experiment empirical, same evidence class and dataset',
               'Challenger linked to a completed experiment, result not negative',
               'Evaluation artifact hash, experiment, dataset and model version match',
+              'Scored on exactly the events of one recorded holdout opening',
               'Comparison recomputed with registered parameters: challenger_better',
               'Calibration, risk and compliance reviewed (attested)',
               'Approval SSH-signed by an allowed signer, dated after the evidence',

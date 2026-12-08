@@ -41,4 +41,6 @@ result = evaluate(quotes, config=config, holdout_access=access)   # result['hold
 - `evaluate()` refuses `evaluate_holdout=True` without an access that matches a ledger line for exactly these quotes and this configuration.
 - CI runs `python -m crowdquant.holdout check`, which re-validates the chain, the one-opening rules and the experiment registry cross-references.
 
+**Promotion is bound to the opening.** An evaluation artifact (`crowdquant.artifacts.build(..., holdout_opening_sha256=...)`) must cite the opening, and the promotion gate refuses evidence that is not scored on exactly the opened events of the same experiment and dataset, cites an opening missing from the ledger, or comes from a tampered ledger. The signed approval subject includes `holdout_opening_sha256`, so the researcher's signature covers which holdout opening the promotion rests on. Evaluations not built from quotes record their opening with `HoldoutLedger.record(...)`.
+
 Limitation: the in-process check can be bypassed by editing code, and the ledger cannot see an evaluation that was never recorded. The enforceable rule is review: a holdout result is reportable only with its `opening_sha256`, and the committed ledger is checked in CI.
