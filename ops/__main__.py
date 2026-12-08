@@ -29,6 +29,8 @@ def main(argv=None):
     fa.add_argument('--out', type=Path, help='write here (default: print to stdout)')
     ib = sub.add_parser('inbox', help='List review feedback newer than the head commit of each open PR (read-only)')
     ib.add_argument('--repo')
+    pf = sub.add_parser('preflight', help='Read-only activation checks for this runner machine (docs/activation.md)')
+    pf.add_argument('--offline', action='store_true', help='skip reading the authenticated GitHub login')
     sub.add_parser('audit', help='Verify the audit log hash chain')
     sub.add_parser('tasks', help='Print task states')
     st = sub.add_parser('status', help='Regenerate status/*.json')
@@ -45,6 +47,11 @@ def main(argv=None):
             print('STALE', x)
         sys.exit(1 if problems else 0)
     cfg = _config(args)
+    if args.command == 'preflight':
+        from . import preflight
+        text, failed = preflight.report(preflight.check(cfg, _config_path(args), offline=args.offline))
+        print(text)
+        sys.exit(1 if failed else 0)
     if args.command == 'inbox':
         from . import inbox
         print(json.dumps(inbox.pending_feedback(inbox.fetch(args.repo or cfg.repo)), indent=1))
@@ -93,10 +100,13 @@ def main(argv=None):
             time.sleep(args.interval)
 
 
-def _config(args):
-    path = args.config or (Path('ops/runner.local.toml') if Path('ops/runner.local.toml').exists()
+def _config_path(args):
+    return args.config or (Path('ops/runner.local.toml') if Path('ops/runner.local.toml').exists()
                            else Path('ops/runner.toml'))
-    return taskrunner.load_config(path, worker_id=args.worker_id)
+
+
+def _config(args):
+    return taskrunner.load_config(_config_path(args), worker_id=args.worker_id)
 
 
 def _runner(args, cfg=None):

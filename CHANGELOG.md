@@ -10,6 +10,7 @@
   - **macOS tests.** `tests/test_isolation_macos.py` covers read-only trees, denied secrets and listings, sqlite under denied ancestors, no network and proxy-only egress. A new `macos-latest` CI job runs the isolation and end-to-end tests with `CROWDQUANT_REQUIRE_SEATBELT=1`, so it fails rather than skips.
 
   The Claude Code executor remains disabled.
+- Supervised activation procedure for the Mac mini and the optional RTX 5090 worker (`docs/activation.md`) and a read-only `python -m ops preflight` that checks a runner machine against the activation prerequisites (signed mode, approver key and trust-file permissions, local state outside the repository, single worker, development executors disabled, sandbox self-test, unrestricted development network, trusted validation controls at the reviewed ref, tools, reviewed ref, runner login). Nothing is activated.
 - Development loop hardened after the independent review of PR #38. All three High findings were reproduced by tests before fixing:
   - **Isolation.** Sessions, export and validation run only in an enforced macOS sandbox (no runner home, state, repository, trust files, Keychain or `/Volumes`; no network for validation), proven by a canary self-test before every task, or the task fails closed. They run in standalone workspaces that share no Git metadata with the runner's clone.
   - **Per-commit inspection.** Session commits arrive as a bundle imported with fsck. Every commit is inspected, with cumulative limits and a per-file-version limit. Only a runner-built commit of the validated tree is pushed.
