@@ -139,6 +139,13 @@ Orthogonal routes with 10 px rounded corners, 1.5 px stroke, open chevron arrowh
 
 Research figures use the same neutral theme and accessible SVG format. Conceptual paths must be labeled hypothetical; measured diagnostics must cite the underlying record and distinguish synthetic from empirical evidence.
 
+| `collaboration-overview` | Reader-first vertical overview of research coordination and target compute infrastructure | Roles or activation status change |
+| `parallel-workstreams` | Academic research and engineering tracks converge on evidence and governance | Research mandate changes |
+| `strategy-hypotheses` | Four conceptual consumer and inventory strategies, not observed trades | Strategy hypotheses or scope change |
+| `activation-roadmap` | Six human-controlled deployment gates | Activation prerequisites or dependencies change |
+
+The high-level collaboration diagram complements, rather than replaces, the detailed infrastructure diagram. Keep both synchronized with operational evidence.
+
 ## 9. Workflow and Definition of Done
 
 1. Edit the spec in `docs/assets/diagrams/build.py` (cards, statuses, text).
