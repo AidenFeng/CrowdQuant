@@ -5,6 +5,13 @@
 ## 01 / Architecture and responsibilities
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/collaboration-overview.dark.svg">
+  <img alt="Target collaboration loop, with Mac mini and RTX 5090 activation pending." src="assets/diagrams/collaboration-overview.light.svg">
+</picture>
+
+The high-level view is the intended collaboration model, not a live deployment diagram. The detailed view below describes the underlying infrastructure.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/dev-infrastructure.dark.svg">
   <img alt="Researcher and planning agents coordinate through GitHub, with a local Mac mini runner and optional GPU worker. The autonomous Claude Code executor is disabled." src="assets/diagrams/dev-infrastructure.light.svg">
 </picture>
