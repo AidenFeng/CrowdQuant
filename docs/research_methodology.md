@@ -123,3 +123,7 @@ Read the [PR #19 validation](../research/validation/PR-19_validation.md) and [he
 A registered challenger must be evaluated on appropriate empirical evidence, with a content-addressed evaluation artifact bound to one recorded final-holdout opening, validated risk and calibration, compliance and signed human approval. Do not treat passing unit tests or synthetic comparisons as promotion evidence.
 
 The first empirical study is blocked by permission, data coverage, cutoff and cost provenance, and independent validation. The first production decision has additional controls. See [champion-challenger](champion_challenger.md), [approvals](approvals.md) and [roadmap](roadmap.md).
+
+## Research terminal
+
+`python -m crowdquant.terminal` regenerates `docs/terminal/index.html`, an offline page for exploring the synthetic world event by event: price paths, simulated lots, settlement sensitivity under keyed fill draws, correlated inventory risk scenarios, the experiment registry and research figures. Open it directly in a browser; it makes no network requests. It is a diagnostic view of synthetic data and labelled as such. Regenerate it after any change to the experiment registry or research figures (CI checks that it is current).

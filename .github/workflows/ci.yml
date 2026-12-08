@@ -26,6 +26,7 @@ jobs:
       - run: python -m crowdquant research --input data/synthetic.csv
       - run: python -m crowdquant evaluate --input data/synthetic.csv --holdout-events 6
       - run: python -m crowdquant replay --events 12
+      - run: python -m crowdquant.terminal --check
       - run: python -m crowdquant.fieldobs --journal data/ci_journal.jsonl summary
   macos-isolation:
     # The development sandbox is macOS Seatbelt (docs/claude_executor.md). These tests fail instead of
