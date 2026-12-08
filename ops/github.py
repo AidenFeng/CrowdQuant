@@ -44,6 +44,17 @@ class GitHubCLI:
         self._gh('issue', 'comment', str(number), '--repo', self.repo, '--body-file', '-',
                  stdin=check_runner_text(body))
 
+    def find_pull(self, head):
+        out = self._gh('pr', 'list', '--repo', self.repo, '--head', head, '--state', 'all', '--json', 'number,url')
+        prs = json.loads(out)
+        return prs[0] if prs else None
+
+    def create_draft_pull(self, base, head, title, body):
+        """Open a draft pull request. Never merges; the runner has no merge command."""
+        out = self._gh('pr', 'create', '--repo', self.repo, '--draft', '--base', base, '--head', head,
+                       '--title', title, '--body-file', '-', stdin=check_runner_text(body))
+        return {'url': out.strip()}
+
     def labels(self, number, add=(), remove=()):
         args = ['issue', 'edit', str(number), '--repo', self.repo]
         for name in add:
@@ -79,6 +90,16 @@ class FakeGitHub:
         from datetime import datetime, timezone
         self.add_comment(number, 'runner-account', check_runner_text(body),
                          datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'))
+
+    def find_pull(self, head):
+        return next((p for p in getattr(self, 'pulls', []) if p['head'] == head), None)
+
+    def create_draft_pull(self, base, head, title, body):
+        self.pulls = getattr(self, 'pulls', [])
+        pr = {'number': 1000 + len(self.pulls), 'base': base, 'head': head, 'title': title,
+              'body': check_runner_text(body), 'draft': True, 'url': f'https://example.invalid/pull/{len(self.pulls)}'}
+        self.pulls.append(pr)
+        return pr
 
     def labels(self, number, add=(), remove=()):
         cur = self.issues[number]['labels']

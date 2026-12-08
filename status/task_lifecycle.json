@@ -17,6 +17,23 @@
   "signed_mode": "comment also carries \"principal: <name>\" and an SSH signature over the authorization payload, namespace crowdquant-approval",
   "spec_edit_voids_authorization": true
  },
+ "development_tasks": {
+  "duplicates": "an identical development spec on another active or done issue is refused",
+  "isolation": "untrusted code (session, export, validation) runs only in an enforced OS sandbox (macOS sandbox-exec): no runner home, state, repository, trust files, Keychain or /Volumes; validation has no network; a canary self-test precedes every task, otherwise the task fails closed (isolation_failed)",
+  "model_credentials": "design only (docs/claude_executor.md section 5): runner-side proxy with a spending-limited key and per-task token, sandbox egress only to the proxy port; not implemented, so the executor cannot authenticate and stays disabled",
+  "post_run_checks": [
+   "session commits exported as a bundle, imported with fsck into the runner repository",
+   "every commit checked: authorized and forbidden paths, symlinks, submodules, new executables, non-diagram binaries, control commands",
+   "cumulative changed paths and lines, per-file-version size",
+   "validation on read-only runner-made trees with a fresh writable scratch per check, in three separately reported groups: trusted controls from the pinned reviewed revision, reviewed regression tests against candidate code, candidate-authored checks",
+   "all trees re-hashed unchanged after validation; validation report bound to the candidate tree hash (audit, state reports, commit trailers, draft PR)"
+  ],
+  "publication": "runner builds one commit whose tree must equal the validation report tree, on the pinned commit (session history never pushed), pushes agent/task-<issue>-<attempt> without force and opens a draft PR; never main, never merges",
+  "retries": "validation_failed counts as an attempt; bounded by max_attempts",
+  "session_credentials": "none: isolated HOME and TMPDIR inside the workspace, no Git configuration, no tokens",
+  "supervision": "one deadline, aggregate CPU budget, output limit, lease renewal, revocation and fencing across session, export and validation; synchronous lease and revocation confirmation before publication",
+  "workspaces": "standalone repositories created by the runner; no shared Git metadata"
+ },
  "kind": "task_lifecycle",
  "labels": {
   "claimed": "agent:claimed",
@@ -27,7 +44,7 @@
   "task": "agent:task"
  },
  "schema": "crowdquant.status/1",
- "spec_format": "Fenced ```task JSON block: executor, params, requires, paths, budget, commit",
+ "spec_format": "Fenced ```task JSON block: executor, params, requires, paths, budget, commit, priority, allow_regression_changes (development only)",
  "states": [
   "discovered",
   "invalid",

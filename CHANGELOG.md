@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Immutable validation after the follow-up review of PR #38. A candidate test that rewrote a later check's input was reproduced first (`test_followup_*`, fails with writable inputs).
+  - **Read-only inputs.** Validation now runs on runner-made, read-only checkouts with a fresh writable scratch directory per check (Seatbelt profile).
+  - **Three groups, reported separately.** Trusted controls run from the reviewed revision (`dev_controls`, `ops/run_trusted.py`); the reviewed tests run against the candidate's code (`dev_regression`, overridable only by a signed `allow_regression_changes`); candidate-authored checks run last (`dev_candidate_checks`). `dev_validation` was removed.
+  - **Bound to the bytes.** All trees are re-hashed after validation. A `crowdquant.validation/1` report binds the results to the candidate tree hash; its SHA-256 is recorded in the audit, the state reports, the commit trailers and the draft PR, and publication requires the published tree to equal it.
+  - **Credentials and egress.** Model credential delivery through a runner-side proxy with egress only to the proxy port is designed (`docs/claude_executor.md` section 5); the proxy-port profile is implemented and tested, the proxy is not.
+  - **macOS tests.** `tests/test_isolation_macos.py` covers read-only trees, denied secrets and listings, sqlite under denied ancestors, no network and proxy-only egress. A new `macos-latest` CI job runs the isolation and end-to-end tests with `CROWDQUANT_REQUIRE_SEATBELT=1`, so it fails rather than skips.
+
+  The Claude Code executor remains disabled.
+- Development loop hardened after the independent review of PR #38. All three High findings were reproduced by tests before fixing:
+  - **Isolation.** Sessions, export and validation run only in an enforced macOS sandbox (no runner home, state, repository, trust files, Keychain or `/Volumes`; no network for validation), proven by a canary self-test before every task, or the task fails closed. They run in standalone workspaces that share no Git metadata with the runner's clone.
+  - **Per-commit inspection.** Session commits arrive as a bundle imported with fsck. Every commit is inspected, with cumulative limits and a per-file-version limit. Only a runner-built commit of the validated tree is pushed.
+  - **One supervisor.** A single supervisor (deadline, aggregate CPU, output, lease, revocation, fencing) covers session, export and validation, with a synchronous lease and revocation confirmation before publication.
+
+  The Claude Code executor remains disabled.
+- Runner development loop (`ops/devloop.py`): after a development session the runner validates history, authorized scope, forbidden paths, content and size, runs the validation commands, then pushes `agent/task-<issue>-<attempt>` (restricted, no force, idempotent) and opens a draft PR. Sessions get an isolated HOME and no Git configuration or tokens. Duplicate development specs are refused. End-to-end tests with mock sessions and temporary repositories (`tests/test_devloop_e2e.py`). The Claude Code executor remains disabled.
 - Promotion evidence bound to a recorded final-holdout opening (#34 item 2): evaluation artifacts carry `holdout_opening_sha256`; the gate requires a ledger line for the same experiment and dataset, scored events exactly equal to the opened events, and an untampered ledger; the signed approval subject names the opening. `HoldoutLedger.record()` and `find()`.
 - Public repository readiness (`docs/security/public_readiness.md`): history, branch, issue and PR audit (no secrets or personal data found); proposed `main` ruleset (`docs/security/main-ruleset.json`), secret scanning and a machine account; ordered list of human actions. CI actions pinned to commit SHAs (v7, Node 24; #17) with `persist-credentials: false`.
 - Bounded Claude Code executor design (`docs/claude_executor.md`, `ops/claude/settings.json`), still disabled: `--bare`, `dontAsk`, restrictive settings from the pinned commit, sandbox without network, deny rules for credentials, pushing and policy files, turn and spend caps. Tests fail if it is enabled or loosened.

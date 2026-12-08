@@ -57,7 +57,40 @@ def lifecycle():
                 'multi_worker_default': False,
                 'revocation': '/revoke (stops a running task at the next check)',
                 'runner_never_authorizes': True, 'spec_edit_voids_authorization': True},
-            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit'}
+            'development_tasks': {
+                'isolation': 'untrusted code (session, export, validation) runs only in an enforced OS sandbox '
+                             '(macOS sandbox-exec): no runner home, state, repository, trust files, Keychain or '
+                             '/Volumes; validation has no network; a canary self-test precedes every task, '
+                             'otherwise the task fails closed (isolation_failed)',
+                'workspaces': 'standalone repositories created by the runner; no shared Git metadata',
+                'session_credentials': 'none: isolated HOME and TMPDIR inside the workspace, no Git configuration, '
+                                       'no tokens',
+                'post_run_checks': ['session commits exported as a bundle, imported with fsck into the runner '
+                                    'repository',
+                                    'every commit checked: authorized and forbidden paths, symlinks, submodules, '
+                                    'new executables, non-diagram binaries, control commands',
+                                    'cumulative changed paths and lines, per-file-version size',
+                                    'validation on read-only runner-made trees with a fresh writable scratch per '
+                                    'check, in three separately reported groups: trusted controls from the pinned '
+                                    'reviewed revision, reviewed regression tests against candidate code, '
+                                    'candidate-authored checks',
+                                    'all trees re-hashed unchanged after validation; validation report bound to '
+                                    'the candidate tree hash (audit, state reports, commit trailers, draft PR)'],
+                'model_credentials': 'design only (docs/claude_executor.md section 5): runner-side proxy with a '
+                                     'spending-limited key and per-task token, sandbox egress only to the proxy '
+                                     'port; not implemented, so the executor cannot authenticate and stays '
+                                     'disabled',
+                'supervision': 'one deadline, aggregate CPU budget, output limit, lease renewal, revocation and '
+                               'fencing across session, export and validation; synchronous lease and revocation '
+                               'confirmation before publication',
+                'publication': 'runner builds one commit whose tree must equal the validation report tree, on the '
+                               'pinned commit (session '
+                               'history never pushed), pushes agent/task-<issue>-<attempt> without force and '
+                               'opens a draft PR; never main, never merges',
+                'duplicates': 'an identical development spec on another active or done issue is refused',
+                'retries': 'validation_failed counts as an attempt; bounded by max_attempts'},
+            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit, priority, '
+                           'allow_regression_changes (development only)'}
 
 
 def project(root=Path('.')):
@@ -80,7 +113,9 @@ def project(root=Path('.')):
             'champions': [],
             'approvers_configured': len(signing.allowed_principals(signing.DEFAULT_ALLOWED_SIGNERS)),
             'runner': {'authorization': cfg.get('authorization'), 'workers_documented': ['mac-mini', 'windows-rtx5090'],
-                       'executors': {k: v.get('enabled', True) for k, v in sorted(cfg.get('executors', {}).items())}},
+                       'executors': {k: v.get('enabled', True) for k, v in sorted(cfg.get('executors', {}).items())},
+                       'development_executors': sorted(k for k, v in cfg.get('executors', {}).items()
+                                                       if v.get('development'))},
             'tests': tests,
             'status_files': ['status/project.json', 'status/roadmap.json', 'status/experiments.json',
                              'status/task_lifecycle.json', 'status/tasks.json']}

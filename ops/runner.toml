@@ -22,6 +22,9 @@ max_memory_mb = 4096
 max_output_bytes = 1000000
 max_runs_per_day = 20
 max_cpu_hours_per_day = 4.0
+# Development tasks (ops/devloop.py). Untrusted code runs only in an enforced sandbox proven by a canary
+# self-test before each task; "none" makes development executors refuse to run. Windows and Linux: refuses.
+dev_isolation = "seatbelt"
 
 [worker]
 id = "mac-mini"
@@ -61,6 +64,8 @@ artifacts = ["out"]
 # dontAsk mode, no session persistence, at most 40 turns and 10 USD per run. It commits locally in the task
 # worktree only; it cannot push, call GitHub or reach the network (settings deny list and sandbox).
 enabled = false
+development = true                          # commits are validated and published by the runner (ops/devloop.py)
+network = true                              # the session needs the model API; validation never has network
 argv = ["claude", "-p", "{prompt}", "--bare", "--settings", "ops/claude/settings.json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--no-session-persistence", "--output-format", "json", "--max-turns", "{max_turns}", "--max-budget-usd", "{max_budget_usd}"]
 params = { prompt = "str", max_turns = "int:1..40", max_budget_usd = "int:1..10" }
 note = "Disabled by default; see docs/claude_executor.md"
