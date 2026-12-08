@@ -33,6 +33,11 @@ CrowdQuant asks a simple question: can financial microstructure and optimal exec
 | Inventory and liquidity | How do expiry, fees, settlement and correlated demand affect a hypothetical inventory policy? | Paper replay, cash utilization, downside and scenario bounds. |
 | Continuous research | Does a challenger improve reliably on a frozen baseline? | Reproducible experiments, uncertainty and an independent approval gate. |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/terminal-regimes.dark.svg">
+  <img alt="Conceptual quote trajectories illustrating terminal liquidation and a demand squeeze, not observed market prices." src="docs/assets/diagrams/terminal-regimes.light.svg">
+</picture>
+
 Ticket prices are not replicable financial derivative prices. An executable purchase cost, a quote-based market reference and personal willingness to pay are different quantities. A vanished quote is not evidence of a fill.
 
 ## From observation to evidence
