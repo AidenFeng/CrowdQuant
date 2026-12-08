@@ -95,7 +95,7 @@ The dedicated operating-system user is the real boundary. Everything else narrow
 ## Activation checklist (human)
 
 1. Merge the runner PRs and apply the `main` ruleset (`docs/security/public_readiness.md`).
-2. Review the runner-side validation and publication (`ops/devloop.py`, PR #37). The GitHub token must stay with the runner, outside the sandbox and the session's environment.
+2. Review the runner-side validation and publication (`ops/devloop.py`, PR #38). The GitHub token must stay with the runner, outside the sandbox and the session's environment.
 3. Create the dedicated macOS user (`docs/autonomy.md`, activation prerequisites). Optionally install `/Library/Application Support/ClaudeCode/managed-settings.json` with the same deny rules, so they apply regardless of the settings file at the pinned commit.
 4. Provide the model credential to that user only, for example through an `apiKeyHelper` that reads a file owned by the runner user. `--bare` does not read OAuth or Keychain credentials. Set a spending limit on the API key.
 5. Run one supervised task with `max_turns` 10 and `max_budget_usd` 2. Review the audit log, the session JSON and the diff.
