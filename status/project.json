@@ -3,8 +3,7 @@
  "champions": [],
  "current_phase": "1.1",
  "experiment_counts": {
-  "completed": 1,
-  "registered": 1
+  "completed": 2
  },
  "kind": "project",
  "policies": {
@@ -18,8 +17,8 @@
  "project": "CrowdQuant",
  "registries": {
   "research/registry/experiments.jsonl": {
-   "head_sha256": "8d67af1fae0160759380eecf814071ae3a779402c2d537971ff7f30438143d50",
-   "lines": 5
+   "head_sha256": "792a913ea5b94956d0a823d739abf7c643edf4e0e668f151c0219faca3cbaeac",
+   "lines": 6
   }
  },
  "runner": {
