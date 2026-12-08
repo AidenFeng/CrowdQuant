@@ -46,7 +46,7 @@ The V0 path is frozen for EXP-0001. Use the V1 evaluator for new point-forecast 
 | Final holdout | Newest events excluded from development folds. Register the experiment and record one opening before scoring. |
 | Reporting | Configuration and dataset hashes, dropped-row counts, fold metrics and event-level errors. |
 
-The holdout ledger rejects repeated registered openings and event reuse between openings. It is an audit control, not a proof that unrecorded evaluations never happened. The promotion gate still needs independently verified binding to the opening. Never tune a protocol on the final holdout.
+The holdout ledger rejects repeated registered openings and event reuse between openings. It is an audit control, not a proof that unrecorded evaluations never happened. The promotion gate binds evidence to the opening: the evaluation artifact must cite one recorded opening for the same experiment and dataset, and must be scored on exactly the opened events. The signed approval names that opening (PR #36, pending review). Never tune a protocol on the final holdout.
 
 See [forecasting evaluation](evaluation.md) for exact configuration and access semantics.
 
@@ -105,6 +105,6 @@ Read the [PR #19 validation](../research/validation/PR-19_validation.md) and [he
   <img alt="Model lifecycle and gate: experiment evidence, comparison and human approval before a champion; synthetic evidence ineligible." src="assets/diagrams/model-lifecycle.light.svg">
 </picture>
 
-A registered challenger must be evaluated on appropriate empirical evidence, with a content-addressed evaluation artifact, validated risk and calibration, compliance and signed human approval. Do not treat passing unit tests or synthetic comparisons as promotion evidence.
+A registered challenger must be evaluated on appropriate empirical evidence, with a content-addressed evaluation artifact bound to one recorded final-holdout opening, validated risk and calibration, compliance and signed human approval. Do not treat passing unit tests or synthetic comparisons as promotion evidence.
 
 The first empirical study is blocked by permission, data coverage, cutoff and cost provenance, and independent validation. The first production decision has additional controls. See [champion-challenger](champion_challenger.md), [approvals](approvals.md) and [roadmap](roadmap.md).

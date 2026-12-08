@@ -84,7 +84,7 @@ The [methodology guide](research_methodology.md) explains the evaluation and rep
   <img alt="Experimental, candidate, challenger, champion and retired model states; evidence and signed approval gate promotion." src="assets/diagrams/model-lifecycle.light.svg">
 </picture>
 
-The model registry is not a deployment service. Synthetic evidence is ineligible for empirical promotion. A favorable comparison is insufficient: the registered evaluation artifact, uncertainty, calibration, risk, compliance and independent human approval must all be considered. Holdout-access binding remains a separate gate to complete and independently verify.
+The model registry is not a deployment service. Synthetic evidence is ineligible for empirical promotion. A favorable comparison is insufficient: the registered evaluation artifact, uncertainty, calibration, risk, compliance and independent human approval must all be considered. The gate also requires the evaluation to be scored on exactly the events of one recorded final-holdout opening (PR #36, pending review); this does not prove that no unrecorded evaluation happened.
 
 No production champion or live order path is authorized.
 
