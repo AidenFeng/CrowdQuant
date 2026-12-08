@@ -33,6 +33,7 @@ jobs:
     runs-on: macos-latest
     env:
       CROWDQUANT_REQUIRE_SEATBELT: '1'
+      CROWDQUANT_KEYCHAIN_TEST: '1'        # temporary keychain on a throw-away runner; no real secrets
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1, pinned by commit (#17)
         with:
