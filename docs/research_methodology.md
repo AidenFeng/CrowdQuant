@@ -63,6 +63,11 @@ The following results are **synthetic method diagnostics**, reported in the [hea
 | Log-normal sigma = 1 | 5.2% | 2.1% |
 | Log-normal sigma = 1.5 | 9.1% | 3.9% |
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/inference-diagnostics.dark.svg">
+  <img alt="Synthetic 60-event false favorable verdict rates decrease from 5.2 to 2.1 percent for moderate tails and from 9.1 to 3.9 percent for heavier tails; power falls from 85 to 64 percent under skewed noise." src="assets/diagrams/inference-diagnostics.light.svg">
+</picture>
+
 The nominal one-sided rate is 2.5%. For a genuine 0.5 standard-deviation improvement under skewed noise, reported power falls from 85% to 64% at 60 events. A more conservative rule trades power for protection against a false favorable verdict; the remaining extreme-tail excess is a negative result, not a resolved issue.
 
 ## 05 / Separate forecasting from decisions
