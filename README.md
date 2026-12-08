@@ -1,74 +1,113 @@
 # CrowdQuant Research
 
-**Finite-Horizon Market Microstructure in Secondary Electronic Music Ticket Markets**
+**A quantitative research laboratory for finite-horizon secondary electronic music ticket markets.**
 
-Version 0.1.0 | Research prototype | Initial universe: NYC | Initial platform: CrowdVolt
+New York City · CrowdVolt (initial research venue) · Offline research prototype
 
-CrowdQuant investigates whether financial market microstructure, finite-horizon pricing, optimal execution and inventory risk models transfer to a consumption-driven ticket market. The consumer track seeks affordable admission; the trading lab tests liquidity provision and inventory hypotheses in simulation; the research track maintains reproducible experiments and controlled model evolution.
+CrowdQuant asks a simple question: can financial microstructure and optimal execution methods help explain and navigate a market in which the right to resell a ticket expires, liquidity can vanish, and admission has personal consumption value?
+
+> **Research status:** offline software and synthetic experiments. No authorized live market feed, verified market-wide transaction dataset, production model, or live order execution. The documentation describes the development stack; inclusion in a diagram does not imply deployment.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/architecture.dark.svg">
-  <img alt="CrowdQuant architecture: sources, adapters, stores and registries, research engine and governance. Live CrowdVolt data and live execution are disabled by policy; external data providers are proposed." src="docs/assets/diagrams/architecture.light.svg">
+  <img alt="Five-lane architecture from evidence sources through adapters, registries, offline research and governance. Live collection and execution disabled." src="docs/assets/diagrams/architecture.light.svg">
 </picture>
 
-Solid cards are implemented; dashed cards are proposed or disabled by policy. More diagrams: [data pipeline](docs/assets/diagrams/data-pipeline.light.svg), [research workflow](docs/assets/diagrams/research-workflow.light.svg), [model lifecycle](docs/assets/diagrams/model-lifecycle.light.svg). Design rules: [visual design specification](docs/visual_design.md).
+## Explore the project
 
-## Quick start (macOS, Linux, Windows)
+| Start here | What you will learn |
+| --- | --- |
+| [Illustrated research guide](docs/research_guide.md) | Why the market is interesting, what is being modeled, and how evidence becomes a research conclusion. |
+| [Research methodology and evidence](docs/research_methodology.md) | Point-in-time datasets, price forecasts, inference, replay, uncertainty and recorded negative results. |
+| [System architecture](docs/architecture.md) | Schemas, modules, evidence classes and permission boundaries. |
+| [Autonomous development and deployment](docs/deployment_guide.md) | GitHub coordination, Mac mini, optional RTX 5090 and the gates before activation. |
+| [Research charter](research/charter.md) | Formal research questions and intended contributions. |
+| [Roadmap](docs/roadmap.md) | Research and engineering deliverables in dependency order. |
 
-Python 3.11+ is required. The initial offline implementation uses only the standard library. From the repository root:
+## What we investigate
+
+| Research track | Question | Decision or output |
+| --- | --- | --- |
+| Market microstructure | Do spreads, depth, quote changes and time remaining predict future liquidity? | Conditional quote distributions and regime hypotheses. |
+| Consumer execution | When should a consumer buy, wait or abstain? | All-in cost, acquisition probability, missed-event utility. |
+| Inventory and liquidity | How do expiry, fees, settlement and correlated demand affect a hypothetical inventory policy? | Paper replay, cash utilization, downside and scenario bounds. |
+| Continuous research | Does a challenger improve reliably on a frozen baseline? | Reproducible experiments, uncertainty and an independent approval gate. |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/terminal-regimes.dark.svg">
+  <img alt="Conceptual quote trajectories illustrating terminal liquidation and a demand squeeze, not observed market prices." src="docs/assets/diagrams/terminal-regimes.light.svg">
+</picture>
+
+Ticket prices are not replicable financial derivative prices. An executable purchase cost, a quote-based market reference and personal willingness to pay are different quantities. A vanished quote is not evidence of a fill.
+
+## From observation to evidence
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/research-workflow.dark.svg">
+  <img alt="Research workflow: hypotheses, registered protocol, execution, completed or rejected experiments and feedback." src="docs/assets/diagrams/research-workflow.light.svg">
+</picture>
+
+A hypothesis is not an empirical finding. Synthetic tests validate code and methods; registered empirical studies require permissioned evidence, point-in-time construction, event-disjoint temporal splits, uncertainty estimates and a recorded evaluation artifact. Negative results are retained.
+
+[Read the methodology →](docs/research_methodology.md)
+
+## Run the offline prototype
+
+Python 3.11+ is required; the core research package uses the standard library. Run from the repository root:
 
 ```bash
 python3 -m unittest discover -s tests -v
 python3 -m crowdquant demo
 python3 -m crowdquant research --input data/synthetic.csv
 python3 -m crowdquant.report --input artifacts/research_run.json
-python3 -m crowdquant replay              # EXP-0002 synthetic event-time replay
-python3 -m crowdquant.fieldobs summary    # local field observation journal
+python3 -m crowdquant evaluate --input data/synthetic.csv --holdout-events 6
+python3 -m crowdquant replay
+python3 -m crowdquant.weekly --input data/synthetic.csv
 ```
 
-With [uv](https://docs.astral.sh/uv/), run `uv sync` once to create `.venv` on the pinned Python 3.12, then prefix the commands above with `uv run` (for example, `uv run python -m unittest discover -s tests -v`).
+The demo creates fictional observations. Open the local `artifacts/dashboard.html` after generating the report. It is a static research report, not a live trading terminal. On Windows use `py -3` where needed. With [uv](https://docs.astral.sh/uv/), run `uv sync` and prefix commands with `uv run`.
 
-On Windows, replace `python3` with `py -3` if needed. Open `artifacts/dashboard.html` in a browser. The synthetic demo generates 36 fictional events and 1,728 quotes with deliberately constructed regimes. It is not empirical evidence.
+Do not substitute real platform data without recorded permission. Keep raw data, credentials and personal records out of Git.
 
-## Research workflow
+## Development architecture
 
-1. Read [research charter](research/charter.md), [terminal regimes](research/notes/001_terminal_regimes.md), and [roadmap](docs/roadmap.md).
-2. Resolve [Phase 0](docs/market_feasibility.md) and document permission before collecting platform data. No undocumented endpoints or credentials are included.
-3. Import permissioned, normalized CSV data using [the schema](docs/data_contract.md). Run the same CLI with that file; keep all raw data out of Git.
-4. Define a hypothesis and freeze an experiment protocol before testing. Record all results, including negative results, under `research/experiments/`.
-5. Compare models on chronological, event-disjoint validation windows. A candidate cannot promote itself or activate live execution.
-6. Generate a local weekly report using `python3 -m crowdquant.weekly --input data/synthetic.csv` for a demo, or specify an authorized dataset. Schedule externally only after deployment and data permissions are established.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/collaboration-overview.dark.svg">
+  <img alt="Target architecture: ChatGPT research director, GitHub coordination hub, Mac mini autonomous runner and optional RTX 5090 compute worker; activation pending." src="docs/assets/diagrams/collaboration-overview.light.svg">
+</picture>
 
-## GitHub and Claude Code
+The simplified collaboration map above explains the intended research loop. The detailed infrastructure view below shows its components and implementation status.
 
-This starter can be used as a normal Git repository. If extracted from ZIP, initialize it first:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/dev-infrastructure.dark.svg">
+  <img alt="Human researcher, agents, GitHub, a local task runner and optional compute workers; Claude Code executor disabled and GPU worker not verified." src="docs/assets/diagrams/dev-infrastructure.light.svg">
+</picture>
 
-```bash
-git init -b main
-git add .
-git commit -m "Initialize CrowdQuant research platform"
-```
+GitHub is the coordination hub. The Mac mini is the intended primary runner; the RTX 5090 is an optional compute worker. No shared storage or NAS is used. Runner scaffolding exists, but activation and real GPU validation remain separate tasks. The Claude Code executor is disabled.
 
-Create an empty private GitHub repository, then set its remote and push:
-
-```bash
-git remote add origin https://github.com/YOUR_USERNAME/CrowdQuant.git
-git push -u origin main
-```
-
-If using the included Git bundle instead, clone it with `git clone CrowdQuant_v0.1.0.bundle CrowdQuant`, then set the remote with `git remote set-url origin YOUR_GITHUB_REPOSITORY_URL`.
-
-Launch Claude Code from the repository root using `claude` (if installed). `CLAUDE.md` and `AGENTS.md` define persistent coding and research rules. Review diffs before committing. GitHub CI runs unit tests and the offline pipeline; it does not collect data or place orders.
+[Read the deployment guide →](docs/deployment_guide.md)
 
 ## Repository map
 
-- `crowdquant/`: V0 quote ingestion, synthetic generator, chronological model evaluation, quote replay, inventory stress, paper basket risk, report generation. Phase 1 (see [architecture](docs/architecture.md)): evidence classes, venue/DJ/event/tier registries, cutoff evidence registry, order book snapshots, transaction cost schema, data adapters and snapshot store, field observation journal, feature library, event-time replay, experiment and model registries.
-- `research/`: charter, field journal, research notes, hypotheses, experiments, model cards, weekly reports, decisions and machine-readable registries (`research/registry/`).
-- `docs/`: feasibility checklist, schema, architecture, feature library, backtesting, champion-challenger protocol, roadmap, model lifecycle and [visual design specification](docs/visual_design.md); generated diagrams in `docs/assets/diagrams/`.
-- `config/`: proposed governance settings; not automatically enforced unless explicitly noted.
-- `tests/`: regression tests; `.github/workflows/ci.yml`: CI configuration.
-- `data/`, `artifacts/`: local data and generated outputs, excluded from Git by default.
+| Path | Responsibility |
+| --- | --- |
+| `crowdquant/` | Evidence, registries, point-in-time features, evaluation, replay, risk and governance. |
+| `research/` | Charter, hypotheses, experiments, validation, decision records and benchmark results. |
+| `docs/` | Technical contracts, research guides and reproducible architecture diagrams. |
+| `ops/` | GitHub-backed signed task runner, task state and status tooling. |
+| `status/` | Machine-readable project, roadmap, experiment and task status. |
+| `config/` | Research and governance policies. |
+| `tests/`, `.github/workflows/` | Regression tests and CI. |
+| `data/`, `artifacts/` | Local inputs and generated outputs; excluded from Git by default. |
 
-## Current limitations
+## Evidence and limitations
 
-No live CrowdVolt connector (the authorized live adapter refuses to run), actual fill data, verified cutoffs or fees, weather or popularity data source, passive-quoting simulator, model deployment service, or live execution. V0 accepts only nonempty two-sided top-of-book snapshots with known cutoff provenance and explicit fees; it excludes empty books, so it cannot estimate unconditional availability, fill probabilities, or terminal liquidity disappearance. An authorized source must be verified before production research. Inventory results are one-ticket event-isolated scenarios, not a portfolio P&L or market-making backtest. The dashboard is a static offline report, not a live terminal. Weekly reporting is a callable local job, not a deployed scheduler. See the roadmap for next steps.
+- [PR #19 validation report](research/validation/PR-19_validation.md): independent-review findings and corrections to the initial offline experiments.
+- [Heavy-tail study](research/validation/heavy_tail_study.md): synthetic inference diagnostics, including residual false verdicts and power costs.
+- [Data feasibility](docs/market_feasibility.md): unresolved data permissions, cutoff and fee evidence.
+- [Backtesting](docs/backtesting.md): simulated fills, expiry and payout assumptions; not a verified order-matching model.
+- [Model governance](docs/champion_challenger.md): evidence binding and approval gates; no champion is deployed.
+
+Solid diagram cards denote implemented components in the documented branch; dashed cards indicate proposed or disabled capabilities. See the [visual design specification](docs/visual_design.md) and [machine-readable status](status/project.json). A green CI result validates the tested code paths, not market profitability or production readiness.
+
+Contributors and agents must follow [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md). All changes go through review; data collection, execution and promotion require explicit separate authorization.

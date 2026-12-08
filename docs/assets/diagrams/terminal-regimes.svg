@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="650" viewBox="0 0 1600 650" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Two competing terminal regimes</title>
+<desc id="d">Two conceptual quote paths approaching a trading cutoff: seller liquidation and a demand squeeze. Not market observations.</desc>
+<style>svg{--bg:#FAFAFA;--lane:#F4F4F5;--lane-border:#E4E4E7;--card:#FFFFFF;--border:#E4E4E7;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--tile:#F4F4F5;--icon:#3F3F46;--line:#A1A1AA;--implemented:#2F855A;--proposed:#B7791F;--disabled:#B4534F;--chip:#F4F4F5;--card-muted:#FCFCFC}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--lane:#131316;--lane-border:#26262B;--card:#18181B;--border:#2E2E34;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--tile:#232328;--icon:#D4D4D8;--line:#5B5B63;--implemented:#5FBF8A;--proposed:#D9A441;--disabled:#E07B76;--chip:#232328;--card-muted:#141417}}</style>
+<rect width="1600" height="650" fill="var(--bg)"/>
+<g>
+<text x="48" y="62" font-size="30" font-weight="650" fill="var(--text)">Two competing terminal regimes</text>
+<text x="48" y="96" font-size="19" fill="var(--muted)">Conceptual hypotheses only · neither trajectory is measured market data</text>
+<g transform="translate(48 132)">
+<rect x="0" y="0" width="740" height="440" rx="16" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="28" y="45" font-size="25" font-weight="650" fill="var(--text)">Terminal liquidation</text>
+<text x="28" y="77" font-size="18" fill="var(--muted)">Seller urgency and approaching expiry</text>
+<g transform="translate(12 100)">
+<path d="M 76 20 V 280 H 668" fill="none" stroke="var(--line)" stroke-width="2"/>
+<path d="M 76 85 H 668 M 76 150 H 668 M 76 215 H 668" fill="none" stroke="var(--border)" stroke-width="1"/>
+<path d="M 640 20 V 280" stroke="var(--muted)" stroke-dasharray="7 6" stroke-width="2"/>
+<path d="M 90 90 L 185 100 L 280 85 L 375 150 L 465 180 L 545 232 L 615 262" stroke="var(--text)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="615" cy="262" r="6" fill="var(--text)"/>
+<text x="76" y="14" font-size="16" fill="var(--muted)">Relative quote level</text>
+<text x="76" y="310" font-size="16" fill="var(--muted)">Earlier</text>
+<text x="640" y="310" font-size="16" text-anchor="end" fill="var(--muted)">Trading cutoff</text>
+<text x="370" y="310" font-size="16" text-anchor="middle" fill="var(--muted)">Time advancing</text>
+</g>
+</g>
+<g transform="translate(812 132)">
+<rect x="0" y="0" width="740" height="440" rx="16" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="28" y="45" font-size="25" font-weight="650" fill="var(--text)">Terminal demand squeeze</text>
+<text x="28" y="77" font-size="18" fill="var(--muted)">Buyer urgency and declining availability</text>
+<g transform="translate(12 100)">
+<path d="M 76 20 V 280 H 668" fill="none" stroke="var(--line)" stroke-width="2"/>
+<path d="M 76 85 H 668 M 76 150 H 668 M 76 215 H 668" fill="none" stroke="var(--border)" stroke-width="1"/>
+<path d="M 640 20 V 280" stroke="var(--muted)" stroke-dasharray="7 6" stroke-width="2"/>
+<path d="M 90 220 L 185 235 L 280 200 L 375 210 L 465 150 L 545 110 L 615 62" stroke="var(--text)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="615" cy="62" r="6" fill="var(--text)"/>
+<text x="76" y="14" font-size="16" fill="var(--muted)">Relative quote level</text>
+<text x="76" y="310" font-size="16" fill="var(--muted)">Earlier</text>
+<text x="640" y="310" font-size="16" text-anchor="end" fill="var(--muted)">Trading cutoff</text>
+<text x="370" y="310" font-size="16" text-anchor="middle" fill="var(--muted)">Time advancing</text>
+</g>
+</g>
+<text x="48" y="612" font-size="17" fill="var(--muted)">Schematic paths, not observed prices. The cutoff is event- and tier-specific; disappearing quotes do not establish fills.</text>
+</g>
+</svg>
