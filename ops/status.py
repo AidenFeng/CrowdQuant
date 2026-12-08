@@ -70,16 +70,27 @@ def lifecycle():
                                     'every commit checked: authorized and forbidden paths, symlinks, submodules, '
                                     'new executables, non-diagram binaries, control commands',
                                     'cumulative changed paths and lines, per-file-version size',
-                                    'validation commands on a clean checkout of exactly the inspected tree'],
+                                    'validation on read-only runner-made trees with a fresh writable scratch per '
+                                    'check, in three separately reported groups: trusted controls from the pinned '
+                                    'reviewed revision, reviewed regression tests against candidate code, '
+                                    'candidate-authored checks',
+                                    'all trees re-hashed unchanged after validation; validation report bound to '
+                                    'the candidate tree hash (audit, state reports, commit trailers, draft PR)'],
+                'model_credentials': 'design only (docs/claude_executor.md section 5): runner-side proxy with a '
+                                     'spending-limited key and per-task token, sandbox egress only to the proxy '
+                                     'port; not implemented, so the executor cannot authenticate and stays '
+                                     'disabled',
                 'supervision': 'one deadline, aggregate CPU budget, output limit, lease renewal, revocation and '
                                'fencing across session, export and validation; synchronous lease and revocation '
                                'confirmation before publication',
-                'publication': 'runner builds one commit from the validated tree on the pinned commit (session '
+                'publication': 'runner builds one commit whose tree must equal the validation report tree, on the '
+                               'pinned commit (session '
                                'history never pushed), pushes agent/task-<issue>-<attempt> without force and '
                                'opens a draft PR; never main, never merges',
                 'duplicates': 'an identical development spec on another active or done issue is refused',
                 'retries': 'validation_failed counts as an attempt; bounded by max_attempts'},
-            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit, priority'}
+            'spec_format': 'Fenced ```task JSON block: executor, params, requires, paths, budget, commit, priority, '
+                           'allow_regression_changes (development only)'}
 
 
 def project(root=Path('.')):

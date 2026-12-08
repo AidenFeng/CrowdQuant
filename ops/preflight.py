@@ -87,6 +87,13 @@ def check(cfg, config_path, offline=False, gh_login=None, run=subprocess.run, is
         f'dev_isolation = {cfg.dev_isolation!r}: ' + ('sandbox self-test passed' if not problems else
         '; '.join(problems) + ('' if enabled_dev else ' (autonomous development unavailable; other tasks unaffected)')),
         'fail' if enabled_dev else 'warn')
+    # Follow-up review of PR #38: network = true is not domain-restricted until the model proxy exists
+    # (docs/claude_executor.md section 5).
+    open_net = sorted(n for n, e in cfg.executors.items() if e.development and e.network)
+    add(not open_net, 'development network egress',
+        f'{open_net}: network = true is not domain-restricted; the model proxy design is not implemented'
+        if open_net else 'no development executor has unrestricted network',
+        'fail' if set(open_net) & set(enabled_dev) else 'warn')
     overlap = sorted(set(cfg.runner_actors) & set(cfg.authorized_actors))
     add(not overlap, 'separate runner identity',
         f'{overlap} both authorize and post claims; prefer a machine account for runner_actors' if overlap
@@ -96,6 +103,12 @@ def check(cfg, config_path, offline=False, gh_login=None, run=subprocess.run, is
     ref = run(['git', '-C', str(repo), 'rev-parse', '--verify', '--quiet', f'{cfg.reviewed_ref}^{{commit}}'],
               capture_output=True, text=True)
     add(ref.returncode == 0, 'reviewed_ref resolves', f'{cfg.reviewed_ref} in {repo}')
+    if ref.returncode == 0 and any(e.development for e in cfg.executors.values()):
+        ctl = run(['git', '-C', str(repo), 'cat-file', '-e', f'{cfg.reviewed_ref}:ops/run_trusted.py'],
+                  capture_output=True, text=True)
+        add(ctl.returncode == 0, 'trusted validation controls',
+            f'ops/run_trusted.py at {cfg.reviewed_ref}' + ('' if ctl.returncode == 0 else
+            ' is missing; development tasks would fail closed in validation'), 'fail' if enabled_dev else 'warn')
     if sys.platform == 'win32':
         out.append(('warn', 'resource limits', 'CPU and memory limits are POSIX-only; only the timeout applies'))
     if not offline:

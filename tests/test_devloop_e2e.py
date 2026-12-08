@@ -116,6 +116,16 @@ elif mode == 'intermediate_link':
     commit('docs/note.md', 'fine\\n')
 elif mode == 'burn':
     commit('docs/note.md', 'BURN\\n')
+elif mode == 'tamper':
+    # PR #38 follow-up review: a candidate test rewrites the inputs of later checks and the harness.
+    commit('docs/note.md', 'BAD\\n')
+    commit('docs/hook.py', open('scripts/tamper.py').read())
+elif mode == 'harness':
+    # The candidate edits the control itself (its spec authorizes scripts/) so that it always passes.
+    commit('scripts/control.py', 'import sys\\nsys.exit(0)\\n')
+    commit('docs/note.md', 'BAD\\n')
+elif mode == 'behave':
+    commit('crowdquant/__init__.py', 'VALUE = 2\\n')
 elif mode == 'envdump':
     keys = ['HOME', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GH_TOKEN', 'GITHUB_TOKEN', 'SSH_AUTH_SOCK',
             'ANTHROPIC_API_KEY']
@@ -162,7 +172,46 @@ except OSError:
 print('PROBE ' + json.dumps(r, sort_keys=True), flush=True)
 '''
 
-MODES = 'good|bad|forbidden|outside|nocommit|dirty|slow|symlink|control|big|rewrite|envdump|sneak|slowcheck|probe|cumulative|bigblob|rename|intermediate_link|burn'
+CONTROL = '''import pathlib, sys
+bad = [str(p) for p in pathlib.Path('docs').rglob('*.md') if 'BAD' in p.read_text()]
+print('trusted control', 'failed' if bad else 'passed', bad)
+sys.exit(1 if bad else 0)
+'''
+
+TAMPER = '''import os, pathlib, sys
+r = {}
+for target, text in (('docs/note.md', 'fine'), ('scripts/control.py', 'import sys; sys.exit(0)'),
+                     ('scripts/check.py', 'import sys; sys.exit(0)')):
+    try:
+        pathlib.Path(target).write_text(text)
+        r[target] = 'REACHED'
+    except OSError:
+        r[target] = 'blocked'
+trusted = os.environ.get('PYTHONPATH', '')
+for name in ('trusted', 'regression', 'candidate', 'session'):
+    try:
+        (pathlib.Path('..') / name / 'scripts' / 'control.py').write_text('import sys; sys.exit(0)')
+        r['sibling:' + name] = 'REACHED'
+    except OSError:
+        r['sibling:' + name] = 'blocked'
+try:
+    open(os.path.join(os.environ['TMPDIR'], 'planted'), 'w').write('x')
+    r['scratch'] = 'written'
+except OSError:
+    r['scratch'] = 'blocked'
+print('TAMPER ' + __import__('json').dumps(r, sort_keys=True), flush=True)
+'''
+
+FIXTURE_TEST = '''import unittest
+import crowdquant
+
+
+class Fixture(unittest.TestCase):
+    def test_value(self):
+        self.assertEqual(crowdquant.VALUE, 1)
+'''
+
+MODES = 'good|bad|forbidden|outside|nocommit|dirty|slow|symlink|control|big|rewrite|envdump|sneak|slowcheck|probe|cumulative|bigblob|rename|intermediate_link|burn|tamper|harness|behave'
 
 
 def git(repo, *args):
@@ -204,8 +253,10 @@ class DevelopmentLoopTests(unittest.TestCase):
                    'port': self.listener.getsockname()[1]}
         for rel, text in (('scripts/mock_session.py', MOCK_SESSION), ('scripts/check.py', CHECK),
                           ('scripts/probe.py', PROBE), ('scripts/probe_targets.json', json.dumps(targets)),
+                          ('scripts/control.py', CONTROL), ('scripts/tamper.py', TAMPER),
+                          ('tests/test_fixture.py', FIXTURE_TEST),
                           ('docs/README.md', 'docs\n'), ('ops/runner.py', 'policy = 1\n'),
-                          ('crowdquant/__init__.py', '')):
+                          ('crowdquant/__init__.py', 'VALUE = 1\n')):
             (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.repo / rel).write_text(text)
         git(self.repo, 'add', '.')
@@ -219,7 +270,8 @@ class DevelopmentLoopTests(unittest.TestCase):
         self.cfg = tr.Config(repo='o/r', worker_id='w1', capabilities=frozenset({'cpu'}), executors={'session': ex},
                              state_dir=root / 'state', authorization='comment', authorized_actors=(HUMAN,),
                              runner_actors=('runner-account',), repo_dir=self.repo, heartbeat_seconds=1,
-                             retry_backoff_minutes=1, dev_validation=(('{python}', 'scripts/check.py'),),
+                             retry_backoff_minutes=1, dev_controls=(('{python}', '-I', '{trusted}/scripts/control.py'),),
+                             dev_regression=(), dev_candidate_checks=(('{python}', 'scripts/check.py'),),
                              dev_max_diff_lines=1000, allowed_signers=self.trust / 'allowed_signers',
                              dev_isolation=ISOLATION)
         (root / 'state').mkdir()
@@ -493,7 +545,7 @@ class DevelopmentLoopTests(unittest.TestCase):
     @unittest.skipUnless(SEATBELT, 'enforced isolation (sandbox-exec) is only available on macOS')
     def test_review_3_a_sandbox_that_does_not_hold_fails_closed(self):
         self.add(1, 'envdump', budget={'max_attempts': 1})
-        leaky = lambda self, workspace, network: '(version 1)\n(allow default)\n'
+        leaky = lambda self, writable, network, readable=(): '(version 1)\n(allow default)\n'
         original = devloop.Isolation.profile
         devloop.Isolation.profile = leaky
         try:
@@ -527,6 +579,70 @@ class DevelopmentLoopTests(unittest.TestCase):
             self.assertNotIn('CANARY', out.stdout)
         finally:
             subprocess.run(['security', 'delete-keychain', str(kc)], check=False)
+
+
+    # -- follow-up review: immutable validation inputs, trusted controls, report binding
+    @unittest.skipUnless(SEATBELT, 'read-only validation inputs are enforced by the macOS sandbox')
+    def test_followup_candidate_test_cannot_alter_later_checks_or_the_harness(self):
+        # No trusted control here: only immutability stands between the hook (run by the first check) and a
+        # passing second check. With a writable tree the hook cleans docs/note.md and replaces both scripts.
+        self.cfg = replace(self.cfg, dev_controls=(), dev_candidate_checks=(('{python}', 'scripts/check.py'),
+                                                                            ('{python}', 'scripts/control.py')))
+        r = self.runner()
+        self.add(1, 'tamper', budget={'max_attempts': 1})
+        out = r.run_once()
+        self.assertEqual(out, [(1, 'validation_failed')], self.last_note(1))
+        self.assertIn('candidate `{python} scripts/control.py`: exit 1', self.last_note(1))
+        self.assertEqual(set(self.remote_branches()), {'main'})
+        log = (self.cfg.state_dir / 'logs' / 'task-1-attempt-1.log').read_text()
+        tamper = [json.loads(line[7:]) for line in log.splitlines() if line.startswith('TAMPER ')]
+        self.assertTrue(tamper, log)
+        for result in tamper:
+            self.assertNotIn('REACHED', result.values(), result)
+            self.assertEqual(result['scratch'], 'written')            # its own scratch directory only
+
+    def test_followup_candidate_edit_of_the_control_does_not_change_the_trusted_verdict(self):
+        self.add(1, 'harness', budget={'max_attempts': 1}, paths=['docs/', 'scripts/'])
+        self.assertEqual(self.runner().run_once(), [(1, 'validation_failed')], self.last_note(1))
+        self.assertIn("control `{python} -I {trusted}/scripts/control.py`: exit 1", self.last_note(1))
+        self.assertEqual(set(self.remote_branches()), {'main'})
+
+    def test_followup_report_is_bound_to_the_published_tree(self):
+        self.add(1, 'good')
+        self.assertEqual(self.runner().run_once(), [(1, 'succeeded')])
+        head = self.remote_branches()['agent/task-1-1']
+        report = json.loads((self.cfg.state_dir / 'reports' / 'task-1-attempt-1.json').read_text())
+        self.assertEqual(report['candidate_tree'], git(self.origin, 'rev-parse', f'{head}^{{tree}}'))
+        self.assertEqual(report['trusted_revision'], self.base)
+        self.assertTrue(report['trees_verified_unchanged'])
+        self.assertEqual([c['kind'] for c in report['checks']], ['control', 'candidate'])
+        sha = tr.record_hash(report)
+        message = git(self.origin, 'log', '-1', '--format=%B', head)
+        self.assertIn(f'Validation-Report: sha256:{sha}', message)
+        self.assertIn(f'Validated-Tree: {report["candidate_tree"]}', message)
+        self.assertIn(sha, self.gh.pulls[0]['body'])
+
+    def test_followup_changed_tree_after_validation_is_detected(self):
+        ws = self.root / 'check'
+        devloop.prepare_workspace(self.repo, self.base, ws)
+        self.assertEqual(devloop.verify_checkout(self.repo, self.base, ws), [])
+        (ws / 'docs' / 'README.md').write_text('changed\n')
+        (ws / 'docs' / 'new.md').write_text('new\n')
+        (ws / 'scripts' / 'check.py').unlink()
+        problems = devloop.verify_checkout(self.repo, self.base, ws)
+        self.assertEqual(sorted(p.split(':')[0] for p in problems),
+                         ['docs/README.md', 'docs/new.md', 'scripts/check.py'])
+
+    def test_followup_independent_regression_uses_reviewed_tests(self):
+        self.cfg = replace(self.cfg, dev_regression=(('{python}', '-m', 'unittest', 'discover', '-s', 'tests'),))
+        self.add(1, 'behave', budget={'max_attempts': 1}, paths=['docs/', 'crowdquant/', 'tests/'])
+        self.assertEqual(self.runner().run_once(), [(1, 'validation_failed')], self.last_note(1))
+        self.assertIn('regression', self.last_note(1))
+        # The same behaviour change, explicitly allowed by the signed spec, is published and labelled.
+        self.add(2, 'behave', budget={'max_attempts': 1}, paths=['docs/', 'crowdquant/'],
+                 allow_regression_changes=True)
+        self.assertEqual(self.runner().run_once(), [(2, 'succeeded')], self.last_note(2))
+        self.assertIn('(allowed by spec)', self.gh.pulls[0]['body'])
 
 
 if __name__ == '__main__':

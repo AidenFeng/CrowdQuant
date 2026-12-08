@@ -96,6 +96,19 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(self.results(replace(self.cfg, dev_isolation='none'), isolation=None)
                          ['development isolation'][0], 'warn')
 
+    def test_unrestricted_development_network_is_flagged(self):
+        cc = self.cfg.executors['claude_code']
+        warned = replace(self.cfg, executors={'claude_code': replace(cc, network=True)})
+        self.assertEqual(self.results(warned)['development network egress'][0], 'warn')
+        enabled = replace(self.cfg, executors={'claude_code': replace(cc, network=True, enabled=True)})
+        self.assertEqual(self.results(enabled)['development network egress'][0], 'fail')
+
+    def test_missing_trusted_controls_at_reviewed_ref(self):
+        def run(argv, **k):
+            return subprocess.CompletedProcess(argv, 1 if 'cat-file' in argv else 0, 'abc\n', '')
+        r = {n: s for s, n, _ in preflight.check(self.cfg, self.conf, offline=True, run=run, isolation=[])}
+        self.assertEqual(r['trusted validation controls'], 'warn')
+
     @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('sandbox-exec'), 'macOS sandbox only')
     def test_real_sandbox_self_test(self):
         problems = preflight.isolation_problems(self.cfg)
