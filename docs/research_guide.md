@@ -88,7 +88,12 @@ The model registry is not a deployment service. Synthetic evidence is ineligible
 
 No production champion or live order path is authorized.
 
-## 07 / Research and engineering advance in parallel
+## 08 / Research and engineering advance in parallel
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/parallel-workstreams.dark.svg">
+  <img alt="Academic research and production engineering converge at registered experiments, reproducible evidence and human-reviewed changes." src="assets/diagrams/parallel-workstreams.light.svg">
+</picture>
 
 Research work: permission and feasibility, prospective observations, hypotheses, baselines, controlled tests and negative results.
 
