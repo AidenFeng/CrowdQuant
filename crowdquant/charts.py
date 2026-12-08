@@ -32,6 +32,7 @@ EVIDENCE = {
     'empirical': 'Empirical · see the data permission and provenance record',
 }
 W = 1600
+MAX_HEIGHT = 2400          # headless Chrome export clips taller pages
 
 
 class ChartError(ValueError):
@@ -345,6 +346,9 @@ def render(fig, theme='auto'):
         body.append(_t(48, y + 26, line, 20, fill='subtle' if line.startswith('Source') else 'muted'))
         y += 32
     height = int(y + 36)
+    if height > MAX_HEIGHT:
+        raise ChartError(f'figure is {height}px tall; headless PNG export clips above {MAX_HEIGHT}px. '
+                         'Use fewer panels or two columns.')
     def block(t):
         return ';'.join(f'--{k}:{v}' for k, v in THEMES[t].items())
     style = (f'svg{{{block("light")}}}@media (prefers-color-scheme: dark){{svg{{{block("dark")}}}}}'

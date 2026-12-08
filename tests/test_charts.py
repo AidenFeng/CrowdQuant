@@ -53,6 +53,8 @@ class ChartTests(unittest.TestCase):
             fig(evidence='anecdotal')
         with self.assertRaises(ChartError):
             charts.render(fig(title='x' * 200))
+        with self.assertRaises(ChartError):
+            charts.render(fig(columns=1, panel_height=900))
         bad = Panel('Bad', series=[Series('s', [0, 1], [1])])
         with self.assertRaises(ChartError):
             charts.render(fig(panels=[bad]))
