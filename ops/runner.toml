@@ -49,10 +49,18 @@ argv = ["{python}", "research/benchmarks/montecarlo.py", "--backends", "{backend
 params = { backends = "choice:auto|stdlib|numpy|torch-cpu|torch-cuda|torch-mps", sims = "int:32000..8388608", repeats = "int:1..15", worker = "choice:mac-mini|win-rtx5090", out = "path" }
 artifacts = ["out"]                         # returned through the issue (python -m ops fetch-artifact)
 
+[executors.cuda_check]
+# CUDA environment validation (research/benchmarks/cuda_check.py). Small fixed sizes; exit 0 only if every check passes.
+argv = ["{python}", "research/benchmarks/cuda_check.py", "--out", "{out}"]
+params = { out = "path" }
+artifacts = ["out"]
+
 [executors.claude_code]
-# Disabled. Enabling it lets an authorized issue start a Claude Code session on a fresh worktree branch.
-# It may push a branch and open a pull request; it can never merge. Requires a separate human decision.
+# DISABLED. Design and activation steps: docs/claude_executor.md. Enabling it requires a separate explicit human
+# decision. Bounded: --bare (no project hooks, MCP servers or plugins), restrictive settings from the pinned commit,
+# dontAsk mode, no session persistence, at most 40 turns and 10 USD per run. It commits locally in the task
+# worktree only; it cannot push, call GitHub or reach the network (settings deny list and sandbox).
 enabled = false
-argv = ["claude", "-p", "{prompt}", "--max-turns", "{max_turns}", "--permission-mode", "acceptEdits"]
-params = { prompt = "str", max_turns = "int" }
-note = "Disabled by default"
+argv = ["claude", "-p", "{prompt}", "--bare", "--settings", "ops/claude/settings.json", "--permission-mode", "dontAsk", "--strict-mcp-config", "--no-session-persistence", "--output-format", "json", "--max-turns", "{max_turns}", "--max-budget-usd", "{max_budget_usd}"]
+params = { prompt = "str", max_turns = "int:1..40", max_budget_usd = "int:1..10" }
+note = "Disabled by default; see docs/claude_executor.md"

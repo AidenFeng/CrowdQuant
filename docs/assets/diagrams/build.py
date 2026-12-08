@@ -474,7 +474,7 @@ def devinfra():
          ('audit', 'layers', 'Audit log', 'Hash-chained JSONL of every transition and run.', 'implemented', None)],
         [('mac', 'cpu', 'Mac mini CPU worker', 'Default worker with capability cpu. Benchmark baseline recorded.', 'implemented', None),
          ('win', 'cpu', 'Windows RTX 5090 worker', 'Optional; capability gpu. Results return hash-bound via the issue.', 'proposed', None),
-         ('cc_exec', 'ban', 'Claude Code executor', 'Off by default; would push branches only, never merge.', 'disabled', None),
+         ('cc_exec', 'ban', 'Claude Code executor', 'Bounded design: sandboxed, no push or network. Off until approved.', 'disabled', None),
          ('nas', 'ban', 'NAS or shared storage', 'Not used, discovered or mounted. No shared database or broker.', 'disabled', None)],
     ]
     body = [header('Development infrastructure', f'Task authorization, claiming and execution · as of {AS_OF}')]

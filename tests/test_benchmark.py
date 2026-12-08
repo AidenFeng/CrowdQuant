@@ -51,6 +51,18 @@ class BenchmarkValidationTests(unittest.TestCase):
             self.assertEqual(set(r['timings']), set(r['validated_backends']), path)
 
 
+class CudaCheckTests(unittest.TestCase):
+    def test_reports_why_cuda_is_unusable_and_fails(self):
+        from research.benchmarks import cuda_check
+        out = cuda_check.report()
+        if out['ok']:
+            self.skipTest('a working CUDA device is present')
+        self.assertIn('error', out)
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cuda_check.main([]), 1)
+
+
 @unittest.skipUnless('numpy' in mc.available(), 'numpy not installed (optional)')
 class NumpyAgreementTests(unittest.TestCase):
     def test_numpy_agrees_with_stdlib(self):
