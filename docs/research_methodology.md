@@ -105,6 +105,7 @@ See the [study and limitations](../research/validation/settlement_bounds_study.m
 | --- | --- | --- |
 | EXP-0001 | Fictional events | The original generator favored ridge; the ablation documented in PR #19 validation removes the apparent advantage. No empirical alpha claim. |
 | EXP-0002 | Synthetic replay | Inventory scenario losses and correlated tail sensitivity demonstrate why fees, settlement and expiry matter; no strategy profitability claim. |
+| EXP-0005 | Analytical DP and synthetic simulation | Fill uncertainty raises the optimal reservation price, as predicted; the DP's gain over a tuned window rule is mostly small and vanishes when q or the regime is misspecified. No purchase recommendation. |
 | Heavy-tail study | Simulated paired errors | Conservative inference reduces but does not remove extreme-tail false verdicts. |
 | Cutoff sensitivity study | Synthetic replay with censored deadlines | Earlier settlement is not always adverse; scenario ranges are conditional on generator and assumptions. |
 | Mac mini benchmark | Synthetic computation and measured local timing | Hardware throughput for benchmark workloads only, not market performance. |

@@ -23,17 +23,17 @@
    "evaluation_artifact": null,
    "evidence_class": "synthetic",
    "experiment_id": "EXP-0005",
-   "git_revision": "",
-   "history_lines": 2,
+   "git_revision": "925a06d",
+   "history_lines": 3,
    "hypothesis_ids": [
     "H023",
     "H010",
     "H014"
    ],
-   "negative_result": null,
+   "negative_result": true,
    "note": "research/experiments/EXP-0005.md",
    "protocol_sha256": "3c7330136e81c24dbbbb60caba8cad684efede65d8dc30d83145956662ee6519",
-   "status": "registered",
+   "status": "completed",
    "title": "Consumer optimal stopping under execution uncertainty (fill probability, latency, terminal liquidity loss)"
   }
  ],
