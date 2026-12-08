@@ -26,7 +26,7 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 - `champion` is reachable only through `ModelRegistry.promote(model, gate, approval)`. There is no automatic path.
 - `ModelRegistry` requires an `ExperimentRegistry`.
 - The previous champion is retired with a note naming its replacement. Retiring a champion otherwise needs `retire_champion()` with approval, and `rollback()` restores a previously approved champion as a recorded transition.
-- The champion line embeds the full gate (including the `compare()` output) and approval. At most one champion per target.
+- The champion line embeds the gate, the recomputed comparison, the artifact hashes and the signed approval. At most one champion per target.
 
 ## Promotion gate (all required)
 
@@ -35,10 +35,13 @@ Implementation: `crowdquant/governance.py`. Registries: `research/registry/`.
 | Training evidence | `own_transaction_record`, `authorized_import` or `authorized_live`. Synthetic and manual observation data are never eligible. |
 | Status | Model is a challenger |
 | Experiment | Gate cites a completed experiment linked to the model, with an empirical evidence class equal to the model's, the same dataset hash, and `negative_result` False |
-| Comparison | The gate embeds the `compare()` output: verdict `challenger_better`, same evidence class, events, `min_events` and margin at least the registered values, interval consistent with the verdict |
+| Evaluation artifact | The experiment was completed with `evaluation_artifact=<path>`; its SHA-256 is in the registry line. At promotion the file is reloaded and must match that hash, the experiment id, frozen protocol hash, dataset hash and evidence class. The model must be a challenger in it with its own `artifact_sha256`; the champion in it must be the current champion (same artifact hash) or, with none, `baseline:<registered baseline>` |
+| Comparison | **Recomputed by the registry** from the artifact with the registered `margin`, `min_independent_events`, `min_clusters`, `family_size` (at least the number of challengers in the artifact), `n_boot`, `weighting` and the experiment seed. Verdict `challenger_better`. A comparison supplied in the gate must equal the recomputation |
 | Independent temporal holdout, calibration, risk, compliance | Each attested `True` |
 | Evidence | Gate cites non-empty document references |
-| Human approval | Approver, statement and reference non-empty; dated after the experiment completed and not in the future. Attested, not authenticated: review of the committed line is the human control |
+| Human approval | SSH signature (`ssh-keygen -Y`, namespace `crowdquant-approval`) by a principal in `config/allowed_signers` over `approval_payload('promote', approval, **promotion_subject(model, gate))`, which names the model and its artifact hash, the experiment, the evaluation artifact hash, the gate hash and every approval field. Dated after the experiment completed and not in the future. Retirement and rollback need their own signed payloads. See `docs/approvals.md` |
+
+The champion line embeds the gate, the recomputed comparison, the bound hashes, the signed subject and the approval. `python -m crowdquant.integrity check --since <base>` (CI) verifies committed registry heads (`research/registry/HEADS.json`), append-only history against the base branch, and every cited evaluation artifact.
 
 ## Comparison statistic
 

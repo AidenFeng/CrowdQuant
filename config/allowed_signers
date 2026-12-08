@@ -1,0 +1,5 @@
+# SSH keys allowed to sign CrowdQuant approvals (OpenSSH allowed-signers format).
+# One line per human approver:  <principal> namespaces="crowdquant-approval" <key type> <public key>
+# Add only a key whose private half agents cannot use (passphrase not held by an agent-reachable
+# ssh-agent, or a FIDO sk-ssh-ed25519 key that requires a touch). Changes to this file need human review.
+# No approver is configured yet, so no promotion, retirement or rollback can be approved.

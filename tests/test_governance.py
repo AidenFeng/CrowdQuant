@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 import unittest
+from crowdquant import artifacts
 from crowdquant.governance import (ExperimentRecord, ExperimentRegistry, GovernanceError, HumanApproval, ModelRecord,
                                    ModelRegistry, PromotionGate, compare)
 from crowdquant.research import evaluate
@@ -15,6 +16,7 @@ APPROVAL = HumanApproval('Researcher', '2026-11-01T00:00:00Z', 'Approved after r
 CHAMP = {f'e{i}': [2.0, 2.0, 2.0] for i in range(40)}
 BETTER = {f'e{i}': [1.0, 1.0, 1.5] for i in range(40)}
 T0 = '2026-10-0{}T00:00:00+00:00'
+MODEL_SHA = {'M1-v1': '1' * 64, 'M1-v2': '2' * 64}
 
 
 def at(day):
@@ -23,18 +25,28 @@ def at(day):
 
 
 def gate(**kw):
-    base = dict(experiment_id='EXP-0100', comparison=compare(CHAMP, BETTER, 'authorized_import'),
-                independent_temporal_holdout=True, calibration_checked=True, risk_review=True,
+    base = dict(experiment_id='EXP-0100', independent_temporal_holdout=True, calibration_checked=True, risk_review=True,
                 compliance_review=True, evidence_refs=('research/experiments/EXP-0100.md',))
     base.update(kw)
     return PromotionGate(**base)
 
 
-def experiments(tmp, record=EXP, negative=False):
-    reg = ExperimentRegistry(Path(tmp) / 'e.jsonl')
+def evaluation(tmp, frozen, champion=None, challengers=None, errors=None):
+    """Write the frozen per-event errors for ``frozen`` (a registered record) and return the path."""
+    champion = champion or (f'baseline:{frozen.baseline}', None)
+    challengers = challengers or {'M1-v1': MODEL_SHA['M1-v1']}
+    errors = errors or {champion[0]: CHAMP, **{m: BETTER for m in challengers}}
+    path = Path(tmp) / 'artifacts' / f'{frozen.experiment_id}.json'
+    artifacts.write(path, artifacts.build(frozen, champion, challengers, errors))
+    return path
+
+
+def experiments(tmp, record=EXP, negative=False, reg=None, **artifact_kw):
+    reg = reg or ExperimentRegistry(Path(tmp) / 'e.jsonl')
     reg.propose(record, at=at(1))
     frozen = reg.register(record.experiment_id, DATA, at=at(2))
-    reg.complete(record.experiment_id, {'mae': 1}, negative, 'abc', 'limits', protocol=frozen, at=at(3))
+    reg.complete(record.experiment_id, {'mae': 1}, negative, 'abc', 'limits', protocol=frozen, at=at(3),
+                 evaluation_artifact=evaluation(tmp, frozen, **artifact_kw))
     return reg
 
 
@@ -122,11 +134,12 @@ class ExperimentRegistryTests(unittest.TestCase):
 
 
 class ModelRegistryTests(unittest.TestCase):
-    def setup(self, tmp, evidence='authorized_import', record=EXP, negative=False, model_data=DATA, model_id='M1-v1'):
-        exps = experiments(tmp, record, negative)
-        models = ModelRegistry(Path(tmp) / 'm.jsonl', exps)
+    def setup(self, tmp, evidence='authorized_import', record=EXP, negative=False, model_data=DATA, model_id='M1-v1',
+              **artifact_kw):
+        exps = experiments(tmp, record, negative, **artifact_kw)
+        models = ModelRegistry(Path(tmp) / 'm.jsonl', exps, require_signed_approval=False)
         models.add(ModelRecord(model_id, 'ridge', 'ask_60m', evidence, model_data, (record.experiment_id,), 'abc',
-                               'card.md'), at=at(4))
+                               'card.md', artifact_sha256=MODEL_SHA.get(model_id, '9' * 64)), at=at(4))
         models.transition(model_id, 'candidate', at=at(4))
         models.transition(model_id, 'challenger', at=at(4))
         return models
@@ -146,7 +159,9 @@ class ModelRegistryTests(unittest.TestCase):
             champion = models.promote('M1-v1', gate(), APPROVAL)
             self.assertEqual(models.champion('ask_60m').model_id, 'M1-v1')
             self.assertEqual(champion.promotion['approval']['statement'], 'Approved after review')
-            self.assertEqual(champion.promotion['gate']['comparison']['verdict'], 'challenger_better')
+            self.assertEqual(champion.promotion['comparison']['verdict'], 'challenger_better')
+            self.assertFalse(champion.promotion['approval_authenticated'])
+            self.assertEqual(champion.promotion['evidence']['model_artifact_sha256'], MODEL_SHA['M1-v1'])
 
     def test_synthetic_never_promotable(self):
         with TemporaryDirectory() as tmp:
@@ -160,7 +175,7 @@ class ModelRegistryTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             exps = ExperimentRegistry(Path(tmp) / 'e.jsonl')
             exps.propose(EXP)
-            models = ModelRegistry(Path(tmp) / 'm.jsonl', exps)
+            models = ModelRegistry(Path(tmp) / 'm.jsonl', exps, require_signed_approval=False)
             models.add(ModelRecord('M2-v1', 'ridge', 'ask_60m', 'synthetic', DATA, ('EXP-0100',), 'a', 'c.md'))
             with self.assertRaises(GovernanceError):
                 models.transition('M2-v1', 'candidate')
@@ -186,11 +201,11 @@ class ModelRegistryTests(unittest.TestCase):
 
     def test_comparison_must_meet_registered_thresholds(self):
         few = {k: v for k, v in list(CHAMP.items())[:10]}
-        weak = compare(few, {k: BETTER[k] for k in few}, 'authorized_import', min_events=1)
+        with TemporaryDirectory() as tmp:
+            models = self.setup(tmp, errors={'baseline:persistence': few, 'M1-v1': {k: BETTER[k] for k in few}})
+            self.assertTrue(any('preregistered minimum' in b for b in models.promotion_blockers('M1-v1', gate())))
         with TemporaryDirectory() as tmp:
             models = self.setup(tmp)
-            self.assertTrue(any('preregistered minimum' in b for b in models.promotion_blockers('M1-v1',
-                                                                                                gate(comparison=weak))))
             forged = {**compare(CHAMP, CHAMP, 'authorized_import'), 'verdict': 'challenger_better'}
             self.assertTrue(models.promotion_blockers('M1-v1', gate(comparison=forged)))
 
@@ -198,13 +213,13 @@ class ModelRegistryTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             models = self.setup(tmp)
             legacy = {k: v for k, v in compare(CHAMP, BETTER, 'authorized_import').items() if k != 'method'}
-            self.assertTrue(any('method' in b for b in models.promotion_blockers('M1-v1', gate(comparison=legacy))))
+            self.assertTrue(any('does not match' in b
+                                for b in models.promotion_blockers('M1-v1', gate(comparison=legacy))))
         with TemporaryDirectory() as tmp:
             models = self.setup(tmp, record=replace(EXP, thresholds={'margin': 0.0, 'family_size': 4}))
-            blockers = models.promotion_blockers('M1-v1', gate())
-            self.assertTrue(any('family_size' in b for b in blockers))
-            ok = compare(CHAMP, BETTER, 'authorized_import', family_size=4)
-            self.assertFalse(models.promotion_blockers('M1-v1', gate(comparison=ok)))
+            self.assertFalse(models.promotion_blockers('M1-v1', gate()))
+            champion = models.promote('M1-v1', gate(), APPROVAL)
+            self.assertEqual(champion.promotion['comparison']['family_size'], 4)    # registered, not chosen
 
     def test_approval_must_be_meaningful_and_dated(self):
         with TemporaryDirectory() as tmp:
@@ -229,13 +244,18 @@ class ModelRegistryTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             models = self.setup(tmp)
             models.promote('M1-v1', gate(), APPROVAL)
-            models.add(ModelRecord('M1-v2', 'ridge', 'ask_60m', 'authorized_import', DATA, ('EXP-0100',), 'abc',
-                                   'card.md'))
+            second = replace(EXP, experiment_id='EXP-0101')
+            experiments(tmp, second, reg=models.experiments, champion=('M1-v1', MODEL_SHA['M1-v1']),
+                        challengers={'M1-v2': MODEL_SHA['M1-v2']}, errors={'M1-v1': CHAMP, 'M1-v2': BETTER})
+            models.add(ModelRecord('M1-v2', 'ridge', 'ask_60m', 'authorized_import', DATA, ('EXP-0100', 'EXP-0101'),
+                                   'abc', 'card.md', artifact_sha256=MODEL_SHA['M1-v2']))
             models.transition('M1-v2', 'candidate')
             models.transition('M1-v2', 'challenger')
             with self.assertRaises(GovernanceError):
                 models.transition('M1-v1', 'retired')                        # no silent retirement
-            models.promote('M1-v2', gate(), APPROVAL)
+            blockers = models.promotion_blockers('M1-v2', gate())               # EXP-0100 compared v1 to baseline
+            self.assertTrue(any('not a challenger' in b for b in blockers))
+            models.promote('M1-v2', gate(experiment_id='EXP-0101'), APPROVAL)
             self.assertEqual(models.get('M1-v1').status, 'retired')
             restored = models.rollback('ask_60m', 'M1-v1', APPROVAL, 'v2 drifted on new events')
             self.assertEqual(restored.status, 'champion')
