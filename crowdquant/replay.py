@@ -23,8 +23,24 @@ for settlement, never for decisions), at its earliest bound by default
 (`settlement_bound`). With interval-censored or conflicting evidence the true
 cutoff lies anywhere in [earliest, latest]; `settlement_bound` may instead be
 'latest' or 'sampled' (a seeded uniform draw within the bounds, one draw per
-event shared by its tiers), and `settlement_sensitivity` reports outcome ranges
-across the bounds (issue #14). Decisions never see the settlement choice.
+event shared by its tiers), and `settlement_sensitivity` reports scenario extrema
+across the bounds (issue #14). These are the outcomes of the runs made, not
+identified worst-case bounds: outcomes are not monotone in the settlement time.
+
+Closure observation (independent validation of PR #40). The decision rule and
+the point-in-time cutoff information are the same in every settlement mode; the
+action path is endogenous. `closure_observation` states how the simulated
+closure reaches the policy:
+  * 'observed' (default): the platform's closure is public at the settlement
+    time. From then on the tier is closed: holdings settle, pending orders are
+    cancelled and the policy is not asked again. An earlier settlement time
+    therefore also changes later decisions, cash and holdings.
+  * 'latent': the closure is not announced. The policy keeps deciding on its
+    point-in-time information until its own buffered deadline; orders reaching
+    the market after the latent closure are recorded as attempted and rejected
+    ('missed_cutoff'). Holdings and recovery are booked when the policy's
+    deadline passes (or at the end), with closed_at at the latent closure.
+`trace=True` adds every policy.decide() call (inputs and order) to the result.
 Unsold inventory at the cutoff recovers `recovery_rate` of cost, credited to
 cash. Inventory whose cutoff is never known is closed at the end as 'unsettled_unknown_cutoff' with zero recovery.
 Seller proceeds are locked until max(sale time, event end) plus
@@ -69,6 +85,7 @@ MARKET_STATUSES = ('simulated_fill', 'not_filled', 'no_quote_within_limit', 'mis
                    'expired_unfilled', 'cancelled_at_cutoff')
 PRE_TRADE_STATUSES = ('insufficient_cash', 'inventory_limit', 'fee_unknown', 'nothing_to_sell')
 SETTLEMENT_BOUNDS = ('earliest', 'latest', 'sampled')
+CLOSURE_OBSERVATION = ('observed', 'latent')
 
 
 def settlement_point(eff, bound='earliest', seed=0):
@@ -186,9 +203,13 @@ class ReplayResult:
     metrics: dict = field(default_factory=dict)
     disclaimer: str = ('Simulation under stated assumptions. Not fills, not evidence, not a trading '
                        'recommendation. No live orders exist or can be generated.')
+    decisions: list | None = None      # policy.decide() calls, only with trace=True
 
     def to_json(self):
-        return asdict(self)
+        d = asdict(self)
+        if d['decisions'] is None:
+            del d['decisions']             # default output unchanged
+        return d
 
 
 def _input_classes(cutoffs, cost):
@@ -200,12 +221,17 @@ def _input_classes(cutoffs, cost):
 
 def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150.0, max_inventory_per_tier=1,
            decision_buffer_minutes=15, seed=7, consumer_missed_event_loss=0.0, wtp=None,
-           settlement_bound='earliest', assumed_event_hours=6.0, settlement_seed=0):
+           settlement_bound='earliest', assumed_event_hours=6.0, settlement_seed=0, closure_observation='observed',
+           trace=False):
     classes = {s.evidence_class for s in snapshots}
     if len(classes) != 1:
         raise ValueError('Replay requires exactly one evidence class')
     if settlement_bound not in SETTLEMENT_BOUNDS:
         raise ValueError(f'settlement_bound must be one of {SETTLEMENT_BOUNDS}')
+    if closure_observation not in CLOSURE_OBSERVATION:
+        raise ValueError(f'closure_observation must be one of {CLOSURE_OBSERVATION}')
+    latent = closure_observation == 'latent'
+    decisions = [] if trace else None
     snapshot_class = next(iter(classes))
     inputs = _input_classes(cutoffs, cost)
     if snapshot_class != 'synthetic' and ('synthetic' in inputs['cutoff_evidence'] or 'synthetic' in inputs['fees']):
@@ -263,12 +289,18 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
                        'reason': p.order.reason, 'decided_at': p.decided_at.isoformat(),
                        'evaluated_at': evaluated_at, 'status': status})
 
-    def expire(t):
+    def deadline_passed(key, t):
+        eff = cutoffs.effective_cutoff(key[0], t, buffer_minutes=decision_buffer_minutes, tier_id=key[1])
+        return eff is not None and eff.effective <= t
+
+    def expire(t, final=False):
         nonlocal cash
         for key in list(by_key):
             st = settle_time(key)
             if key in expired_keys or st is None or st > t:
                 continue
+            if latent and not final and not deadline_passed(key, t):
+                continue                 # closure not yet known to the policy
             expired_keys.add(key)
             for lot in holdings.get(key, []):
                 lot['closed_at'] = st.isoformat()
@@ -366,6 +398,11 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
         reserved = sum(p.order.limit for p in pending if p.order.side == 'buy')
         order = policy.decide(View(s, hours, len(held), [lot['cost'] for lot in held], cash - reserved,
                                    fee_fn(s.key, t)))
+        if trace:
+            decisions.append({'time': s.available_at, 'event_id': s.event_id, 'tier_id': s.tier_id,
+                              'hours_to_cutoff': None if hours is None else round(hours, 6), 'holding': len(held),
+                              'cash_available': round(cash - reserved, 6),
+                              'order': None if order is None else {'side': order.side, 'limit': order.limit}})
         if order is None:
             continue
         p = _Pending(order, s.key, t, t + timedelta(minutes=scenario.latency_minutes))
@@ -378,7 +415,7 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
     unsettled = []
     if snaps:
         end = max(filter(None, (settle_time(k) for k in by_key)), default=snaps[-1].time)
-        expire(end)
+        expire(max(end, snaps[-1].time), final=True)
         for p in list(pending):
             log_pending(p, 'unevaluated_no_later_snapshot')
         pending.clear()
@@ -390,7 +427,7 @@ def replay(snapshots, policy, cutoffs, cost, scenario, registry=None, budget=150
             held.clear()
 
     result = ReplayResult(asdict(scenario), getattr(cost, 'label', type(cost).__name__), snapshot_class,
-                          policy.objective, orders, lots)
+                          policy.objective, orders, lots, decisions=decisions)
     status = {}
     for o in orders:
         status[o['status']] = status.get(o['status'], 0) + 1
@@ -463,8 +500,9 @@ def settlement_sensitivity(snapshots, policy_factory, cutoffs, cost, scenarios, 
 
     policy_factory() must return a fresh policy (policies may keep state). kwargs go
     to replay(); settlement_bound and settlement_seed are set here. For every scenario
-    the report lists each run and, per metric, the [min, max] range and spread over
-    all runs. Settled counts are lots closed at a known cutoff or sold; unsettled
+    the report lists each run and, per metric, the minimum, maximum and spread over
+    the runs made: scenario extrema, not identified worst-case bounds (outcomes are not
+    monotone in the settlement time, so an unsampled cutoff can fall outside them). Settled counts are lots closed at a known cutoff or sold; unsettled
     lots had no cutoff evidence. A simulation report, not evidence.
     """
     if 'settlement_bound' in kwargs or 'settlement_seed' in kwargs:
@@ -495,8 +533,9 @@ def settlement_sensitivity(snapshots, policy_factory, cutoffs, cost, scenarios, 
             'cutoff_intervals': cutoff_interval_summary(cutoffs, {s.key for s in snapshots}),
             'runs_per_scenario': [{'settlement_bound': b, 'settlement_seed': s} for b, s in runs],
             'scenarios': rows,
-            'disclaimer': ('Outcome ranges across ex-post cutoff bounds under stated assumptions. Simulation only; '
-                           'not fills, not evidence.')}
+            'closure_observation': kwargs.get('closure_observation', 'observed'),
+            'disclaimer': ('Scenario extrema across the settlement assumptions run, under stated assumptions; not '
+                           'identified worst-case bounds. Simulation only; not fills, not evidence.')}
 
 
 def correlated_inventory_risk(positions, rho_market=0.0, rho_group=0.0, n_sims=20000, seed=11):

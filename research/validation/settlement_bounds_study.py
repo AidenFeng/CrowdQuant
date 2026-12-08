@@ -54,7 +54,8 @@ def summarize(values):
     return {'mean': round(mean(values), 4), 'min': round(min(values), 4), 'max': round(max(values), 4)}
 
 
-def study(n_events=36, data_seed=42, replay_seeds=10, sampled_seeds=10, budget=150.0, censor_seed=14):
+def study(n_events=36, data_seed=42, replay_seeds=10, sampled_seeds=10, budget=150.0, censor_seed=14,
+          closure_observation='observed'):
     adapter = SyntheticAdapter(n_events, data_seed)
     snaps = adapter.collect()
     registry, exact = synthetic_world(adapter.quotes)
@@ -73,9 +74,11 @@ def study(n_events=36, data_seed=42, replay_seeds=10, sampled_seeds=10, budget=1
             for pol, (factory, kw, key) in policies.items():
                 per_seed = []
                 for s in range(replay_seeds):
-                    truth = replay(snaps, factory(), exact, cost, scenario, registry, seed=s, **kw).metrics
+                    truth = replay(snaps, factory(), exact, cost, scenario, registry, seed=s,
+                                   closure_observation=closure_observation, **kw).metrics
                     rep = settlement_sensitivity(snaps, factory, cuts, cost, [scenario],
-                                                 sampled_seeds=range(sampled_seeds), registry=registry, seed=s, **kw)
+                                                 sampled_seeds=range(sampled_seeds), registry=registry, seed=s,
+                                                 closure_observation=closure_observation, **kw)
                     runs = rep['scenarios'][0]['runs']
                     row = {'truth': truth[key], 'earliest': runs[0][key], 'latest': runs[1][key],
                            'sampled': [r[key] for r in runs[2:]], 'differ': rep['scenarios'][0]['bounds_differ']}
@@ -102,10 +105,15 @@ def study(n_events=36, data_seed=42, replay_seeds=10, sampled_seeds=10, budget=1
             'data_seed': data_seed, 'censor_seed': censor_seed, 'replay_seeds': list(range(replay_seeds)),
             'sampled_settlement_seeds': list(range(sampled_seeds)), 'cost': cost.label,
             'inventory_budget': budget, 'inventory_budget_1000_variant': 1000.0,
-            'widths_hours': list(WIDTHS_HOURS),
-            'design': ('Announced exact cutoff kept for decisions; ex-post evidence is an interval of the given '
-                       'width containing the true cutoff at a uniform seeded position. Summaries are over replay '
-                       '(fill) seeds; sampled_mean averages the sampled-settlement runs within each seed.'),
+            'widths_hours': list(WIDTHS_HOURS), 'closure_observation': closure_observation,
+            'design': ('Announced exact cutoff kept as point-in-time decision information; ex-post evidence is an '
+                       'interval of the given width containing the true cutoff at a uniform seeded position. The '
+                       'decision rule and information are the same in every run; the action path is endogenous '
+                       '(observed closure: the tier closes for the policy at the settlement time; latent closure: '
+                       'orders after it are attempted and rejected). Fill draws share one stream (no common random '
+                       'numbers), so part of each difference is path dependence. Summaries are over replay (fill) '
+                       'seeds; sampled_mean averages the sampled-settlement runs within each seed; ranges are '
+                       'scenario extrema, not worst-case bounds.'),
             'cells': cells,
             'disclaimer': 'Synthetic simulation under labeled assumptions; not market evidence.'}
 
@@ -114,8 +122,10 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--replay-seeds', type=int, default=10)
     p.add_argument('--sampled-seeds', type=int, default=10)
+    p.add_argument('--closure-observation', choices=['observed', 'latent'], default='observed')
     a = p.parse_args()
-    json.dump(study(replay_seeds=a.replay_seeds, sampled_seeds=a.sampled_seeds), sys.stdout, indent=1)
+    json.dump(study(replay_seeds=a.replay_seeds, sampled_seeds=a.sampled_seeds,
+                    closure_observation=a.closure_observation), sys.stdout, indent=1)
     sys.stdout.write('\n')
 
 
