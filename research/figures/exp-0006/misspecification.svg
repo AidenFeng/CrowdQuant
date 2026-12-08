@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="896" viewBox="0 0 1600 896" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">EXP-0006 degradation under a misspecified generator</title>
+<desc id="d">S1: weaker drift and depth signal, doubled noise, random regimes; S2: trained on S0. Synthetic diagnostic · generated data under stated assumptions · not market evidence. Source: research/studies/exp0006_terminal_regimes.json.</desc>
+<style>svg{--bg:#FAFAFA;--card:#FFFFFF;--border:#E4E4E7;--lane:#F4F4F5;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--icon:#3F3F46;--line:#A1A1AA}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--card:#18181B;--border:#2E2E34;--lane:#131316;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--icon:#D4D4D8;--line:#5B5B63}}</style>
+<rect width="1600" height="896" fill="var(--bg)"/>
+<text x="48.0" y="64.0" font-size="36" font-weight="650" fill="var(--text)" text-anchor="start">EXP-0006 degradation under a misspecified generator</text>
+<text x="48.0" y="103.0" font-size="22" font-weight="400" fill="var(--muted)" text-anchor="start">S1: weaker drift and depth signal, doubled noise, random regimes; S2: trained on S0</text>
+<rect x="48.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Log-loss skill over base rate</text>
+<text x="76.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Base-rate minus posterior log loss; dotted line: no skill</text>
+<path d="M76.0 243 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="124.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">S0 engineered</text>
+<path d="M304.0 243 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="352.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">S1 weak</text>
+<path d="M532.0 243 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="580.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">S2 shift</text>
+<path d="M168.0 664.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">-1</text>
+<path d="M168.0 592.4 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="599.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">-0.5</text>
+<path d="M168.0 520.8 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="527.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M168.0 449.2 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="456.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0.5</text>
+<path d="M168.0 377.6 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="384.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">1</text>
+<path d="M168.0 306.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="313.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">1.5</text>
+<text x="168.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-10</text>
+<text x="285.2" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-8</text>
+<text x="402.4" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-6</text>
+<text x="519.6" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-4</text>
+<text x="636.8" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-2</text>
+<text x="754.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<path d="M168.0 306 V664 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="461.0" y="728.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours relative to cutoff</text>
+<text x="90.0" y="485.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 485.0)">Nats</text>
+<path d="M168.0 520.8 H754.0" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="748.0" y="512.8" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="end"></text>
+<path d="M168.0 505.2 L285.2 392.6 L402.4 371.4 L519.6 368.3 L578.2 368.0 L636.8 367.8 L695.4 368.2 L724.7 368.8" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<circle cx="168.0" cy="505.2" r="5.5" fill="var(--text)"/>
+<circle cx="285.2" cy="392.6" r="5.5" fill="var(--text)"/>
+<circle cx="402.4" cy="371.4" r="5.5" fill="var(--text)"/>
+<circle cx="519.6" cy="368.3" r="5.5" fill="var(--text)"/>
+<circle cx="578.2" cy="368.0" r="5.5" fill="var(--text)"/>
+<circle cx="636.8" cy="367.8" r="5.5" fill="var(--text)"/>
+<circle cx="695.4" cy="368.2" r="5.5" fill="var(--text)"/>
+<circle cx="724.7" cy="368.8" r="5.5" fill="var(--text)"/>
+<path d="M168.0 516.2 L285.2 492.0 L402.4 444.4 L519.6 399.3 L578.2 384.3 L636.8 375.0 L695.4 372.6 L724.7 371.9" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<rect x="163.0" y="511.2" width="10" height="10" fill="var(--muted)"/>
+<rect x="280.2" y="487.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="397.4" y="439.4" width="10" height="10" fill="var(--muted)"/>
+<rect x="514.6" y="394.3" width="10" height="10" fill="var(--muted)"/>
+<rect x="573.2" y="379.3" width="10" height="10" fill="var(--muted)"/>
+<rect x="631.8" y="370.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="690.4" y="367.6" width="10" height="10" fill="var(--muted)"/>
+<rect x="719.7" y="366.9" width="10" height="10" fill="var(--muted)"/>
+<path d="M168.0 612.2 L285.2 592.9 L402.4 512.8 L519.6 475.4 L578.2 469.3 L636.8 476.2 L695.4 500.4 L724.7 519.5" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M168.0 605.7 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M285.2 586.4 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M402.4 506.3 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M519.6 468.9 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M578.2 462.8 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M636.8 469.7 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M695.4 493.9 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M724.7 513.0 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<rect x="812.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">CVaR95 gap, aware minus blind</text>
+<text x="840.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Band: 95% event-bootstrap interval; below 0 favors aware</text>
+<path d="M840.0 243 h38" stroke="var(--text)" stroke-width="4"/>
+<text x="888.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">S0 engineered</text>
+<path d="M1068.0 243 h38" stroke="var(--muted)" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="1116.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">S1 weak</text>
+<path d="M1296.0 243 h38" stroke="var(--icon)" stroke-width="4" stroke-dasharray="3 7"/>
+<text x="1344.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">S2 shift</text>
+<path d="M932.0 664.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M932.0 592.4 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="599.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">10</text>
+<path d="M932.0 520.8 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="527.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">20</text>
+<path d="M932.0 449.2 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="456.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">30</text>
+<path d="M932.0 377.6 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="384.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M932.0 306.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="313.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">50</text>
+<text x="932.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-10</text>
+<text x="1049.2" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-8</text>
+<text x="1166.4" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-6</text>
+<text x="1283.6" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-4</text>
+<text x="1400.8" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">-2</text>
+<text x="1518.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">0</text>
+<path d="M932.0 306 V664 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="1225.0" y="728.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle">Hours relative to cutoff</text>
+<text x="854.0" y="485.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 485.0)">Dollars</text>
+<path d="M932.0 490.7 L1049.2 558.2 L1166.4 557.7 L1283.6 664.0 L1342.2 664.0 L1400.8 664.0 L1459.4 664.0 L1488.7 664.0 L1488.7 664.0 L1459.4 664.0 L1400.8 664.0 L1342.2 664.0 L1283.6 664.0 L1166.4 610.8 L1049.2 611.8 L932.0 647.6Z" fill="var(--text)" fill-opacity="0.12" stroke="none"/>
+<path d="M932.0 664.0 L1049.2 664.0 L1166.4 664.0 L1283.6 664.0 L1342.2 664.0 L1400.8 664.0 L1459.4 664.0 L1488.7 664.0 L1488.7 664.0 L1459.4 664.0 L1400.8 664.0 L1342.2 664.0 L1283.6 664.0 L1166.4 664.0 L1049.2 664.0 L932.0 664.0Z" fill="var(--muted)" fill-opacity="0.12" stroke="none"/>
+<path d="M932.0 316.5 L1049.2 384.1 L1166.4 620.7 L1283.6 664.0 L1342.2 664.0 L1400.8 664.0 L1459.4 664.0 L1488.7 664.0 L1488.7 664.0 L1459.4 664.0 L1400.8 664.0 L1342.2 664.0 L1283.6 664.0 L1166.4 661.7 L1049.2 557.3 L932.0 500.8Z" fill="var(--icon)" fill-opacity="0.12" stroke="none"/>
+<path d="M932.0 664.0 H1518.0" stroke="var(--subtle)" stroke-width="2" stroke-dasharray="2 6"/>
+<text x="1512.0" y="656.0" font-size="17" font-weight="400" fill="var(--muted)" text-anchor="end"></text>
+<path d="M932.0 589.9 L1049.2 584.8 L1166.4 585.5 L1283.6 664.0 L1342.2 664.0 L1400.8 664.0 L1459.4 664.0 L1488.7 664.0" stroke="var(--text)" stroke-width="4" fill="none" stroke-linejoin="round"/>
+<circle cx="932.0" cy="589.9" r="5.5" fill="var(--text)"/>
+<circle cx="1049.2" cy="584.8" r="5.5" fill="var(--text)"/>
+<circle cx="1166.4" cy="585.5" r="5.5" fill="var(--text)"/>
+<circle cx="1283.6" cy="664.0" r="5.5" fill="var(--text)"/>
+<circle cx="1342.2" cy="664.0" r="5.5" fill="var(--text)"/>
+<circle cx="1400.8" cy="664.0" r="5.5" fill="var(--text)"/>
+<circle cx="1459.4" cy="664.0" r="5.5" fill="var(--text)"/>
+<circle cx="1488.7" cy="664.0" r="5.5" fill="var(--text)"/>
+<path d="M932.0 664.0 L1049.2 664.0 L1166.4 664.0 L1283.6 664.0 L1342.2 664.0 L1400.8 664.0 L1459.4 664.0 L1488.7 664.0" stroke="var(--muted)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="12 7"/>
+<rect x="927.0" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1044.2" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1161.4" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1278.6" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1337.2" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1395.8" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1454.4" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<rect x="1483.7" y="659.0" width="10" height="10" fill="var(--muted)"/>
+<path d="M932.0 385.6 L1049.2 476.6 L1166.4 645.9 L1283.6 664.0 L1342.2 664.0 L1400.8 664.0 L1459.4 664.0 L1488.7 664.0" stroke="var(--icon)" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 7"/>
+<path d="M932.0 379.1 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1049.2 470.1 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1166.4 639.4 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1283.6 657.5 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1342.2 657.5 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1400.8 657.5 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1459.4 657.5 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<path d="M1488.7 657.5 l6.5 6.5 -6.5 6.5 -6.5 -6.5z" fill="var(--icon)"/>
+<text x="48.0" y="822.0" font-size="20" font-weight="400" fill="var(--subtle)" text-anchor="start">Source: research/studies/exp0006_terminal_regimes.json</text>
+<text x="48.0" y="854.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Synthetic diagnostic · generated data under stated assumptions · not market evidence</text>
+</svg>

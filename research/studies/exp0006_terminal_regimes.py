@@ -299,7 +299,7 @@ def figures(res, outdir):
     def vals(rule, key):
         row = r0[rule]
         return [row['by_regime'][c.lower()][key] for c in cats[:3]] + [row[key]]
-    rules = ['exit_now', 'hold_to_1h', 'blind', 'aware', 'oracle']
+    rules = ['exit_now', 'hold_to_2h', 'hold_to_1h', 'aware']
     p3 = charts.Panel(f'CVaR95 of exit loss at {ph} h', 'Dollars relative to the net bid at the horizon',
                       '', 'CVaR95 ($)', kind='bars', categories=cats,
                       series=[charts.Series(RULE_LABELS[r], cats, vals(r, 'cvar95')) for r in rules])
@@ -309,7 +309,8 @@ def figures(res, outdir):
     figs.append(charts.Figure('exit-risk-by-rule', 'EXP-0006 exit risk by holding rule and regime',
                               f'S0 test events, decision at {ph} h before cutoff, lambda {lam}, zero recovery',
                               [p3, p4], 'synthetic', src,
-                              notes=['Fill probability per snapshot is an assumption scaled by bid depth.']))
+                              notes=['Blind, regime-aware and oracle planners all exit now at this horizon, so their bars are equal.',
+                                     'Fill probability per snapshot is an assumption scaled by bid depth.']))
     skill = [charts.Series(SCENARIO_LABELS[k], x, [S[k]['horizons'][str(h)]['classification']['log_loss_base'] -
                                                    S[k]['horizons'][str(h)]['classification']['log_loss']
                                                    for h in hs]) for k in S]
@@ -318,10 +319,10 @@ def figures(res, outdir):
         g = [S[k]['horizons'][str(h)]['risk'][lam]['gaps']['aware_minus_blind'] for h in hs]
         gap.append(charts.Series(SCENARIO_LABELS[k], x, [v['cvar95'] for v in g],
                                  band=([v['cvar95_ci'][0] for v in g], [v['cvar95_ci'][1] for v in g])))
-    p5 = charts.Panel('Log-loss skill over base rate', 'Base-rate log loss minus posterior log loss',
-                      'Hours relative to cutoff', 'Nats', series=skill, hlines=[(0, 'no skill')])
+    p5 = charts.Panel('Log-loss skill over base rate', 'Base-rate minus posterior log loss; dotted line: no skill',
+                      'Hours relative to cutoff', 'Nats', series=skill, hlines=[(0, '')])
     p6 = charts.Panel('CVaR95 gap, aware minus blind', 'Band: 95% event-bootstrap interval; below 0 favors aware',
-                      'Hours relative to cutoff', 'Dollars', series=gap, hlines=[(0, 'no gap')])
+                      'Hours relative to cutoff', 'Dollars', series=gap, hlines=[(0, '')])
     figs.append(charts.Figure('misspecification', 'EXP-0006 degradation under a misspecified generator',
                               'S1: weaker drift and depth signal, doubled noise, random regimes; S2: trained on S0',
                               [p5, p6], 'synthetic', src))
@@ -336,7 +337,13 @@ def main(argv=None):
     ap.add_argument('--smoke', action='store_true', help='tiny pipeline check on a non-registered seed')
     ap.add_argument('--output', default=None)
     ap.add_argument('--figures', default=None)
+    ap.add_argument('--figures-only', action='store_true', help='redraw figures from the recorded results file')
     args = ap.parse_args(argv)
+    if args.figures_only:
+        res = json.loads(Path(args.output or ROOT / 'research/studies/exp0006_terminal_regimes.json').read_text())
+        for p in figures(res, args.figures or str(ROOT / 'research/figures/exp-0006')):
+            print(p, file=sys.stderr)
+        return res
     cfg = dict(CONFIG)
     if args.smoke:
         cfg.update(n_events=30, seed=999, bootstrap=20, test_sims=5, train_sims=3, iterations=300, book_sims=200)

@@ -23,16 +23,16 @@
    "evaluation_artifact": null,
    "evidence_class": "synthetic",
    "experiment_id": "EXP-0006",
-   "git_revision": "",
-   "history_lines": 2,
+   "git_revision": "bbee984",
+   "history_lines": 3,
    "hypothesis_ids": [
     "H024",
     "H018"
    ],
-   "negative_result": null,
+   "negative_result": true,
    "note": "research/experiments/EXP-0006.md",
    "protocol_sha256": "841b5b9ce70559e56b05fea39d73ab87fa9e25c0aedb82d7c53d19170de3d5d8",
-   "status": "registered",
+   "status": "completed",
    "title": "Terminal regime classification and inventory exit risk (synthetic, engineered regimes)"
   }
  ],
