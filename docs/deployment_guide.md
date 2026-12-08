@@ -5,16 +5,11 @@
 ## 01 / Architecture and responsibilities
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/collaboration-overview.dark.svg">
-  <img alt="Target collaboration loop, with Mac mini and RTX 5090 activation pending." src="assets/diagrams/collaboration-overview.light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/autonomous-development-system.dark.svg">
+  <img alt="Layered target architecture: ChatGPT research director, GitHub coordination, Mac mini with disabled Claude Code executor, three validation groups, immutable report, restricted draft PR publication, and optional RTX 5090 worker." src="assets/diagrams/autonomous-development-system.light.svg">
 </picture>
 
-The high-level view is the intended collaboration model, not a live deployment diagram. The detailed view below describes the underlying infrastructure.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/dev-infrastructure.dark.svg">
-  <img alt="Researcher and planning agents coordinate through GitHub, with a local Mac mini runner and optional GPU worker. The autonomous Claude Code executor is disabled." src="assets/diagrams/dev-infrastructure.light.svg">
-</picture>
+The figure describes the intended architecture and the runner-side code in the development stack, not an activated service. [Compact overview](assets/diagrams/collaboration-overview.svg) and [detailed infrastructure](assets/diagrams/dev-infrastructure.svg) provide complementary views. The GPU worker is an optional GitHub-coordinated worker, not a direct connection to the Mac.
 
 The target is a small, auditable research system, not a distributed trading platform. GitHub coordinates work. Mac mini is the intended primary runner, and Windows RTX 5090 provides optional compute. No NAS, network shares or shared database are used.
 
@@ -41,6 +36,20 @@ The target is a small, auditable research system, not a distributed trading plat
    - The lease and revocation state are re-confirmed.
    - The runner pushes one commit whose tree equals the report's tree and opens a draft PR. It never merges.
 
+### Validation evidence and trust boundaries
+
+| Validation group | Input and authority | Interpretation |
+| --- | --- | --- |
+| Trusted controls | Reviewed revision; candidate files read as data | Independent integrity and holdout checks under the pinned controls |
+| Reviewed regression tests | Reviewed tests against candidate code | Regression evidence; permitted behavior changes must be explicitly authorized and reported |
+| Candidate-authored tests | Candidate tree | Useful implementation evidence, not independent validation |
+
+The runner creates read-only checkouts, supplies a separate writable scratch directory per check, re-hashes the inputs and binds the validation report to the published tree. Passing the checks does not establish full host isolation, guarantee correctness or authorize deployment. macOS-specific CI provides evidence for the tested isolation cases, not every host configuration.
+
+### Model API access (proposed)
+
+The model credential must remain outside the untrusted session. The proposed runner-side proxy would hold the spending-limited key, issue a per-task token and restrict session egress to its local port; validation and export would remain offline. Local-port sandbox rules have been tested with harmless fixtures, but the proxy, token lifecycle, dedicated execution identity and live authentication are not implemented. The executor stays disabled pending separate approval. See [executor design](claude_executor.md) section 5.
+
 See [autonomy](autonomy.md) for the task state machine and [Claude executor](claude_executor.md) for the disabled executor design. A signed task is not a model approval or a grant of market data access.
 
 ## 03 / Capability and deployment matrix
@@ -54,6 +63,7 @@ See [autonomy](autonomy.md) for the task state machine and [Claude executor](cla
 | CUDA device check | Implemented | Actual RTX 5090 run pending |
 | Sandboxed Claude Code execution | Disabled configuration and design | Not authorized or deployed |
 | Sandboxed post-session validation, restricted push and draft PR | Implemented (PR #38, pending review) | Not activated; executor disabled |
+| Model credential proxy and restricted session egress | Proxy and task tokens proposed; local-port rule tested | Not implemented or authorized |
 | Live market collection or trading | Disabled | Not authorized |
 
 The matrix describes the documented development stack, not a live status monitor. Inspect [status/project.json](../status/project.json), the latest PRs and deployment logs for actual operational evidence.
