@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1574" viewBox="0 0 1600 1574" role="img" aria-labelledby="t d" font-family="Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">EXP-0005 · Acquisition and cost by policy and regime</title>
+<desc id="d">Primary setup (15-minute latency, terminal liquidity hazard), W = $100, L = $100. Synthetic diagnostic · generated data under stated assumptions · not market evidence. Source: research/studies/exp0005_consumer_stopping.json.</desc>
+<style>svg{--bg:#FAFAFA;--card:#FFFFFF;--border:#E4E4E7;--lane:#F4F4F5;--text:#18181B;--muted:#71717A;--subtle:#A1A1AA;--icon:#3F3F46;--line:#A1A1AA}@media (prefers-color-scheme: dark){svg{--bg:#0C0C0E;--card:#18181B;--border:#2E2E34;--lane:#131316;--text:#F4F4F5;--muted:#A1A1AA;--subtle:#71717A;--icon:#D4D4D8;--line:#5B5B63}}</style>
+<rect width="1600" height="1574" fill="var(--bg)"/>
+<text x="48.0" y="64.0" font-size="36" font-weight="650" fill="var(--text)" text-anchor="start">EXP-0005 · Acquisition and cost by policy and regime</text>
+<text x="48.0" y="103.0" font-size="22" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup (15-minute latency, terminal liquidity hazard), W = $100, L = $100</text>
+<rect x="48.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Acquisition rate, %, q = 0.4</text>
+<text x="76.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100</text>
+<rect x="76.0" y="234" width="18" height="18" rx="2" fill="var(--text)"/>
+<text x="124.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP true q</text>
+<rect x="304.0" y="234" width="18" height="18" rx="2" fill="var(--muted)"/>
+<text x="352.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Window q=1</text>
+<rect x="532.0" y="234" width="18" height="18" rx="2" fill="var(--subtle)"/>
+<text x="580.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP at q=1</text>
+<rect x="76.0" y="264" width="18" height="18" rx="2" fill="var(--icon)"/>
+<text x="124.0" y="280.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Buy now</text>
+<path d="M168.0 664.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M168.0 598.4 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="605.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">20</text>
+<path d="M168.0 532.8 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="539.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M168.0 467.2 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="474.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">60</text>
+<path d="M168.0 401.6 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="408.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<path d="M168.0 336.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="343.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<text x="265.7" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Declining</text>
+<rect x="178.5" y="348.8" width="39.1" height="315.2" rx="3" fill="var(--text)"/>
+<text x="198.1" y="339.8" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">96.1</text>
+<rect x="223.6" y="382.6" width="39.1" height="281.4" rx="3" fill="var(--muted)"/>
+<text x="243.1" y="373.6" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">85.8</text>
+<rect x="268.7" y="361.5" width="39.1" height="302.5" rx="3" fill="var(--subtle)"/>
+<text x="288.2" y="352.5" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">92.2</text>
+<rect x="313.7" y="336.0" width="39.1" height="328.0" rx="3" fill="var(--icon)"/>
+<text x="333.3" y="327.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<text x="461.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Flat</text>
+<rect x="373.9" y="336.7" width="39.1" height="327.3" rx="3" fill="var(--text)"/>
+<text x="393.4" y="327.7" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">99.8</text>
+<rect x="418.9" y="336.0" width="39.1" height="328.0" rx="3" fill="var(--muted)"/>
+<text x="438.5" y="327.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="464.0" y="344.4" width="39.1" height="319.6" rx="3" fill="var(--subtle)"/>
+<text x="483.5" y="335.4" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">97.4</text>
+<rect x="509.1" y="375.0" width="39.1" height="289.0" rx="3" fill="var(--icon)"/>
+<text x="528.6" y="366.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">88.1</text>
+<text x="656.3" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Rising</text>
+<rect x="569.2" y="336.0" width="39.1" height="328.0" rx="3" fill="var(--text)"/>
+<text x="588.7" y="327.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="614.3" y="336.4" width="39.1" height="327.6" rx="3" fill="var(--muted)"/>
+<text x="633.8" y="327.4" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">99.9</text>
+<rect x="659.3" y="337.4" width="39.1" height="326.6" rx="3" fill="var(--subtle)"/>
+<text x="678.9" y="328.4" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">99.6</text>
+<rect x="704.4" y="426.0" width="39.1" height="238.0" rx="3" fill="var(--icon)"/>
+<text x="723.9" y="417.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">72.6</text>
+<path d="M168.0 336 V664 M168.0 664.0 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="90.0" y="500.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 500.0)">Acquisition rate, %</text>
+<rect x="812.0" y="140" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="186.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Mean all-in cost, $, q = 0.4</text>
+<text x="840.0" y="218.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100</text>
+<rect x="840.0" y="234" width="18" height="18" rx="2" fill="var(--text)"/>
+<text x="888.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP true q</text>
+<rect x="1068.0" y="234" width="18" height="18" rx="2" fill="var(--muted)"/>
+<text x="1116.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Window q=1</text>
+<rect x="1296.0" y="234" width="18" height="18" rx="2" fill="var(--subtle)"/>
+<text x="1344.0" y="250.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP at q=1</text>
+<rect x="840.0" y="264" width="18" height="18" rx="2" fill="var(--icon)"/>
+<text x="888.0" y="280.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Buy now</text>
+<path d="M932.0 664.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="671.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M932.0 598.4 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="605.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">20</text>
+<path d="M932.0 532.8 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="539.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M932.0 467.2 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="474.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">60</text>
+<path d="M932.0 401.6 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="408.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<path d="M932.0 336.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="343.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<text x="1029.7" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Declining</text>
+<rect x="942.5" y="492.2" width="39.1" height="171.8" rx="3" fill="var(--text)"/>
+<text x="962.1" y="483.2" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">52.4</text>
+<rect x="987.6" y="515.3" width="39.1" height="148.7" rx="3" fill="var(--muted)"/>
+<text x="1007.1" y="506.3" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">45.3</text>
+<rect x="1032.7" y="507.3" width="39.1" height="156.7" rx="3" fill="var(--subtle)"/>
+<text x="1052.2" y="498.3" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">47.8</text>
+<rect x="1077.7" y="392.8" width="39.1" height="271.2" rx="3" fill="var(--icon)"/>
+<text x="1097.3" y="383.8" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">82.7</text>
+<text x="1225.0" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Flat</text>
+<rect x="1137.9" y="394.7" width="39.1" height="269.3" rx="3" fill="var(--text)"/>
+<text x="1157.4" y="385.7" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">82.1</text>
+<rect x="1182.9" y="377.1" width="39.1" height="286.9" rx="3" fill="var(--muted)"/>
+<text x="1202.5" y="368.1" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">87.5</text>
+<rect x="1228.0" y="395.8" width="39.1" height="268.2" rx="3" fill="var(--subtle)"/>
+<text x="1247.5" y="386.8" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">81.8</text>
+<rect x="1273.1" y="393.4" width="39.1" height="270.6" rx="3" fill="var(--icon)"/>
+<text x="1292.6" y="384.4" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">82.5</text>
+<text x="1420.3" y="694.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Rising</text>
+<rect x="1333.2" y="378.5" width="39.1" height="285.5" rx="3" fill="var(--text)"/>
+<text x="1352.7" y="369.5" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">87.1</text>
+<rect x="1378.3" y="373.0" width="39.1" height="291.0" rx="3" fill="var(--muted)"/>
+<text x="1397.8" y="364.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">88.7</text>
+<rect x="1423.3" y="374.7" width="39.1" height="289.3" rx="3" fill="var(--subtle)"/>
+<text x="1442.9" y="365.7" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">88.2</text>
+<rect x="1468.4" y="400.0" width="39.1" height="264.0" rx="3" fill="var(--icon)"/>
+<text x="1487.9" y="391.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">80.5</text>
+<path d="M932.0 336 V664 M932.0 664.0 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="854.0" y="500.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 500.0)">Mean all-in cost, $</text>
+<rect x="48.0" y="784" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="76.0" y="830.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Acquisition rate, %, q = 1.0</text>
+<text x="76.0" y="862.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100</text>
+<rect x="76.0" y="878" width="18" height="18" rx="2" fill="var(--text)"/>
+<text x="124.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP true q</text>
+<rect x="304.0" y="878" width="18" height="18" rx="2" fill="var(--muted)"/>
+<text x="352.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Window q=1</text>
+<rect x="532.0" y="878" width="18" height="18" rx="2" fill="var(--subtle)"/>
+<text x="580.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP at q=1</text>
+<rect x="76.0" y="908" width="18" height="18" rx="2" fill="var(--icon)"/>
+<text x="124.0" y="924.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Buy now</text>
+<path d="M168.0 1308.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1315.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M168.0 1242.4 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1249.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">20</text>
+<path d="M168.0 1176.8 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1183.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M168.0 1111.2 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1118.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">60</text>
+<path d="M168.0 1045.6 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="1052.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<path d="M168.0 980.0 H754.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="156.0" y="987.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<text x="265.7" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Declining</text>
+<rect x="178.5" y="983.6" width="39.1" height="324.4" rx="3" fill="var(--text)"/>
+<text x="198.1" y="974.6" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">98.9</text>
+<rect x="223.6" y="997.5" width="39.1" height="310.5" rx="3" fill="var(--muted)"/>
+<text x="243.1" y="988.5" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">94.7</text>
+<rect x="268.7" y="983.6" width="39.1" height="324.4" rx="3" fill="var(--subtle)"/>
+<text x="288.2" y="974.6" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">98.9</text>
+<rect x="313.7" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--icon)"/>
+<text x="333.3" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<text x="461.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Flat</text>
+<rect x="373.9" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--text)"/>
+<text x="393.4" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="418.9" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--muted)"/>
+<text x="438.5" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="464.0" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--subtle)"/>
+<text x="483.5" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="509.1" y="1004.4" width="39.1" height="303.6" rx="3" fill="var(--icon)"/>
+<text x="528.6" y="995.4" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">92.6</text>
+<text x="656.3" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Rising</text>
+<rect x="569.2" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--text)"/>
+<text x="588.7" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="614.3" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--muted)"/>
+<text x="633.8" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="659.3" y="980.0" width="39.1" height="328.0" rx="3" fill="var(--subtle)"/>
+<text x="678.9" y="971.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">100</text>
+<rect x="704.4" y="1045.2" width="39.1" height="262.8" rx="3" fill="var(--icon)"/>
+<text x="723.9" y="1036.2" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">80.1</text>
+<path d="M168.0 980 V1308 M168.0 1308.0 H754.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="90.0" y="1144.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 90.0 1144.0)">Acquisition rate, %</text>
+<rect x="812.0" y="784" width="740.0" height="620" rx="22" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+<text x="840.0" y="830.0" font-size="28" font-weight="650" fill="var(--text)" text-anchor="start">Mean all-in cost, $, q = 1.0</text>
+<text x="840.0" y="862.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Primary setup, L = $100</text>
+<rect x="840.0" y="878" width="18" height="18" rx="2" fill="var(--text)"/>
+<text x="888.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP true q</text>
+<rect x="1068.0" y="878" width="18" height="18" rx="2" fill="var(--muted)"/>
+<text x="1116.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Window q=1</text>
+<rect x="1296.0" y="878" width="18" height="18" rx="2" fill="var(--subtle)"/>
+<text x="1344.0" y="894.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">DP at q=1</text>
+<rect x="840.0" y="908" width="18" height="18" rx="2" fill="var(--icon)"/>
+<text x="888.0" y="924.0" font-size="19" font-weight="500" fill="var(--muted)" text-anchor="start">Buy now</text>
+<path d="M932.0 1308.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1315.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">0</text>
+<path d="M932.0 1242.4 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1249.4" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">20</text>
+<path d="M932.0 1176.8 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1183.8" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">40</text>
+<path d="M932.0 1111.2 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1118.2" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">60</text>
+<path d="M932.0 1045.6 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="1052.6" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">80</text>
+<path d="M932.0 980.0 H1518.0" stroke="var(--border)" stroke-width="1.5"/>
+<text x="920.0" y="987.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="end">100</text>
+<text x="1029.7" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Declining</text>
+<rect x="942.5" y="1138.8" width="39.1" height="169.2" rx="3" fill="var(--text)"/>
+<text x="962.1" y="1129.8" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">51.6</text>
+<rect x="987.6" y="1146.4" width="39.1" height="161.6" rx="3" fill="var(--muted)"/>
+<text x="1007.1" y="1137.4" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">49.3</text>
+<rect x="1032.7" y="1138.8" width="39.1" height="169.2" rx="3" fill="var(--subtle)"/>
+<text x="1052.2" y="1129.8" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">51.6</text>
+<rect x="1077.7" y="1030.2" width="39.1" height="277.8" rx="3" fill="var(--icon)"/>
+<text x="1097.3" y="1021.2" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">84.7</text>
+<text x="1225.0" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Flat</text>
+<rect x="1137.9" y="1044.1" width="39.1" height="263.9" rx="3" fill="var(--text)"/>
+<text x="1157.4" y="1035.1" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">80.5</text>
+<rect x="1182.9" y="1019.6" width="39.1" height="288.4" rx="3" fill="var(--muted)"/>
+<text x="1202.5" y="1010.6" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">87.9</text>
+<rect x="1228.0" y="1044.1" width="39.1" height="263.9" rx="3" fill="var(--subtle)"/>
+<text x="1247.5" y="1035.1" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">80.5</text>
+<rect x="1273.1" y="1033.9" width="39.1" height="274.1" rx="3" fill="var(--icon)"/>
+<text x="1292.6" y="1024.9" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">83.6</text>
+<text x="1420.3" y="1338.0" font-size="19" font-weight="400" fill="var(--muted)" text-anchor="middle">Rising</text>
+<rect x="1333.2" y="1030.3" width="39.1" height="277.7" rx="3" fill="var(--text)"/>
+<text x="1352.7" y="1021.3" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">84.7</text>
+<rect x="1378.3" y="1019.7" width="39.1" height="288.3" rx="3" fill="var(--muted)"/>
+<text x="1397.8" y="1010.7" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">87.9</text>
+<rect x="1423.3" y="1030.3" width="39.1" height="277.7" rx="3" fill="var(--subtle)"/>
+<text x="1442.9" y="1021.3" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">84.7</text>
+<rect x="1468.4" y="1040.0" width="39.1" height="268.0" rx="3" fill="var(--icon)"/>
+<text x="1487.9" y="1031.0" font-size="16" font-weight="500" fill="var(--text)" text-anchor="middle">81.7</text>
+<path d="M932.0 980 V1308 M932.0 1308.0 H1518.0" stroke="var(--line)" stroke-width="2" fill="none"/>
+<text x="854.0" y="1144.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="middle" transform="rotate(-90 854.0 1144.0)">Mean all-in cost, $</text>
+<text x="48.0" y="1462.0" font-size="21" font-weight="400" fill="var(--muted)" text-anchor="start">Mean all-in cost is over acquired tickets only. DP assuming the flat regime: see the tables.</text>
+<text x="48.0" y="1500.0" font-size="20" font-weight="400" fill="var(--subtle)" text-anchor="start">Source: research/studies/exp0005_consumer_stopping.json</text>
+<text x="48.0" y="1532.0" font-size="20" font-weight="400" fill="var(--muted)" text-anchor="start">Synthetic diagnostic · generated data under stated assumptions · not market evidence</text>
+</svg>

@@ -394,7 +394,7 @@ def figures(cfg, res, outdir):
         panels.append(Panel(f'{regime.capitalize()} regime', f'Primary setup, L = ${L:.0f}, face ${an["boundary_face"]}',
                             'Hours into the 12-hour window (cutoff at 12)', 'Reservation price b(t), $',
                             series=[Series(f'q = {q}', x, b[str(q)], markers=False) for q in cfg['q_grid']],
-                            vlines=[(hz_start, 'liquidity hazard starts')], hlines=[(cfg['W'], 'W')]))
+                            vlines=[(hz_start, 'hazard')], hlines=[(cfg['W'], 'W')]))
     flat = an['boundaries']
     panels.append(Panel('Frictions one at a time', f'Flat regime, q = 0.6, L = ${L:.0f}',
                         'Hours into the 12-hour window (cutoff at 12)', 'Reservation price b(t), $',
@@ -429,33 +429,34 @@ def figures(cfg, res, outdir):
             ps.append(Panel(regime.capitalize() if regime != 'mean' else 'Mean of regimes',
                             sub, 'Missed-event loss L, $', 'Fill probability q', kind='heatmap',
                             z=[[round(v, 2) for v in r] for r in z], rows=rows, cols=cols, zlabel=zlabel, ylim=lim))
-        charts.write(Figure(name, title, 'Darker cells: larger value. Same scale in all panels.', ps, evidence,
+        charts.write(Figure(name, title, 'Stronger shading: larger value. Same scale in all panels.', ps, evidence,
                             src, notes=list(notes)), outdir)
 
     heat(lambda r, q, l: cells[f'primary|{r}|{q}|{l}']['gain_dp_true_vs_heuristic_q1']['mean'],
          'EXP-0005 · Expected-utility gain of DP over the tuned window rule',
-         'DP (true q) minus window rule tuned at q = 1', '$ per event', 'gain_heatmap',
+         'DP (true q) minus window rule tuned at q = 1, $ per event', '$', 'gain_heatmap',
          notes=['Paired over the same simulated events and fill draws; 95% intervals are in the results file.'])
 
-    pols = ('dp_true', 'dp_q1', 'dp_flat', 'heuristic_q1', 'buy_now')
+    pols = (('dp_true', 0), ('heuristic_q1', 1), ('dp_q1', 3), ('buy_now', 2))     # four distinct gray tokens
     ps = []
     for q in (0.4, 1.0):
-        for metric, lab in (('acquisition_rate', 'Acquisition rate'), ('mean_all_in_cost', 'Mean all-in cost, $')):
+        for metric, lab, scale in (('acquisition_rate', 'Acquisition rate, %', 100), ('mean_all_in_cost',
+                                                                                     'Mean all-in cost, $', 1)):
             ps.append(Panel(f'{lab}, q = {q}', f'Primary setup, L = ${L:.0f}', '', lab, kind='bars',
-                            categories=[r.capitalize() for r in cfg['regimes']],
-                            series=[Series(LABELS[p], [], [cells[f'primary|{r}|{q}|{L}'][p][metric] or 0
-                                                         for r in cfg['regimes']]) for p in pols]))
+                            categories=[r.capitalize() for r in cfg['regimes']], value_labels=True,
+                            series=[Series(LABELS[p], [], [(cells[f'primary|{r}|{q}|{L}'][p][metric] or 0) * scale
+                                                         for r in cfg['regimes']], style=si) for p, si in pols]))
     charts.write(Figure('policies', 'EXP-0005 · Acquisition and cost by policy and regime',
                         'Primary setup (15-minute latency, terminal liquidity hazard), W = $100, L = $100',
-                        ps, 'synthetic', src, notes=['Mean all-in cost is over acquired tickets only.']), outdir)
+                        ps, 'synthetic', src, notes=['Mean all-in cost is over acquired tickets only. DP assuming the flat regime: see the tables.']), outdir)
 
     ms = res['misspecification']
     ps = []
     for regime in cfg['regimes']:
         ps.append(Panel(regime.capitalize(), f'Primary setup, L = ${L:.0f}', 'Assumed q', 'True q', kind='heatmap',
-                        z=[[ms[f'{regime}|{q}|{qh}']['mean'] for qh in cfg['q_grid']] for q in cfg['q_grid']],
+                        z=[[-ms[f'{regime}|{q}|{qh}']['mean'] for qh in cfg['q_grid']] for q in cfg['q_grid']],
                         rows=[str(q) for q in cfg['q_grid']], cols=[str(q) for q in cfg['q_grid']],
-                        zlabel='$', ylim=(min(v['mean'] for v in ms.values()), 0.0)))
+                        zlabel='$', ylim=(min(-v['mean'] for v in ms.values()), max(-v['mean'] for v in ms.values()))))
     rp = res['replay']['cells']
     qs = cfg['q_grid']
     ps.append(Panel('Replay check on the EXP-0002 dataset', 'DP (true q) minus tuned window rule, 95% CI over 36 events',
@@ -465,9 +466,10 @@ def figures(cfg, res, outdir):
                                          [rp[str(q)]['gain_dp_true_vs_heuristic_q1']['hi'] for q in qs]))],
                     hlines=[(0, 'no gain')]))
     charts.write(Figure('misspecification', 'EXP-0005 · Cost of a misspecified fill probability',
-                        'Utility of DP solved at the assumed q minus DP at the true q (lighter is worse); replay check',
+                        'Regret of DP solved at an assumed q versus DP at the true q (stronger shading: larger loss); replay check',
                         ps, 'synthetic', src,
-                        notes=['Band: 95% confidence interval over events (replay seeds averaged per event).']), outdir)
+                        notes=['Regret = utility of DP at the true q minus DP at the assumed q, $ per event; small negative values are noise.',
+                               'Band: 95% confidence interval over events (replay seeds averaged per event).']), outdir)
 
 
 def main():
