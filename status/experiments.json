@@ -17,6 +17,23 @@
    "protocol_sha256": "542df8b226f9b95c62451661688fa3709fe0b5d6508e48956a5ac781e329c5ae",
    "status": "completed",
    "title": "Synthetic replay: sensitivity of simulated inventory and consumer outcomes to execution, cost and correlation assumptions"
+  },
+  {
+   "dataset_sha256": "75c006e266973fb7bb5a1ca8242dfed9999e97f4cef5eee899f49e19b45fda33",
+   "evaluation_artifact": null,
+   "evidence_class": "synthetic",
+   "experiment_id": "EXP-0006",
+   "git_revision": "",
+   "history_lines": 2,
+   "hypothesis_ids": [
+    "H024",
+    "H018"
+   ],
+   "negative_result": null,
+   "note": "research/experiments/EXP-0006.md",
+   "protocol_sha256": "841b5b9ce70559e56b05fea39d73ab87fa9e25c0aedb82d7c53d19170de3d5d8",
+   "status": "registered",
+   "title": "Terminal regime classification and inventory exit risk (synthetic, engineered regimes)"
   }
  ],
  "kind": "experiments",
