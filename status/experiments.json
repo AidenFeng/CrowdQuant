@@ -23,16 +23,16 @@
    "evaluation_artifact": null,
    "evidence_class": "synthetic",
    "experiment_id": "EXP-0003",
-   "git_revision": "",
-   "history_lines": 2,
+   "git_revision": "aa09291",
+   "history_lines": 3,
    "hypothesis_ids": [
     "H016",
     "H018"
    ],
-   "negative_result": null,
+   "negative_result": false,
    "note": "research/experiments/EXP-0003.md",
    "protocol_sha256": "93a9735d6e51f1ac5808aa07d369e58398e8f3578ce370c9f6b250aaf14f91d3",
-   "status": "registered",
+   "status": "completed",
    "title": "Common random numbers: separating settlement effects from fill-stream path dependence in replay"
   }
  ],

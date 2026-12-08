@@ -138,8 +138,8 @@ def figures(res):
     fig = charts.Figure(
         'exp-0003-crn', 'Common random numbers and settlement sensitivity',
         'EXP-0003 · earliest minus latest settlement · 36 synthetic events, half censored · 30 fill seeds',
-        [charts.Panel('A / Control events changed', 'Exact-cutoff events whose outcome moved, per seed',
-                      ylabel='events per seed', kind='bars', categories=cats, value_labels=False,
+        [charts.Panel('A / Control events changed', 'Exact-cutoff events whose outcome moved, per seed · $10,000 budget',
+                      ylabel='events per seed', kind='bars', categories=cats,
                       series=[charts.Series('shared stream', [], ctrl('stream', 10000.0), style=1),
                               charts.Series('keyed draws', [], ctrl('keyed', 10000.0), style=0)]),
          charts.Panel('B / Spread of the paired difference', 'SD over fill seeds of earliest minus latest, $',
@@ -149,15 +149,12 @@ def figures(res):
          charts.Panel('C / Mean paired difference', 'Central execution · $1,000 budget · band: ±2 SE over seeds',
                       'Censoring interval width (hours)', 'dollars',
                       series=[mean_line('stream', 'shared stream', 1), mean_line('keyed', 'keyed draws', 0)],
-                      hlines=[(0, 'no effect')]),
-         charts.Panel('D / Control events, binding budget', 'Same as A at $1,000: cash couples events',
-                      ylabel='events per seed', kind='bars', categories=cats,
-                      series=[charts.Series('shared stream', [], ctrl('stream', 1000.0), style=1),
-                              charts.Series('keyed draws', [], ctrl('keyed', 1000.0), style=0)])],
+                      hlines=[(0, 'no effect')])],
         'synthetic', 'research/studies/exp0003_crn.json (EXP-0003, registered protocol)',
-        notes=['A and D: 18 control events keep exact cutoffs; any change there is not a settlement effect on them.',
+        notes=['A: 18 control events keep exact cutoffs; any change there is not a settlement effect on them.',
+               'A at the $1,000 budget is identical (recorded in the JSON); keyed draws change no control event.',
                'Bars are over 30 fill seeds; categories are interval width and execution scenario.'],
-        panel_height=640)
+        columns=1, panel_height=560)
     return charts.write(fig, FIGS)
 
 
