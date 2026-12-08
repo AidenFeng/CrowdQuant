@@ -353,5 +353,76 @@ class PublicRepositoryTests(RunnerTestCase):
             self.runner(runner_actors=())
 
 
+def writer(name, code):
+    e = ex(name, code, {'out': 'path'})
+    return replace(e, artifacts=('out',))
+
+
+class ArtifactTests(RunnerTestCase):
+    """Result files leave the worktree only as small, hash-bound issue comments (issue #34, item 7)."""
+
+    def run_writer(self, code, out='results/r.json'):
+        execs = {**EXECUTORS, 'w': writer('w', code)}
+        self.cfg = replace(self.cfg, executors=execs)
+        self.gh.add_issue(1, body('w', params={'out': out}))
+        self.authorize(1)
+        return self.runner().run_once()
+
+    WRITE = ("import sys, os, json; os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True); "
+             "open(sys.argv[1], 'w').write(json.dumps(dict(ok=True)) + '\\n')")
+
+    def test_result_is_posted_and_fetched_with_its_hash(self):
+        self.assertEqual(self.run_writer(self.WRITE), [(1, 'succeeded')])
+        meta, data = tr.fetch_artifact(self.gh.comments(1), ('runner-account',), 'results/r.json')
+        self.assertEqual(json.loads(data), {'ok': True})
+        self.assertEqual(meta['sha256'], __import__('hashlib').sha256(data).hexdigest())
+        kept = Path(self.cfg.state_dir) / 'artifacts' / 'task-1' / 'attempt-1' / 'r.json'
+        self.assertEqual(kept.read_bytes(), data)
+
+    def test_tampered_or_foreign_artifacts_are_rejected(self):
+        self.run_writer(self.WRITE)
+        with self.assertRaises(tr.TaskError):                              # only runner logins count
+            tr.fetch_artifact(self.gh.comments(1), ('someone-else',))
+        note = next(c for c in self.gh.notes[1] if 'crowdquant-artifact' in c['body'])
+        import base64
+        forged = base64.b64encode(b'{"ok": false}\n').decode()
+        note['body'] = tr._ARTIFACT.sub(lambda m: f'<!-- crowdquant-artifact {m.group(1)} {forged} -->', note['body'])
+        with self.assertRaisesRegex(tr.TaskError, 'sha256'):
+            tr.fetch_artifact(self.gh.comments(1), ('runner-account',))
+
+    def test_missing_oversized_or_escaping_artifacts_fail_the_attempt(self):
+        cases = {
+            'missing': "pass",
+            'oversized': "import sys, os; os.makedirs('results', exist_ok=True); open(sys.argv[1], 'w').write('x' * 50000)",
+            'symlink': "import sys, os; os.makedirs('results', exist_ok=True); os.symlink('/etc/hosts', sys.argv[1])",
+        }
+        for label, code in cases.items():
+            with self.subTest(label):
+                self.tearDown()
+                self.setUp()
+                self.cfg = replace(self.cfg, max_attempts=1)
+                self.assertEqual(self.run_writer(code), [(1, 'artifact_error')])
+                self.assertFalse(any('crowdquant-artifact' in c['body'] for c in self.gh.notes[1]))
+
+    def test_artifacts_must_name_path_parameters_and_bind_the_digest(self):
+        a, b = writer('w', 'pass'), replace(writer('w', 'pass'), artifacts=())
+        self.assertNotEqual(tr.executor_sha256(a), tr.executor_sha256(b))
+        cfg = Path(self.tmp.name) / 'bad.toml'
+        cfg.write_text('repo = "o/r"\nrunner_actors = ["r"]\n[executors.x]\nargv = ["{python}", "{n}"]\n'
+                       'params = { n = "int" }\nartifacts = ["n"]\n')
+        with self.assertRaisesRegex(tr.TaskError, 'path parameters'):
+            tr.load_config(cfg, state_dir=self.tmp.name)
+
+    def test_integer_ranges_bound_benchmark_parameters(self):
+        e = tr.Executor('b', ('{python}', '{sims}'), {'sims': 'int:32000..8388608'}, True)
+        self.assertEqual(tr.build_argv(e, {'sims': 1 << 20})[1], str(1 << 20))
+        for bad in (1 << 30, 10, -1, True, '100000'):
+            with self.assertRaises(tr.TaskError):
+                tr.build_argv(e, {'sims': bad})
+        cfg = tr.load_config('ops/runner.toml', state_dir=self.tmp.name)
+        self.assertEqual(cfg.executors['benchmark'].params['sims'], 'int:32000..8388608')
+        self.assertEqual(cfg.executors['benchmark'].artifacts, ('out',))
+
+
 if __name__ == '__main__':
     unittest.main()

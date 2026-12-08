@@ -24,6 +24,7 @@
  "runner": {
   "authorization": "signed",
   "executors": {
+   "benchmark": true,
    "claude_code": false,
    "compare_simulation": true,
    "evaluate": true,
@@ -44,5 +45,5 @@
   "status/tasks.json"
  ],
  "summary": "Research platform for electronic music (EDM) event ticket market microstructure. Offline research only.",
- "tests": 194
+ "tests": 206
 }
