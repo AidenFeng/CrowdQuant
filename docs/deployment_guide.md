@@ -55,6 +55,11 @@ The matrix describes the documented development stack, not a live status monitor
 
 ## 04 / Human-controlled activation
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/activation-roadmap.dark.svg">
+  <img alt="Six proposed activation gates: repository readiness, reviewed baseline, trust and isolation, supervised offline run, GPU validation and autonomous research loop." src="assets/diagrams/activation-roadmap.light.svg">
+</picture>
+
 | Gate | Acceptance evidence |
 | --- | --- |
 | Repository protection | Main ruleset verified on GitHub; required CI; secret scanning and push protection enabled; human approval boundaries reviewed |
