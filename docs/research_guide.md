@@ -27,7 +27,14 @@ Let the remaining executable horizon be **τ = T_eff(t) − t**, where T_eff(t) 
 | Optimal stopping | Buy now versus wait | Missed attendance, fees, delivery and personal reservation price enter the objective. |
 | Execution and inventory | Capital, slippage, liquidation and risk | Settlement delay, zero-recovery scenarios and capacity limits must be explicit. |
 
-Two competing terminal hypotheses motivate the research. Supply may be repriced downward as sellers face expiry; buyer urgency and declining availability may instead produce a demand squeeze. Neither pattern is established by the researcher's exploratory observations. The [terminal regimes note](../research/notes/001_terminal_regimes.md) records both, including limitations.
+Two competing terminal hypotheses motivate the research. Supply may be repriced downward as sellers face expiry; buyer urgency and declining availability may instead produce a demand squeeze. Neither pattern is established by the researcher's exploratory observations.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/terminal-regimes.dark.svg">
+  <img alt="Two illustrative trajectories approaching the cutoff: declining quotes in a liquidation hypothesis and rising quotes in a demand squeeze hypothesis. Neither is measured market data." src="assets/diagrams/terminal-regimes.light.svg">
+</picture>
+
+The [terminal regimes note](../research/notes/001_terminal_regimes.md) records both, including limitations.
 
 ## 03 / Three prices, three decisions
 
