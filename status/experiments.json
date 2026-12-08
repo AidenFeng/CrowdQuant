@@ -17,6 +17,22 @@
    "protocol_sha256": "542df8b226f9b95c62451661688fa3709fe0b5d6508e48956a5ac781e329c5ae",
    "status": "completed",
    "title": "Synthetic replay: sensitivity of simulated inventory and consumer outcomes to execution, cost and correlation assumptions"
+  },
+  {
+   "dataset_sha256": "eed6141ad0c319a0275f635e7fd44cfbf649e048cfce30807b8c13b5c3f81cd0",
+   "evaluation_artifact": null,
+   "evidence_class": "synthetic",
+   "experiment_id": "EXP-0004",
+   "git_revision": "",
+   "history_lines": 2,
+   "hypothesis_ids": [
+    "H022"
+   ],
+   "negative_result": null,
+   "note": "research/experiments/EXP-0004.md",
+   "protocol_sha256": "60b63a0753d2905777e93c6868e9733cc2efab2efa5b600e16c8881701ba3042",
+   "status": "registered",
+   "title": "Finite-horizon fair value and predictive price distributions (analytical model, synthetic data)"
   }
  ],
  "kind": "experiments",
