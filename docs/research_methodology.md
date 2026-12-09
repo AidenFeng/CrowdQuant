@@ -86,6 +86,19 @@ The V1 replay processes events in a shared availability-time sequence. New order
 
 Quote-taking replay is not a passive market-making simulator. Queue position, partial fills, matching and verified cancellation behavior remain unresolved. See [backtesting](backtesting.md).
 
+### Cutoff uncertainty: settlement sensitivity
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/cutoff-sensitivity.dark.svg">
+  <img alt="Recorded synthetic cutoff sensitivity: central execution mean P&L at earliest, latest and sampled cutoff times, and mean within-seed scenario ranges for three execution assumptions. Earliest is not a worst-case bound." src="assets/diagrams/cutoff-sensitivity.light.svg">
+</picture>
+
+The recorded synthetic study varies interval width, settlement mode and execution scenario. It uses 36 generated events, 10 fill seeds and 10 sampled settlement seeds per cell. Earliest settlement is not necessarily the most adverse P&L outcome: expiry can remove both future sales and future entries. The plotted ranges are extrema of the evaluated scenarios, not confidence intervals or identified worst-case bounds. Uniform draws inside the interval are modeling assumptions, not calibrated probabilities.
+
+Point-in-time decision information and policy rules can remain fixed while realized holdings, cash, fills and subsequent actions change. The independent [PR #40 review](https://github.com/AidenFeng/CrowdQuant/pull/40#issuecomment-7506478643) flags the stronger decision-invariance claim for correction; closure observation and shared fill-draw effects remain open validation questions.
+
+See the [study and limitations](../research/validation/settlement_bounds_study.md).
+
 ## 06 / What the recorded experiments actually show
 
 | Record | Evidence | Interpretation |
@@ -93,6 +106,7 @@ Quote-taking replay is not a passive market-making simulator. Queue position, pa
 | EXP-0001 | Fictional events | The original generator favored ridge; the ablation documented in PR #19 validation removes the apparent advantage. No empirical alpha claim. |
 | EXP-0002 | Synthetic replay | Inventory scenario losses and correlated tail sensitivity demonstrate why fees, settlement and expiry matter; no strategy profitability claim. |
 | Heavy-tail study | Simulated paired errors | Conservative inference reduces but does not remove extreme-tail false verdicts. |
+| Cutoff sensitivity study | Synthetic replay with censored deadlines | Earlier settlement is not always adverse; scenario ranges are conditional on generator and assumptions. |
 | Mac mini benchmark | Synthetic computation and measured local timing | Hardware throughput for benchmark workloads only, not market performance. |
 | RTX 5090 benchmark | Proposed real-device run | CUDA and benchmark code exist; actual GPU result not yet recorded. |
 

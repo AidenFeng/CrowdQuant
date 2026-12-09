@@ -8,6 +8,14 @@ The executor lets an authorized `agent:task` issue start one bounded, non-intera
 
 ## Flow
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/autonomous-development-system.dark.svg">
+  <img alt="Layered target architecture: ChatGPT research director, GitHub coordination, Mac mini with disabled Claude Code executor, three validation groups, immutable report, restricted draft PR publication, and optional RTX 5090 worker." src="assets/diagrams/autonomous-development-system.light.svg">
+</picture>
+
+This overview separates implemented validation controls from the disabled development executor and pending worker activation. It does not imply a direct Mac-to-GPU connection or a deployed credential proxy.
+
+
 ```text
 issue (agent:task, signed /authorize of spec + commit + executor + policy)
    ▶ runner creates a standalone workspace repository at the pinned commit
